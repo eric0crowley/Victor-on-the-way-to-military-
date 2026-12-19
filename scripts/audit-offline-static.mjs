@@ -21,10 +21,10 @@ const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
 assert.ok(embeddedImages >= 31, 'ten backgrounds, eleven idle portraits, eight animated walk loops and two hero portraits are embedded');
 const walkLoops = ['mother', 'friend-one', 'friend-two', 'friend-three', 'sergeant', 'cook', 'officer', 'clerk'];
 for (const name of walkLoops) {
-  const animation = await sharp(`public/images/characters/${name}-walk.webp`).metadata();
-  assert.equal(animation.pages, 2, `${name} walk loop has two frames`);
-  assert.equal(animation.loop, 0, `${name} walk loop repeats indefinitely`);
-  assert.equal(animation.delay?.length, 2, `${name} walk loop has per-frame timing`);
+  const sheet = await sharp(`public/images/characters/${name}-walk-sheet.webp`).metadata();
+  assert.equal(sheet.pages ?? 1, 1, `${name} walk strip is a deterministic static sprite sheet`);
+  assert.equal(sheet.width % 2, 0, `${name} walk strip contains two equal-width frames`);
+  assert.ok(sheet.width > 0 && sheet.height > 0, `${name} walk strip has valid dimensions`);
 }
 assert.ok(embeddedFonts >= 3, 'font files are embedded');
 assert.ok(metadata.size < 10 * 1024 * 1024, `offline file remains under 10 MB (${metadata.size} bytes)`);
