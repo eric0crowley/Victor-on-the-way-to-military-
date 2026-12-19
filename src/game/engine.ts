@@ -1022,7 +1022,7 @@ export class GameEngine {
       level.npcs.forEach((npc, index) => {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
-        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`) }));
+        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend2', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`) }));
         drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {
