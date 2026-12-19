@@ -107,7 +107,16 @@ export const CAMO: [number, number, number, number, number, string][] = [
   [-14, -11, 7, 4, -0.6, '#98a266'], [3, -41, 7, 4, 0.3, '#98a266'], [-8, -3, 8, 4, 0, '#33442f'], [11, -5, 7, 4, 0.4, '#4d4630'], [0, -29, 5, 3, 0, '#98a266'],
 ];
 /* ---------- supporting cast ---------- */
-export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number }
+export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; sprite?: HTMLImageElement | null; spriteFacing?: 1 | -1 }
+
+/** Draws a high-detail production sprite for quiet poses; moving/stunned states retain the procedural rig. */
+export function drawPaintedCharacter(c: C, image: HTMLImageElement | null | undefined, x: number, feet: number, height: number, facing: number, spriteFacing: 1 | -1 = 1, t = 0): boolean {
+  if (!image?.complete || !image.naturalWidth || !image.naturalHeight) return false;
+  const w = height * image.naturalWidth / image.naturalHeight;
+  c.save(); c.translate(x, feet + Math.sin(t * 2.2) * 0.65); c.scale((facing < 0 ? -1 : 1) * spriteFacing, 1);
+  c.drawImage(image, -w / 2, -height, w, height); c.restore();
+  return true;
+}
 const PEOPLE = {
   sergeant: { skin: '#d9a07a', coat: '#5d6f3d', coat2: '#4a5b30', pants: '#46552f', scale: 1.08 },
   cook: { skin: '#e2ae86', coat: '#f3eee0', coat2: '#d8d2bb', pants: '#6a6a70', scale: 1.05 },
@@ -121,6 +130,7 @@ const PERSON_PROPORTIONS = {
 
 export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: number, feet: number, p: PersonPose, extraScale = 1) {
   const st = PEOPLE[kind]; const proportions = PERSON_PROPORTIONS[kind];
+  if (!p.stunned && p.moving < 0.25 && drawPaintedCharacter(c, p.sprite, x, feet, 138 * st.scale * extraScale, p.facing, p.spriteFacing ?? 1, p.t)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extraScale, st.scale * extraScale);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;

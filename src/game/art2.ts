@@ -1,5 +1,5 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
-import { CAMO, INK, TAU, boot, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
+import { CAMO, INK, TAU, boot, drawPaintedCharacter, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
 
 type C = CanvasRenderingContext2D;
 
@@ -149,7 +149,7 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
    Civilians, friends, the barber and the clerk
    ===================================================================== */
 export type FolkKind = 'clerk' | 'mother' | 'friend' | 'friend2' | 'friend3' | 'shop' | 'elder' | 'barber';
-export interface FolkPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; talk?: boolean; laugh?: boolean; reach?: number }
+export interface FolkPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; talk?: boolean; laugh?: boolean; reach?: number; sprite?: HTMLImageElement | null; spriteFacing?: 1 | -1 }
 const FOLK: Record<FolkKind, { skin: string; top: string; top2: string; pants: string; scale: number }> = {
   clerk: { skin: '#e0ad88', top: '#f1ecd9', top2: '#d6cfb6', pants: '#555a66', scale: 1.06 },
   mother: { skin: '#e2ae86', top: '#c8587f', top2: '#a8456a', pants: '#a8456a', scale: 1.0 },
@@ -169,6 +169,7 @@ const FOLK_PROPORTIONS: Record<FolkKind, { torso: number; headX: number; headY: 
 
 export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkPose, extra = 1) {
   const st = FOLK[kind]; const proportions = FOLK_PROPORTIONS[kind]; const isF = kind === 'friend' || kind === 'friend2' || kind === 'friend3';
+  if (!p.stunned && p.moving < 0.25 && drawPaintedCharacter(c, p.sprite, x, feet, 148 * st.scale * extra, p.facing, p.spriteFacing ?? 1, p.t)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extra, st.scale * extra);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;
