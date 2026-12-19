@@ -64,7 +64,7 @@ export class GameEngine {
   private lastEmit = 0;
   private seen = new Set<string>();
   private pressed = new Set<string>();
-  private jumpBuffer = 0; private coyote = 0; private dashBuffer = 0; private dashTime = 0; private dashCd = 0; private dashUsed = false; private dashDir = 1; private airJumps = 0; private shotCd = 0; private attackPose = 0; private jumpCut = false;
+  private jumpBuffer = 0; private coyote = 0; private dashBuffer = 0; private dashTime = 0; private dashCd = 0; private dashUsed = false; private dashDir = 1; private airJumps = 0; private shotCd = 0; private attackPose = 0; private attackDuration = 0.16; private jumpCut = false;
   private camera = 0; private anchor = 0.35; private messageTime = 0; private invulnerable = 0; private hurtTimer = 0; private landSquash = 0; private walkPhase = 0; private checkpointX = 120; private stepAcc = 0; private hitsTaken = 0;
   private shake = 0; private shakeX = 0; private shakeY = 0; private freeze = 0; private slow = 0; private zoom = 0; private flash = 0; private flashColor = '255,255,255'; private bannerT = 0;
   private reduceMotion = false;
@@ -198,7 +198,7 @@ export class GameEngine {
     this.collected.clear(); this.sugarGot.clear(); this.reached.clear(); this.abilityGot.clear(); this.stunned.clear(); this.springPulse.clear(); this.npcState.clear(); this.crumble.clear();
     this.ehp.clear(); this.eflash.clear(); this.dead.clear();
     this.abilities = { double: level.grants.includes('double'), dash: level.grants.includes('dash') };
-    this.airJumps = this.abilities.double ? 1 : 0; this.dashUsed = false; this.dashTime = 0; this.dashCd = 0; this.dashBuffer = 0; this.shotCd = 0; this.attackPose = 0; this.jumpCut = false;
+    this.airJumps = this.abilities.double ? 1 : 0; this.dashUsed = false; this.dashTime = 0; this.dashCd = 0; this.dashBuffer = 0; this.shotCd = 0; this.attackPose = 0; this.attackDuration = 0.16; this.jumpCut = false;
     this.detect = 0; this.hidden = false; this.deaths = 0; this.hitsTaken = 0; this.trail = []; this.pressed.clear(); this.particles = []; this.popups = []; this.projs = []; this.shots = []; this.warns = [];
     this.shake = 0; this.freeze = 0; this.slow = 0; this.zoom = 0; this.flash = 0; this.stepAcc = 0; this.bannerT = 0;
     this.bossRng = (0x9e3779b9 ^ ((index + 1) * 0x85ebca6b)) >>> 0; this.bossPattern = 0;
@@ -426,7 +426,7 @@ export class GameEngine {
 
     /* throwing pillows / stamps */
     if (SHOOT_MODES.has(mode) && !locked && (this.pressed.has('f') || this.pressed.has('j') || this.pressed.has('z')) && this.shotCd <= 0 && !(this.boss?.dead)) {
-      this.shotCd = mode === 'boss' ? 0.24 : 0.27; this.attackPose = 0.16;
+      this.shotCd = mode === 'boss' ? 0.24 : 0.27; this.attackPose = this.attackDuration = 0.16;
       this.shots.push({ x: p.x + 24 * (p.facing || 1), y: p.y - (p.crouch ? 28 : 56), vx: 720 * (p.facing || 1), x0: p.x }); this.audio.sfx('throw');
     }
     this.updateShots(dt, level);
@@ -549,7 +549,7 @@ export class GameEngine {
   private fireEx() {
     const b = this.boss; const p = this.player; if (!b || b.dead || this.state.elapsed < 1.7) return;
     if (this.state.super < 1) { this.audio.sfx('click'); this.pop(p.x, p.y - 120, 'نوار ویژه کمه', '#ffd6a0', 13); return; }
-    this.state.super -= 1; this.attackPose = 0.24; const f = p.facing || 1;
+    this.state.super -= 1; this.attackPose = this.attackDuration = 0.24; const f = p.facing || 1;
     this.shots.push({ x: p.x + 30 * f, y: p.y - 60, vx: 560 * f, x0: p.x, big: true });
     this.audio.sfx('ex'); this.kick(5); this.flash = 0.3; this.flashColor = '255,238,170'; this.emit();
   }
@@ -1020,7 +1020,7 @@ export class GameEngine {
       const px = p.x - this.camera;
       this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
       if (this.hidden || this.immune()) c.globalAlpha = 0.5;
-      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 }));
+      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0 }));
       c.globalAlpha = 1;
       lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
       this.projs.forEach((pr) => lights.push({ x: pr.x, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x, y: s.y, r: 60, warm: 0.6 }));

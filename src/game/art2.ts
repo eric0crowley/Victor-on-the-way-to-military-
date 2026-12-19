@@ -9,7 +9,7 @@ type C = CanvasRenderingContext2D;
    ===================================================================== */
 export interface HeroPose {
   facing: number; walk: number; moving: number; crouch: boolean; air: boolean; vy: number; stretch: number; hurt: boolean; t: number;
-  outfit: 'army' | 'civil'; dashing: boolean; attacking?: boolean; up?: boolean; bounce?: number;
+  outfit: 'army' | 'civil'; dashing: boolean; attacking?: number; up?: boolean; bounce?: number;
 }
 
 function sneaker(c: C, x: number, y: number) {
@@ -22,7 +22,8 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   const civil = p.outfit === 'civil';
   c.save(); c.translate(x, feet); c.scale(scale, scale);
   c.scale(1 - p.stretch * 0.5, 1 + p.stretch);
-  const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk;
+  const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk; const attack = Math.max(0, Math.min(1, p.attacking ?? 0));
+  if (attack > 0 && !p.dashing) { c.translate(f * attack * 2.5, 0); c.rotate(-f * attack * 0.045); }
   if (p.hurt && !p.dashing) { c.translate(-f * 3, -1); c.rotate(-f * 0.055); }
   if (p.dashing) { c.translate(0, -40); c.rotate(f * 0.3); c.translate(0, 40); }
   const bob = p.air ? 0 : Math.abs(Math.sin(ph)) * 2.8 * m + (m < 0.1 ? Math.sin(p.t * 3) * 0.8 : 0) + (p.bounce ?? 0);
@@ -46,8 +47,8 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   const arm = (side: number, near: boolean) => {
     const sx = side * 17, sy = hipY - 37; let hx: number, hy: number;
     if (near) {
-      hx = p.attacking ? 38 : 24 + Math.sin(ph) * 2 * m;
-      hy = p.attacking ? sy + 7 : hipY - 9;
+      hx = attack > 0 ? 24 + attack * 16 : 24 + Math.sin(ph) * 2 * m;
+      hy = attack > 0 ? sy - 1 + attack * 9 : hipY - 9;
     }
     else { const sw = Math.sin(ph + Math.PI) * 9 * m; hx = sx - 2 + sw * 0.4; hy = sy + 25 - Math.abs(sw) * 0.3; if (p.air) { hx = sx - 9; hy = sy + 8; } }
     if (p.dashing) { hx = side * 17 - 20; hy = sy + 4; }

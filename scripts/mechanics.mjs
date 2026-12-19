@@ -12,6 +12,9 @@ const results = await page.evaluate(async () => {
   const e = new GameEngine(canvas, () => {}, () => {}, () => {}); cancelAnimationFrame(e.frame); e.audio.enabled = false; e.audio.stopMusic();
   const step = (n = 1) => { for (let i = 0; i < n; i++) { e.time += 1 / 120; e.update(1 / 120); } };
   const r = {};
+  // Attack pose is a timed extension/recovery, not a static boolean flash.
+  e.start(6); e.state.elapsed = 5; e.setKey('f', true); step(1);
+  const attackStart = e.attackPose; step(8); r.attackPose = { started: attackStart, recovered: e.attackPose }; e.setKey('f', false);
   const boss = (index) => { e.start(index); e.state.elapsed = 5; e.invulnerable = 0; e.boss.atk = null; e.boss.cool = 9999; e.player.x = 300; e.player.y = GROUND; e.player.grounded = true; };
 
   // Ground hazards must still hit on a low jump, at the visible top edge.
@@ -63,6 +66,7 @@ const results = await page.evaluate(async () => {
 });
 console.log(JSON.stringify(results, null, 1));
 assert.equal(results.lowJumpHazard, 1, 'visible hazard top catches a low jump without a false safe gap');
+assert.ok(results.attackPose.started > results.attackPose.recovered && results.attackPose.recovered > 0, 'throw pose extends and recovers over time');
 assert.equal(results.parry.parries, 1, 'parry registered'); assert.ok(results.parry.cards >= 1, 'parry grants an EX card'); assert.equal(results.parry.projLeft, 0); assert.equal(results.parry.lives, 3);
 assert.equal(results.hurt.lives, 2, 'normal projectile hurts'); assert.equal(results.dashImmune.lives, 3, 'dash is invulnerable in boss fights');
 assert.equal(results.ex.dmg, 8, 'EX deals 8'); assert.equal(results.ex.cardsAfter, 1, 'EX costs one card'); assert.equal(results.exLocked.shotsAdded, 0, 'EX needs a full card');
