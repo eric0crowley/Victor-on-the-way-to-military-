@@ -30,6 +30,7 @@ npm run verify:static          # typecheck, production build, offline export and
 ## Verify (dev server running; Chromium required for browser scripts)
 ```sh
 npm run audit:levels          # static campaign metadata, bounds, objectives and local images
+npm run audit:physics         # hazard collision-boundary regression tests (no browser needed)
 npm run audit:offline         # static standalone-export check (no browser or network needed)
 node scripts/routes.mjs       # mode-aware bots + physics reachability checks
 node scripts/mechanics.mjs    # combat mechanics checks

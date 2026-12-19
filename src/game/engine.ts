@@ -5,6 +5,7 @@ import {
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
+import { overlapsGroundHazard } from './collision';
 import { CutscenePlayer, type CutSnap } from './cutscene';
 
 export type Phase = 'menu' | 'playing' | 'paused' | 'complete' | 'gameover' | 'cutscene';
@@ -416,12 +417,9 @@ export class GameEngine {
     if (p.y > 560) { if (mode === 'precision') this.die(); else this.damage(true); }
     if (this.state.phase !== 'playing') return;
 
-    level.hazards.forEach((h) => {
-      // Collision follows the visible tops of each ground hazard; checking only
-      // the last 16px above the floor made low airborne contacts look harmless.
-      const hazardHeight = h.kind === 'glass' ? 36 : h.kind === 'spikes' ? 26 : 25;
-      const horizontalOverlap = p.x + 14 > h.x && p.x - 14 < h.x + h.w;
-      if (p.y >= GROUND - hazardHeight && horizontalOverlap) this.hurt();
+    level.hazards.forEach((hazard) => {
+      // Match collisions to the visible top and width of the drawn hazard.
+      if (overlapsGroundHazard(p.x, p.y, hazard, GROUND)) this.hurt();
     });
 
     /* throwing pillows / stamps */
