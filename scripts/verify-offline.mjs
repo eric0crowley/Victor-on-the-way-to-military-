@@ -42,7 +42,7 @@ const decoded = await page.evaluate(() =>
     ),
   ),
 );
-assert.equal(decoded.length, 20, "ten stage backgrounds, four idle sprites, four animated character loops and two portraits are embedded");
+assert.equal(decoded.length, 27, "ten stage backgrounds, eleven illustrated idle sprites, four walk loops and two portraits are embedded");
 assert.ok(decoded.every((width) => width > 0), "every embedded image decodes");
 assert.equal(
   await page.evaluate(() => document.fonts.check("900 20px Vazirmatn")),

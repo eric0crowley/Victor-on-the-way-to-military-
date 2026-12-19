@@ -130,7 +130,7 @@ const PERSON_PROPORTIONS = {
 
 export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: number, feet: number, p: PersonPose, extraScale = 1) {
   const st = PEOPLE[kind]; const proportions = PERSON_PROPORTIONS[kind];
-  const painted = p.moving > 0.15 ? p.walkSprite ?? p.sprite : p.sprite;
+  const painted = p.moving > 0.15 ? p.walkSprite : p.sprite;
   if (!p.stunned && drawPaintedCharacter(c, painted, x, feet, 138 * st.scale * extraScale, p.facing, p.spriteFacing ?? 1, p.t)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extraScale, st.scale * extraScale);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;

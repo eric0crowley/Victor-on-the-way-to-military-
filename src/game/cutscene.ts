@@ -116,10 +116,11 @@ export class CutscenePlayer {
       drawHero(c, head, px, y, { facing: face, walk: walkPh, moving, crouch: anim === 'sit', air: false, vy: 0, stretch: shock, hurt: false, t, outfit: a.outfit ?? 'civil', dashing: false, up: anim === 'cheer', bounce: anim === 'talk' ? Math.abs(Math.sin(t * 9)) * 1.4 : 0 }, s);
       if (anim === 'shock' && t < 1.8) drawPop(c, 'shock', px, y - 170 * s, t);
     } else if (FOLK_KINDS.has(a.k)) {
-      drawFolk(c, a.k as FolkKind, px, y, { facing: face, walk: walkPh, moving, t: t + i, stunned: false, alert: false, talk: anim === 'talk' || speaking, laugh: anim === 'laugh', raise: anim === 'cheer' ? 1 : 0, reach: a.reach }, s);
+      drawFolk(c, a.k as FolkKind, px, y, { facing: face, walk: walkPh, moving, t: t + i, stunned: false, alert: false, talk: anim === 'talk' || speaking, laugh: anim === 'laugh', raise: anim === 'cheer' ? 1 : 0, reach: a.reach, sprite: this.host.images.get(`character:${a.k}`), walkSprite: ['mother', 'friend', 'friend3'].includes(a.k) ? this.host.images.get(`character:${a.k}-walk`) : undefined }, s);
       if (anim === 'laugh' && (Math.floor(t * 1.5) + i) % 3 === 0) drawPop(c, 'laugh', px + 14, y - 150 * s - ((t * 22) % 12), t + i);
     } else {
-      drawPerson(c, a.k as 'sergeant' | 'officer' | 'cook', px, y, { facing: face, walk: walkPh, moving, t, stunned: false, alert: false }, s);
+      const personKey = a.k;
+      drawPerson(c, personKey as 'sergeant' | 'officer' | 'cook', px, y, { facing: face, walk: walkPh, moving, t, stunned: false, alert: false, sprite: this.host.images.get(`character:${personKey}`), walkSprite: personKey === 'sergeant' ? this.host.images.get('character:sergeant-walk') : undefined }, s);
     }
   }
 
