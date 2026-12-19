@@ -160,9 +160,15 @@ const FOLK: Record<FolkKind, { skin: string; top: string; top2: string; pants: s
   elder: { skin: '#d8a98a', top: '#8d7a5a', top2: '#74634a', pants: '#4f4a42', scale: 0.98 },
   barber: { skin: '#dcaa84', top: '#f7f4ea', top2: '#dcd6c4', pants: '#3a3f4a', scale: 1.06 },
 };
+const FOLK_PROPORTIONS: Record<FolkKind, { torso: number; headX: number; headY: number }> = {
+  clerk: { torso: 39, headX: 20, headY: 21 }, mother: { torso: 43, headX: 19, headY: 22 },
+  friend: { torso: 39, headX: 18.5, headY: 21 }, friend2: { torso: 42, headX: 20, headY: 20.5 },
+  friend3: { torso: 38, headX: 19, headY: 20 }, shop: { torso: 43, headX: 21, headY: 22 },
+  elder: { torso: 37, headX: 18.5, headY: 21 }, barber: { torso: 40, headX: 19, headY: 21 },
+};
 
 export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkPose, extra = 1) {
-  const st = FOLK[kind]; const isF = kind === 'friend' || kind === 'friend2' || kind === 'friend3';
+  const st = FOLK[kind]; const proportions = FOLK_PROPORTIONS[kind]; const isF = kind === 'friend' || kind === 'friend2' || kind === 'friend3';
   c.save(); c.translate(x, feet); c.scale(st.scale * extra, st.scale * extra);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;
@@ -197,7 +203,7 @@ export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkP
     return e;
   };
   leg(-1); arm(-1, false);
-  const tw = 40, ty = hipY - 43;
+  const tw = proportions.torso, ty = hipY - 43;
   tunic(c, 0, ty, tw, 47, st.top, st.top2);
   if (kind === 'clerk') {
     poly(c, [[-9, ty + 1], [0, ty + 12], [9, ty + 1]]); paint(c, '#fffdf4', 1.6);
@@ -266,7 +272,7 @@ export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkP
   c.save(); c.translate(2, hy); c.rotate(tilt);
   if (kind === 'mother') { ell(c, -5, 2, 25, 27); paint(c, '#3f7fa8', 2.2); for (const [dx, dy] of [[-16, 6], [-20, -6], [-12, 16], [-8, -18]] as const) { ell(c, dx, dy, 2, 2); c.fillStyle = '#f3e9c6'; c.fill(); } }
   else ell(c, -17, 2, 4.2, 6), paint(c, st.skin, 2);
-  skin(c, 0, 0, 20, 21.5, st.skin);
+  skin(c, 0, 0, proportions.headX, proportions.headY, st.skin);
   ell(c, 12, 7, 5.4, 3.6); c.fillStyle = 'rgba(224,80,70,.28)'; c.fill();
   const look = p.alert ? 1.8 : 1;
   for (const ex of [3, 15]) {

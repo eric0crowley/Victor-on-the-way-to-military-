@@ -113,9 +113,14 @@ const PEOPLE = {
   cook: { skin: '#e2ae86', coat: '#f3eee0', coat2: '#d8d2bb', pants: '#6a6a70', scale: 1.05 },
   officer: { skin: '#d6a47d', coat: '#b3a77d', coat2: '#9a8f69', pants: '#6a6a54', scale: 1.04 },
 } as const;
+const PERSON_PROPORTIONS = {
+  sergeant: { torso: 42, headX: 19.5, headY: 21 },
+  cook: { torso: 44, headX: 21, headY: 22 },
+  officer: { torso: 38, headX: 19, headY: 20 },
+} as const;
 
 export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: number, feet: number, p: PersonPose, extraScale = 1) {
-  const st = PEOPLE[kind];
+  const st = PEOPLE[kind]; const proportions = PERSON_PROPORTIONS[kind];
   c.save(); c.translate(x, feet); c.scale(st.scale * extraScale, st.scale * extraScale);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;
@@ -143,7 +148,7 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
     return e;
   };
   leg(-1); arm(-1, false);
-  const tw = 40, ty = hipY - 43;
+  const tw = proportions.torso, ty = hipY - 43;
   tunic(c, 0, ty, tw, 47, st.coat, st.coat2);
   if (kind === 'cook') {
     rrect(c, -14, ty + 14, 28, 33, 7); paint(c, '#fffdf5', 2); rrect(c, -7, ty + 29, 14, 9, 2); paint(c, '#ece6d2', 1.6);
@@ -164,7 +169,7 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
   const hy = hipY - 62 + (p.stunned ? 2 : 0); const tilt = p.stunned ? 0.35 * Math.sin(p.t * 4) : Math.sin(ph * 2) * 0.03 * m;
   c.save(); c.translate(2, hy); c.rotate(tilt);
   ell(c, -17, 2, 4.2, 6); paint(c, st.skin, 2);
-  skin(c, 0, 0, 20, 21.5, st.skin);
+  skin(c, 0, 0, proportions.headX, proportions.headY, st.skin);
   ell(c, 12, 7, 5.4, 3.6); c.fillStyle = 'rgba(224,80,70,.28)'; c.fill();
   // eyes look toward the hero side
   const look = p.alert ? 1.8 : 1;
