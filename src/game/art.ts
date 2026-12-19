@@ -56,6 +56,29 @@ export function pieEye(c: C, x: number, y: number, rx: number, ry: number, look 
   ell(c, px, py, pr, pq); c.fillStyle = INK; c.fill();
   c.save(); ell(c, px, py, pr, pq); c.clip(); c.fillStyle = '#fffdf4'; c.beginPath(); c.moveTo(px, py); c.lineTo(px + pr * 1.1, py - pq * 1.4); c.lineTo(px + pr * 0.05, py - pq * 1.4); c.closePath(); c.fill(); c.restore();
 }
+/** Tailored cloth silhouette: broad shoulders, a shaped waist, and restrained fabric highlights. */
+export function tunic(c: C, x: number, y: number, w: number, h: number, top: string, bottom: string, seam = true) {
+  const shoulder = w * 0.43;
+  c.beginPath();
+  c.moveTo(x - shoulder, y + 2);
+  c.quadraticCurveTo(x - w * 0.36, y, x - w * 0.28, y + h * 0.12);
+  c.lineTo(x - w * 0.21, y + h * 0.72);
+  c.quadraticCurveTo(x - w * 0.2, y + h * 0.9, x - w * 0.31, y + h * 0.94);
+  c.quadraticCurveTo(x, y + h * 1.04, x + w * 0.31, y + h * 0.94);
+  c.quadraticCurveTo(x + w * 0.2, y + h * 0.9, x + w * 0.21, y + h * 0.72);
+  c.lineTo(x + w * 0.28, y + h * 0.12);
+  c.quadraticCurveTo(x + w * 0.36, y, x + shoulder, y + 2);
+  c.quadraticCurveTo(x, y - h * 0.04, x - shoulder, y + 2);
+  c.closePath();
+  const g = c.createLinearGradient(x - w * 0.42, y, x + w * 0.42, y + h);
+  g.addColorStop(0, top); g.addColorStop(0.48, top); g.addColorStop(1, bottom);
+  c.fillStyle = g; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke();
+  c.save(); c.globalAlpha = 0.16;
+  c.beginPath(); c.moveTo(x - w * 0.28, y + h * 0.12); c.quadraticCurveTo(x - w * 0.08, y + h * 0.18, x - w * 0.11, y + h * 0.53); c.lineTo(x - w * 0.2, y + h * 0.82); c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, w * 0.09); c.stroke();
+  c.restore();
+  if (seam) { line(c, [[x, y + h * 0.25], [x, y + h * 0.84]], 1.25, 'rgba(30,30,24,.32)'); }
+}
+
 export function skin(c: C, x: number, y: number, rx: number, ry: number, base: string) {
   ell(c, x, y, rx, ry); const g = c.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry) * 1.1); g.addColorStop(0, '#ffffff22'); g.addColorStop(1, '#00000018');
   c.fillStyle = base; c.fill(); c.fillStyle = g; c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
@@ -109,7 +132,7 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
   };
   leg(-1); arm(-1, false);
   const tw = 40, ty = hipY - 43;
-  rrect(c, -tw / 2, ty, tw, 47, 11); paint(c, grad(c, ty, ty + 47, st.coat, st.coat2), 2.4);
+  tunic(c, 0, ty, tw, 47, st.coat, st.coat2);
   if (kind === 'cook') {
     rrect(c, -14, ty + 14, 28, 33, 7); paint(c, '#fffdf5', 2); rrect(c, -7, ty + 29, 14, 9, 2); paint(c, '#ece6d2', 1.6);
     line(c, [[-14, ty + 20], [-22, ty + 14]], 2, INK); line(c, [[14, ty + 20], [22, ty + 14]], 2, INK);

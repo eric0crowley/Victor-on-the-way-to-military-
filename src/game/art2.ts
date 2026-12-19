@@ -1,5 +1,5 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
-import { CAMO, INK, TAU, boot, ell, flagPatch, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star } from './art';
+import { CAMO, INK, TAU, boot, ell, flagPatch, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
 
 type C = CanvasRenderingContext2D;
 
@@ -68,7 +68,7 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   };
   leg(-1); arm(-1, false);
   const tx = -17, ty = hipY - 42, tw = 34, th = 46;
-  rrect(c, tx, ty, tw, th, 10);
+  tunic(c, tx + tw / 2, ty, tw, th, civil ? '#3aa8b3' : '#8a9757', civil ? '#2a7f89' : '#6b7a43', !civil);
   c.save(); c.clip();
   if (civil) {
     c.fillStyle = grad(c, ty, ty + th, '#3aa8b3', '#2a7f89'); c.fillRect(tx, ty, tw, th);
@@ -80,7 +80,7 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(tx, ty, 5, th);
   }
   c.restore();
-  rrect(c, tx, ty, tw, th, 10); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke();
+
   if (civil) {
     rrect(c, -12, hipY - 21, 24, 13, 5); paint(c, '#2f8c96', 1.8);
     line(c, [[-4, ty + 6], [-5, ty + 22]], 1.8, '#f4efe0'); line(c, [[5, ty + 6], [6, ty + 22]], 1.8, '#f4efe0');
@@ -195,7 +195,7 @@ export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkP
   };
   leg(-1); arm(-1, false);
   const tw = 40, ty = hipY - 43;
-  rrect(c, -tw / 2, ty, tw, 47, 11); paint(c, grad(c, ty, ty + 47, st.top, st.top2), 2.4);
+  tunic(c, 0, ty, tw, 47, st.top, st.top2);
   if (kind === 'clerk') {
     poly(c, [[-9, ty + 1], [0, ty + 12], [9, ty + 1]]); paint(c, '#fffdf4', 1.6);
     poly(c, [[-2.5, ty + 10], [2.5, ty + 10], [4, ty + 34], [0, ty + 40], [-4, ty + 34]]); paint(c, '#b3392f', 1.6);
