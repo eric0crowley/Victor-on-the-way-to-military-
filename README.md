@@ -34,10 +34,10 @@ npm run audit:physics         # hazard collision-boundary regression tests (no b
 npm run audit:offline         # static standalone-export check (no browser or network needed)
 node scripts/routes.mjs       # mode-aware bots + physics reachability checks
 node scripts/mechanics.mjs    # combat mechanics checks
-SKIP_ROUTES=1 node scripts/verify.mjs   # UI, storage recovery, cutscenes, results, mobile and controls
-node scripts/verify-offline.mjs        # exported HTML in a browser with network disabled
+node scripts/verify.mjs             # UI, storage recovery, cutscenes, results, mobile, routes and mechanics
+node scripts/verify-offline.mjs      # exported HTML in a browser with network disabled
 ```
-If Chromium is not installed, Playwright browser tests will fail until it is installed; installing it downloads a browser, so the static audits above avoid that transfer.
+Playwright uses its bundled Chromium by default. To use an existing browser without downloading one, set `CHROMIUM_EXECUTABLE_PATH=/path/to/chromium` for these scripts. Static audits above do not need a browser.
 
 ## Controls
 Arrows / A, D move · Space / W jump (release early = short hop; in the air on a pink object = parry) · Shift / K / X dash · S / Down crouch and hide · E talk, exit, or EX move in boss fights · F / J / Z throw a pillow · Esc / P pause. Visible on-screen action buttons are available during play on desktop; touch controls adapt to phones and tablets. Eye-straining film effects (grain, flicker, scratches and sepia) are intentionally not used. The game respects `prefers-reduced-motion`; the interface is an in-game menu rather than a marketing-site wrapper.

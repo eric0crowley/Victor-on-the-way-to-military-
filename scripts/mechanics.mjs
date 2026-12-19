@@ -1,7 +1,7 @@
 // Deterministic checks of the Cuphead-style mechanics, on a detached engine (no timing luck involved).
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });

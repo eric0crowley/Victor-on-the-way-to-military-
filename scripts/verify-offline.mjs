@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { stat, writeFile } from "node:fs/promises";
 
-const browser = await chromium.launch({ args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined, args: ["--no-sandbox"] });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
   offline: true,
@@ -42,7 +42,7 @@ const decoded = await page.evaluate(() =>
     ),
   ),
 );
-assert.equal(decoded.length, 31, "ten backgrounds, eleven idle portraits, eight animated walk loops and two hero portraits are embedded");
+assert.equal(decoded.length, 31, "ten backgrounds, eleven idle portraits, eight two-frame walk strips and two hero portraits are embedded");
 assert.ok(decoded.every((width) => width > 0), "every embedded image decodes");
 assert.equal(
   await page.evaluate(() => document.fonts.check("900 20px Vazirmatn")),

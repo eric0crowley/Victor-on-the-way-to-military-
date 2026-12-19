@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 await mkdir('artifacts', { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
@@ -22,6 +22,10 @@ await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
 await page.waitForTimeout(900);
 assert.ok((await page.locator('.game-subtitle').textContent()).includes('ویکتور'), 'invalid saved profile falls back to Victor');
 assert.equal(await page.getByRole('button', { name: 'صدای روشن' }).count(), 1, 'invalid saved sound preference falls back safely');
+await page.getByRole('button', { name: 'راهنما', exact: true }).click();
+assert.equal(await page.getByRole('dialog').count(), 1, 'the help guide opens from the menu');
+await page.keyboard.press('Escape');
+assert.equal(await page.getByRole('dialog').count(), 0, 'Escape closes the help guide');
 await page.getByRole('button', { name: 'انتخاب مرحله' }).click();
 assert.equal(await page.locator('.level-tile').count(), 14, 'fourteen selectable levels in the game panel');
 assert.equal(await page.locator('.chapter').count(), 2, 'two chapters');
@@ -76,11 +80,6 @@ assert.equal(await page.locator('.phase-playing').count(), 1);
 await page.getByRole('button', { name: 'تمام‌صفحه', exact: true }).click();
 await page.waitForFunction(() => Boolean(document.fullscreenElement));
 await page.evaluate(() => document.exitFullscreen());
-await page.getByRole('button', { name: 'راهنمای سرباز', exact: true }).click();
-assert.equal(await page.getByRole('dialog').count(), 1);
-await page.keyboard.press('Escape');
-assert.equal(await page.getByRole('dialog').count(), 0);
-
 // every level via mode-aware bots + physics reachability proofs (+ the mechanics unit checks)
 if (!process.env.SKIP_ROUTES) { const routes = execFileSync('node', ['scripts/routes.mjs'], { encoding: 'utf8', timeout: 560000 }); assert.ok(!routes.includes('PROBLEMS'), routes); }
 execFileSync('node', ['scripts/mechanics.mjs'], { encoding: 'utf8', timeout: 200000 });
@@ -137,8 +136,10 @@ await page.evaluate(() => window.__game.start(0));
 
 // OS reduced-motion changes are respected without reconstructing the game.
 await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.waitForFunction(() => window.__game.reduceMotion === true);
 assert.equal(await page.evaluate(() => window.__game.reduceMotion), true, 'engine responds to a live reduced-motion preference change');
 await page.emulateMedia({ reducedMotion: 'no-preference' });
+await page.waitForFunction(() => window.__game.reduceMotion === false);
 assert.equal(await page.evaluate(() => window.__game.reduceMotion), false, 'engine restores motion when the preference is cleared');
 
 // phone layout + touch controls (dash/throw/EX buttons where they matter)

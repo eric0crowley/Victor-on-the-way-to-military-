@@ -1,0 +1,10 @@
+{
+  "offline": "passed",
+  "embeddedFonts": "passed",
+  "gameMenuFlow": "passed",
+  "landscapeTouch": "passed",
+  "fullscreenTouch": "passed",
+  "bytes": 7002394,
+  "networkRequests": 0,
+  "browserErrors": []
+}
