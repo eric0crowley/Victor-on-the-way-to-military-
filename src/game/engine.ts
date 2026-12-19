@@ -108,19 +108,23 @@ export class GameEngine {
     const characterAssets = [
       ['character:mother', '/images/characters/mother-illustrated-sprite.webp'],
       ['character:friend2', '/images/characters/friend-two-illustrated-sprite.webp'],
+      ['character:friend2-walk', '/images/characters/friend-two-walk.webp'],
+      ['character:cook-walk', '/images/characters/cook-walk.webp'],
+      ['character:officer-walk', '/images/characters/officer-walk.webp'],
+      ['character:clerk-walk', '/images/characters/clerk-walk.webp'],
       ['character:shop', '/images/characters/shopkeeper-illustrated-sprite.webp'],
       ['character:elder', '/images/characters/elder-illustrated-sprite.webp'],
       ['character:barber', '/images/characters/barber-illustrated-sprite.webp'],
       ['character:clerk', '/images/characters/clerk-illustrated-sprite.webp'],
       ['character:cook', '/images/characters/cook-illustrated-sprite.webp'],
       ['character:officer', '/images/characters/officer-illustrated-sprite.webp'],
-      ['character:mother-walk', '/images/characters/mother-walk.gif'],
+      ['character:mother-walk', '/images/characters/mother-walk.webp'],
       ['character:friend', '/images/characters/friend-one-illustrated-sprite.webp'],
-      ['character:friend-walk', '/images/characters/friend-one-walk.gif'],
+      ['character:friend-walk', '/images/characters/friend-one-walk.webp'],
       ['character:friend3', '/images/characters/friend-three-illustrated-sprite.webp'],
-      ['character:friend3-walk', '/images/characters/friend-three-walk.gif'],
+      ['character:friend3-walk', '/images/characters/friend-three-walk.webp'],
       ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
-      ['character:sergeant-walk', '/images/characters/sergeant-walk.gif'],
+      ['character:sergeant-walk', '/images/characters/sergeant-walk.webp'],
     ];
     characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({
@@ -927,7 +931,8 @@ export class GameEngine {
       else if (enemy.kind === 'rat') drawRat(c, x, GROUND, facing, walk, stunned, this.time);
       else {
         const alert = level.mode === 'stealth' ? this.detect > 0.25 : this.state.phase === 'playing' && !this.player.crouch && Math.abs(this.player.x - worldX) < 260;
-        const pose = { facing, walk, moving: 1, t: this.time, stunned, alert: alert && !stunned };
+        const role = enemy.kind === 'cook' ? 'cook' : enemy.kind;
+        const pose = { facing, walk, moving: 1, t: this.time, stunned, alert: alert && !stunned, sprite: this.images.get(`character:${role}`), walkSprite: this.images.get(`character:${role}-walk`) };
         if (enemy.kind === 'clerk') drawFolk(c, 'clerk', x, GROUND, pose); else drawPerson(c, enemy.kind, x, GROUND, pose);
       }
       if (flashing) c.filter = 'none';
@@ -952,7 +957,7 @@ export class GameEngine {
     this.shadow(b.x, GROUND, 70);
     this.boil(b.x, GROUND, 41, () => {
       c.save(); if (b.flash > 0) c.filter = 'brightness(1.9)';
-      const pose = { facing: -1, walk: this.time * 2, moving: b.dead || b.shift > 0.6 ? 0 : 0.45, t: this.time, stunned: b.dead || b.shift > 0.6, alert: false, raise: b.raise * (b.dead ? 0 : 1), sprite: b.raise < 0.1 ? this.images.get(`character:${b.kind === 'chef' ? 'cook' : b.kind}`) : undefined, walkSprite: b.kind === 'sergeant' ? this.images.get('character:sergeant-walk') : undefined, spriteFacing: -1 as const };
+      const pose = { facing: -1, walk: this.time * 2, moving: b.dead || b.shift > 0.6 ? 0 : 0.45, t: this.time, stunned: b.dead || b.shift > 0.6, alert: false, raise: b.raise * (b.dead ? 0 : 1), sprite: b.raise < 0.1 ? this.images.get(`character:${b.kind === 'chef' ? 'cook' : b.kind}`) : undefined, walkSprite: this.images.get(`character:${b.kind === 'chef' ? 'cook' : b.kind}-walk`), spriteFacing: -1 as const };
       if (b.kind === 'clerk') drawFolk(c, 'clerk', b.x, GROUND, pose, sc); else drawPerson(c, b.kind === 'chef' ? 'cook' : 'sergeant', b.x, GROUND, pose, sc);
       c.restore();
     });
@@ -1017,7 +1022,7 @@ export class GameEngine {
       level.npcs.forEach((npc, index) => {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
-        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: npc.kind === 'mother' ? this.images.get('character:mother-walk') : npc.kind === 'friend' ? this.images.get('character:friend-walk') : npc.kind === 'friend3' ? this.images.get('character:friend3-walk') : undefined }));
+        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`) }));
         drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {

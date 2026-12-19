@@ -6,14 +6,16 @@ let html = await readFile('dist/index.html', 'utf8');
 
 const images = [
   ...['day', 'street', 'office', 'bazaar', 'barracks', 'night', 'mountain', 'warehouse', 'dusk', 'training-yard'].map((n) => [`bg-${n}.webp`, 'image/webp']),
-  ['characters/mother-illustrated-sprite.webp', 'image/webp'], ['characters/mother-walk.gif', 'image/gif'],
-  ['characters/friend-two-illustrated-sprite.webp', 'image/webp'], ['characters/cook-illustrated-sprite.webp', 'image/webp'],
+  ['characters/mother-illustrated-sprite.webp', 'image/webp'], ['characters/mother-walk.webp', 'image/webp'],
+  ['characters/friend-two-illustrated-sprite.webp', 'image/webp'], ['characters/friend-two-walk.webp', 'image/webp'],
+  ['characters/cook-walk.webp', 'image/webp'], ['characters/officer-walk.webp', 'image/webp'], ['characters/clerk-walk.webp', 'image/webp'],
+  ['characters/cook-illustrated-sprite.webp', 'image/webp'],
   ['characters/officer-illustrated-sprite.webp', 'image/webp'], ['characters/clerk-illustrated-sprite.webp', 'image/webp'],
   ['characters/shopkeeper-illustrated-sprite.webp', 'image/webp'], ['characters/elder-illustrated-sprite.webp', 'image/webp'],
   ['characters/barber-illustrated-sprite.webp', 'image/webp'],
-  ['characters/friend-one-illustrated-sprite.webp', 'image/webp'], ['characters/friend-one-walk.gif', 'image/gif'],
-  ['characters/friend-three-illustrated-sprite.webp', 'image/webp'], ['characters/friend-three-walk.gif', 'image/gif'],
-  ['characters/sergeant-illustrated-sprite.webp', 'image/webp'], ['characters/sergeant-walk.gif', 'image/gif'],
+  ['characters/friend-one-illustrated-sprite.webp', 'image/webp'], ['characters/friend-one-walk.webp', 'image/webp'],
+  ['characters/friend-three-illustrated-sprite.webp', 'image/webp'], ['characters/friend-three-walk.webp', 'image/webp'],
+  ['characters/sergeant-illustrated-sprite.webp', 'image/webp'], ['characters/sergeant-walk.webp', 'image/webp'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [
