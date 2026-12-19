@@ -63,7 +63,7 @@ export class GameEngine {
   private previousTime = 0;
   private time = 0;
   private lastEmit = 0;
-  private film = true;
+  private film = false;
   private seen = new Set<string>();
   private pressed = new Set<string>();
   private jumpBuffer = 0; private coyote = 0; private dashBuffer = 0; private dashTime = 0; private dashCd = 0; private dashUsed = false; private dashDir = 1; private airJumps = 0; private shotCd = 0; private jumpCut = false;

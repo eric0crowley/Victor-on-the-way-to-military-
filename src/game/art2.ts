@@ -104,6 +104,13 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     poly(c, [[-14, neckY + 1], [-4, neckY + 10], [-9, neckY + 14]]); paint(c, '#a8b574', 1.6);
     poly(c, [[14, neckY + 1], [4, neckY + 10], [9, neckY + 14]]); paint(c, '#a8b574', 1.6);
   }
+  // Victor's signature red scarf (flows with movement)
+  const scarfWave = Math.sin(p.t * 6) * 2 + m * 3;
+  ell(c, 0, neckY + 3, 15, 6.5); paint(c, grad(c, neckY - 3, neckY + 9, '#e0453a', '#b02a20'), 2);
+  line(c, [[-11, neckY + 1], [11, neckY + 1]], 1.6, 'rgba(255,255,255,.35)');
+  c.beginPath(); c.moveTo(9, neckY + 6); c.quadraticCurveTo(20 + scarfWave, neckY + 16, 15 + scarfWave, neckY + 30); c.quadraticCurveTo(9 + scarfWave, neckY + 24, 5, neckY + 12); c.closePath();
+  paint(c, grad(c, neckY + 6, neckY + 30, '#d63a2e', '#a02318'), 1.8);
+  line(c, [[13 + scarfWave, neckY + 28], [16 + scarfWave, neckY + 33]], 1.4, '#7c1a12');
   c.restore();
   if (p.hurt) for (let i = 0; i < 3; i++) { const a = p.t * 7 + (i * TAU) / 3; star(c, Math.cos(a) * 23, neckY - 68 + Math.sin(a) * 6, 6.5, a); }
   c.restore();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Download, Expand, Eye, Film, Flag, Gamepad2, Heart, HelpCircle, Home, Lock, Mail,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Download, Expand, Eye, Flag, Gamepad2, Heart, HelpCircle, Home, Lock, Mail,
   Menu, Moon, Pause, Play, RotateCcw, Shield, Skull, SkipForward, Sparkles, Star, Swords, Timer, Upload, UserRoundPen, Volume2, VolumeX, X, Zap,
 } from 'lucide-react';
 import { GameEngine, type GameSnapshot } from './game/engine';
@@ -48,8 +48,7 @@ export default function App() {
   const uploadAfter = useRef<HTMLInputElement>(null);
   const [game, setGame] = useState<GameSnapshot>(INITIAL);
   const [sound, setSound] = useState(() => readStored('sarbaz-sound', true));
-  const [film, setFilm] = useState(() => readStored('sarbaz-film', true));
-  const [profile, setProfile] = useState<Profile>(() => readStored('sarbaz-profile-v3', { name: 'رفیق' }));
+  const [profile, setProfile] = useState<Profile>(() => readStored('sarbaz-profile-v3', { name: 'ویکتور' }));
   const [draft, setDraft] = useState<Profile>(profile);
   const [progress, setProgress] = useState<Progress>(() => readStored('sarbaz-progress-v4', { completed: [], best: 0 }));
   const [seen, setSeen] = useState<string[]>(() => readStored('sarbaz-seen-v4', []));
@@ -89,11 +88,10 @@ export default function App() {
   useEffect(() => {
     if (!canvasRef.current) return;
     const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded);
-    gameRef.current = engine; engine.setSeen(readStored<string[]>('sarbaz-seen-v4', [])); engine.setFilm(readStored('sarbaz-film', true));
+    gameRef.current = engine; engine.setSeen(readStored<string[]>('sarbaz-seen-v4', [])); engine.setFilm(false);
     return () => { engine.destroy(); gameRef.current = null; };
   }, [completed, cutEnded]);
   useEffect(() => { gameRef.current?.setSound(sound); store('sarbaz-sound', sound); }, [sound]);
-  useEffect(() => { gameRef.current?.setFilm(film); store('sarbaz-film', film); }, [film]);
   useEffect(() => { gameRef.current?.setFaces(profile.before || FACE_BEFORE, profile.after || FACE_AFTER, profile.name); store('sarbaz-profile-v3', profile); }, [profile]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 3500); return () => clearTimeout(timer); }, [toast]);
 
@@ -206,7 +204,6 @@ export default function App() {
           </nav>
           <div className="header-actions">
             <button className="character-button" aria-label="سرباز خودت رو بساز" onClick={() => openModal('character')}><UserRoundPen size={17} /><span>سرباز خودت رو بساز</span></button>
-            <button className={`film-button ${film ? 'on' : ''}`} aria-label={film ? 'خاموش کردن جلوهٔ فیلم قدیمی' : 'روشن کردن جلوهٔ فیلم قدیمی'} aria-pressed={film} title="جلوهٔ فیلم قدیمی" onClick={() => setFilm(!film)}><Film size={19} /></button>
             <button className="sound-button" aria-label={sound ? 'قطع صدای بازی' : 'روشن کردن صدای بازی'} title={sound ? 'صدا روشن است' : 'صدا خاموش است'} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
             <button className="mobile-menu-button" aria-label="باز کردن منو" aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={22} /> : <Menu size={22} />}</button>
           </div>
@@ -232,7 +229,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`game-stage phase-${game.phase} backdrop-${level.backdrop} mode-${level.mode} film-${film ? 'on' : 'off'}`}>
+            <div className={`game-stage phase-${game.phase} backdrop-${level.backdrop} mode-${level.mode} film-off`}>
               <canvas ref={canvasRef} aria-label={`بازی دوبعدی سرباز صفر، ${chapter.title}، مرحله ${persian(game.level + 1)}: ${level.title}. برای حرکت از کلیدهای جهت و برای پرش از فاصله استفاده کنید.`} />
               {game.phase !== 'cutscene' && (
                 <div className="game-hud">
@@ -247,12 +244,18 @@ export default function App() {
               )}
 
               {game.phase === 'menu' && (
-                <div className="start-screen">
-                  <div className="start-eyebrow"><span />{level.chapter === 1 ? 'فصل اول: قبل از خدمت' : 'فصل دوم: در خدمت'}<span /></div>
-                  <h2>سرباز صفر</h2>
-                  <p>{firstTime ? 'یک نامه رسیده... و یک رفیق که هنوز نمی‌دونه.' : level.chapter === 1 ? 'قهرمان ما هنوز می‌خنده... تا چند صفحهٔ دیگه!' : 'قهرمان ما آماده‌ست... تقریباً!'}</p>
-                  <button className="start-button" onClick={begin}><Play size={22} fill="currentColor" />{firstTime ? 'شروع ماجرا' : 'بزن بریم!'}<ArrowLeft size={22} /></button>
-                  <span className="enter-hint">یا <kbd>ENTER</kbd> رو بزن · <button className="link-button" onClick={() => openModal('story')}>سینمای داستان</button></span>
+                <div className="start-screen game-menu">
+                  <div className="menu-top"><span className="menu-chapter">{level.chapter === 1 ? 'فصل اول · قبل از خدمت' : 'فصل دوم · در خدمت'}</span></div>
+                  <h2 className="game-logo">سرباز صفر</h2>
+                  <p className="game-subtitle">ماجرای ویکتور</p>
+                  <div className="menu-buttons">
+                    <button className="menu-btn menu-btn-primary" onClick={begin}><Play size={20} fill="currentColor" />{firstTime ? 'شروع ماجرا' : 'ادامهٔ بازی'}</button>
+                    <button className="menu-btn" onClick={() => document.getElementById('levels')?.scrollIntoView({ behavior: 'smooth' })}><Flag size={18} />انتخاب مرحله</button>
+                    <button className="menu-btn" onClick={() => openModal('story')}><Clapperboard size={18} />سینمای داستان</button>
+                    <button className="menu-btn" onClick={() => openModal('help')}><HelpCircle size={18} />راهنما</button>
+                  </div>
+                  <span className="press-start">برای شروع <kbd>ENTER</kbd> را بزنید</span>
+                  <span className="menu-copy">© ۲۰۲۶ · یک بازی رفاقتی</span>
                 </div>
               )}
 
@@ -422,7 +425,7 @@ export default function App() {
                 <div><Key>E</Key><strong>حرف بزن / ضربهٔ ویژه</strong><p>کنار آدم‌ها و خروجی؛ در باس‌فایت EX</p></div>
                 <div><Key wide>SHIFT</Key><strong>دَش</strong><p>یا K / X؛ در باس‌فایت از اول داری</p></div>
               </div>
-              <div className="help-tip"><Film size={20} /><p>اگه جلوهٔ فیلم قدیمی (دانه، سوسو و خش) اذیتت می‌کنه، از دکمهٔ بالای صفحه خاموشش کن.</p></div>
+              <div className="help-tip"><Sparkles size={20} /><p>نکته: چیزهای صورتی رو با پرش در هوا «پری» کن تا کارت EX بگیری؛ در باس‌فایت‌ها این کلید بردن است!</p></div>
               <button className="primary-button" onClick={() => { setModal(null); if (game.phase === 'paused') gameRef.current?.resume(); else if (game.phase === 'menu') begin(); }}>حله، بزن بریم!<ArrowLeft size={19} /></button>
               <span className="mobile-help-note">روی موبایل، دکمه‌های حرکت و پرش پایین بازی ظاهر می‌شن.</span>
             </>}
@@ -445,7 +448,7 @@ export default function App() {
               <span className="modal-icon"><UserRoundPen size={25} /></span><span className="section-kicker">پروندهٔ سرباز</span><h2 id="modal-title">قهرمان این ماجرا کیه؟</h2>
               <p className="modal-description">فصل اول با چهرهٔ «قبل از خدمت» و فصل دوم با چهرهٔ «در خدمت» بازی می‌شه. هر کدوم رو می‌تونی با عکس دلخواه عوض کنی.</p>
               <label className="input-label" htmlFor="soldier-name">اسم یا لقبی که صداش می‌زنید</label>
-              <input className="name-input" id="soldier-name" maxLength={22} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="مثلاً: رفیق" />
+              <input className="name-input" id="soldier-name" maxLength={22} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="مثلاً: ویکتور" />
               <div className="face-options">
                 {([['before', 'فصل ۱ · قبل از خدمت', FACE_BEFORE, uploadBefore], ['after', 'فصل ۲ · در خدمت', FACE_AFTER, uploadAfter]] as const).map(([which, label, fallback, ref]) => (
                   <div className="face-option chosen" key={which}>
@@ -459,7 +462,7 @@ export default function App() {
               </div>
               {uploadError && <p className="upload-error" role="alert">{uploadError}</p>}
               <p className="privacy-note"><Shield size={14} />عکس فقط توی مرورگر خودت می‌مونه؛ جایی فرستاده نمی‌شه.</p>
-              <button className="primary-button" onClick={() => { setProfile({ ...draft, name: draft.name.trim() || 'رفیق' }); setModal(null); setToast('پروندهٔ سرباز تکمیل شد. چه چهرهٔ مصممی!'); }}>همینه، اعزامش کن!<Check size={19} /></button>
+              <button className="primary-button" onClick={() => { setProfile({ ...draft, name: draft.name.trim() || 'ویکتور' }); setModal(null); setToast('پروندهٔ سرباز تکمیل شد. چه چهرهٔ مصممی!'); }}>همینه، اعزامش کن!<Check size={19} /></button>
             </>}
 
             {modal === 'about' && <>
