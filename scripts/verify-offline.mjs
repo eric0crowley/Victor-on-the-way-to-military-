@@ -85,7 +85,7 @@ assert.equal(
 await mobile.getByRole("button", { name: "تمام‌صفحه", exact: true }).click();
 await mobile.waitForFunction(() => Boolean(document.fullscreenElement));
 assert.equal(
-  await mobile.locator(".fullscreen-touch-controls").isVisible(),
+  await mobile.locator(".game-console:fullscreen .touch-active").isVisible(),
   true,
 );
 await mobile.evaluate(() => document.exitFullscreen());

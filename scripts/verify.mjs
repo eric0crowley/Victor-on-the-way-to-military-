@@ -39,6 +39,13 @@ await page.locator('.cut-next').click();
 await page.waitForFunction(() => document.querySelector('.cut-sub') || document.querySelector('.cut-card'));
 await page.locator('.cut-skip').click();
 await page.waitForSelector('.phase-playing');
+assert.equal(await page.evaluate(() => window.__game.audio.current), '1', 'level music switches to its composed level theme');
+assert.equal(await page.locator('.touch-active:not(.fullscreen-touch-controls)').isVisible(), true, 'mouse/keyboard gamepad HUD is visible during play');
+const gamepadRight = await page.locator('.touch-controls:not(.fullscreen-touch-controls) button[aria-label="حرکت به راست"]').boundingBox();
+const beforePadMove = await page.evaluate(() => window.__game.player.x);
+await page.mouse.move(gamepadRight.x + gamepadRight.width / 2, gamepadRight.y + gamepadRight.height / 2);
+await page.mouse.down(); await page.waitForTimeout(350); await page.mouse.up();
+assert.ok(await page.evaluate(() => window.__game.player.x) > beforePadMove + 20, 'on-screen right button drives the player');
 assert.equal(await page.evaluate(() => window.__game.state.level), 0, 'prologue leads into level 1');
 assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sarbaz-seen-v4')).includes('prologue')), 'cutscene remembered');
 

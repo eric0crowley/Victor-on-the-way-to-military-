@@ -164,13 +164,13 @@ export default function App() {
   const canThrow = level.mode === 'boss' || level.mode === 'gun' || level.mode === 'run';
   const touchControls = (extra = '') => (
     <div className={`touch-controls ${game.phase === 'playing' ? 'touch-active' : ''} ${extra}`} dir="ltr">
-      <div><button aria-label="حرکت به چپ" {...touchButton('arrowleft')}><ArrowLeft /></button><button aria-label="حرکت به راست" {...touchButton('arrowright')}><ArrowRight /></button></div>
+      <div><button title="حرکت به چپ · A / ←" aria-label="حرکت به چپ" {...touchButton('arrowleft')}><ArrowLeft /></button><button title="حرکت به راست · D / →" aria-label="حرکت به راست" {...touchButton('arrowright')}><ArrowRight /></button></div>
       <div>
-        <button className="touch-crouch" aria-label="خم شدن و مخفی شدن" {...touchButton('s')}><ArrowDown /></button>
-        {canThrow && <button className="touch-throw" aria-label="پرتاب" {...touchButton('f')}><Swords /></button>}
-        {(game.dash || level.grants.includes('dash')) && <button className="touch-dash" aria-label="دَش" {...touchButton('k')}><Zap /></button>}
-        <button aria-label={level.mode === 'boss' ? 'ضربهٔ ویژه' : 'تعامل'} {...touchButton('e')}>{level.mode === 'boss' ? 'EX' : 'E'}</button>
-        <button className="touch-jump" aria-label="پرش" {...touchButton(' ')}><ArrowUp /></button>
+        <button className="touch-crouch" title="خم شدن / مخفی‌شدن · S" aria-label="خم شدن و مخفی شدن" {...touchButton('s')}><ArrowDown /></button>
+        {canThrow && <button className="touch-throw" title="پرتاب بالش · F / J" aria-label="پرتاب" {...touchButton('f')}><Swords /></button>}
+        {(game.dash || level.grants.includes('dash')) && <button className="touch-dash" title="دَش · Shift / K" aria-label="دَش" {...touchButton('k')}><Zap /></button>}
+        <button title={level.mode === 'boss' ? 'ضربهٔ ویژه · E' : 'تعامل · E'} aria-label={level.mode === 'boss' ? 'ضربهٔ ویژه' : 'تعامل'} {...touchButton('e')}>{level.mode === 'boss' ? 'EX' : 'E'}</button>
+        <button className="touch-jump" title="پرش / پری · Space" aria-label="پرش" {...touchButton(' ')}><ArrowUp /></button>
       </div>
     </div>
   );
@@ -193,7 +193,8 @@ export default function App() {
             <div className="console-toolbar">
               <div className="console-caption"><span className="live-light" /><span>{chapter.face}</span><span className="toolbar-slash">/</span><span className="toolbar-level">{level.title}</span></div>
               <div className="console-tools">
-                <span className="edition-label">FRIENDS EDITION</span><span className="toolbar-divider" />
+                <button title={sound ? 'خاموش کردن صدا' : 'روشن کردن صدا'} aria-label={sound ? 'خاموش کردن صدا' : 'روشن کردن صدا'} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
+                <span className="toolbar-divider" />
                 <button title={game.phase === 'playing' ? 'توقف بازی' : 'ادامه بازی'} aria-label={game.phase === 'playing' ? 'توقف بازی' : 'ادامه بازی'} onClick={() => game.phase === 'playing' ? gameRef.current?.pause() : game.phase === 'paused' ? gameRef.current?.resume() : game.phase === 'menu' ? begin() : undefined}>{game.phase === 'playing' ? <Pause size={16} /> : <Play size={16} />}</button>
                 <button title="شروع دوباره مرحله" aria-label="شروع دوباره مرحله" onClick={() => start()}><RotateCcw size={16} /></button>
                 <button title="تمام‌صفحه" aria-label="تمام‌صفحه" onClick={fullscreen}><Expand size={17} /></button>
@@ -309,7 +310,7 @@ export default function App() {
               )}
             </div>
             <div className="console-status"><span><span className="status-dot" />{game.phase === 'menu' ? 'همه‌چیز برای یک خدمتِ به‌یادموندنی آماده‌ست' : game.phase === 'playing' ? level.mission : game.phase === 'cutscene' ? 'سینمای داستان · Enter: بعدی · Esc: رد کردن' : 'رفاقت ادامه دارد...'}</span><span className="pixel-label">NO WAR. JUST ADVENTURE.<i /></span></div>
-            {touchControls('fullscreen-touch-controls')}
+            {touchControls()}
           </div>
 
         </section>

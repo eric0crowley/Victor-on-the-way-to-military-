@@ -2916,3 +2916,38 @@ body { min-width:320px; }
  .touch-controls.touch-active:not(.fullscreen-touch-controls) button { width:46px; height:46px; color:#30271a; background:linear-gradient(#fff1cb,#d8c49b); border:2px solid #51432e; border-bottom-width:4px; border-radius:50%; box-shadow:0 3px 8px #0007; touch-action:none; }
  .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:58px; height:58px; background:linear-gradient(#ffc85e,#ef8d24); border-color:#6b3c17; }
 }
+
+/* Restore a real, always-visible gamepad HUD for mouse, keyboard and touch players. */
+@media(min-width:681px) and (hover:hover) and (pointer:fine) {
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) {
+   position:fixed; z-index:22; left:calc(50% - min(48vw,620px)); right:calc(50% - min(48vw,620px)); bottom:20px;
+   display:flex!important; align-items:flex-end; justify-content:space-between; gap:16px; direction:ltr; pointer-events:none;
+ }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls)>div { display:flex; align-items:flex-end; gap:8px; pointer-events:auto; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) button {
+   width:48px; height:48px; display:grid; place-items:center; color:#f7efd8;
+   background:linear-gradient(180deg,rgba(44,48,38,.92),rgba(25,28,23,.96));
+   border:1px solid rgba(255,229,168,.56); border-bottom:4px solid #805a29; border-radius:12px;
+   box-shadow:0 5px 15px #0008,inset 0 1px #fff5; backdrop-filter:blur(5px); touch-action:none;
+ }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) button:hover { transform:translateY(-3px); background:#51523d; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) button:active { transform:translateY(2px); border-bottom-width:2px; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-crouch { width:42px; color:#eee0b6; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:58px; height:58px; color:#31200b; background:linear-gradient(#ffd36c,#ef942c); border-color:#ffe3a0; border-bottom-color:#8e4a16; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-throw { background:linear-gradient(#f2c2a5,#bd6c47); }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-dash { background:linear-gradient(#c9eef0,#3c9ca5); }
+ .game-console:fullscreen ~ .touch-controls { display:none!important; }
+}
+
+/* Anchor the same clickable action pad to the game frame in both windowed and fullscreen play. */
+.game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) {
+  position:absolute; z-index:5; left:12px; right:12px; bottom:34px; width:auto; padding:0;
+  display:flex!important; align-items:flex-end; justify-content:space-between; pointer-events:none;
+}
+.game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls)>div { display:flex; align-items:flex-end; gap:7px; pointer-events:auto; }
+@media(max-width:680px) {
+ .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) { bottom:34px; left:8px; right:8px; }
+ .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls)>div { gap:5px; }
+ .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) button { width:40px; height:40px; }
+ .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:50px; height:50px; }
+}

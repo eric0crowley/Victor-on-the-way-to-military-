@@ -1,10 +1,9 @@
 /* =========================================================================
-   Procedural audio: a small adaptive music engine + sound effects.
-   Every level and every cutscene has its own theme (scale, tempo, instruments,
-   drums). The scale system accepts fractional semitones, so Persian modes (Shur
-   with its neutral second, Hijaz) keep their real quarter-tone colour, and the
-   boss fights use a swinging 1930s-style jazz band (walking bass, piano comping,
-   ride cymbal, brass).
+   Adaptive Web Audio score + sound effects.
+   Themes use written, repeatable hooks over stable chord and bass patterns; the
+   melody is no longer improvised from random notes each time a stage starts.
+   Persian modes retain their scale colors, while boss themes use restrained
+   swing accents rather than a wall of synthetic noise.
    ========================================================================= */
 
 export const SCALES = {
@@ -21,38 +20,45 @@ export const SCALES = {
 type Lead = 'pluck' | 'bell' | 'saw' | 'pulse' | 'flute' | 'brass' | 'none';
 type Bass = 'sine' | 'triangle' | 'square' | 'sawtooth' | 'none';
 type Drums = 'daf' | 'march' | 'four' | 'tick' | 'swing' | 'none';
+const PHRASES: readonly (readonly number[])[] = [
+  [0, -1, 2, -1, 4, -1, 2, -1, 5, -1, 4, -1, 2, -1, 1, -1],
+  [4, -1, 2, 1, 0, -1, -1, -1, 2, -1, 4, -1, 5, 4, 2, -1],
+  [0, 2, 4, -1, 5, 4, 2, -1, 1, 2, 4, -1, 2, 1, 0, -1],
+  [5, -1, 4, -1, 2, -1, 0, -1, 2, -1, 4, -1, 2, -1, 1, -1],
+  [0, -1, 3, -1, 4, 3, 2, -1, 0, -1, 2, -1, 5, 4, 2, -1],
+] as const;
+
 export interface Theme {
   bpm: number; root: number; scale: readonly number[]; prog: number[]; lead: Lead; bass: Bass; drums: Drums;
-  pad: boolean; seed: number; density: number; octave: number; ambience: 'wind' | 'birds' | 'crickets' | 'crowd' | 'none'; swing: number;
+  pad: boolean; seed: number; density: number; octave: number; phrase: readonly number[]; ambience: 'wind' | 'birds' | 'crickets' | 'crowd' | 'none'; swing: number;
 }
 
-const T = (bpm: number, root: number, scale: readonly number[], prog: number[], lead: Lead, bass: Bass, drums: Drums, density: number, seed: number, ambience: Theme['ambience'] = 'none', swing = 0): Theme =>
-  ({ bpm, root, scale, prog, lead, bass, drums, density, seed, ambience, pad: drums !== 'swing', octave: 1, swing });
+const T = (bpm: number, root: number, scale: readonly number[], prog: number[], lead: Lead, bass: Bass, drums: Drums, density: number, seed: number, ambience: Theme['ambience'] = 'none', swing = 0, phrase: readonly number[] = PHRASES[Math.abs(seed) % PHRASES.length]): Theme =>
+  ({ bpm, root, scale, prog, lead, bass, drums, density, seed, ambience, pad: drums !== 'swing', octave: 1, phrase, swing });
 
 /** Keys: level ids ("1".."14") and the story scenes. */
 export const THEMES: Record<string, Theme> = {
-  '1': T(108, 57, SCALES.shur, [0, 4, 3, 4], 'pluck', 'triangle', 'daf', 0.72, 11, 'birds'),
-  '2': T(92, 50, SCALES.phrygian, [0, 4, 0, 5], 'bell', 'triangle', 'tick', 0.4, 23),
-  '3': T(118, 52, SCALES.hijaz, [0, 4, 1, 4], 'pluck', 'triangle', 'daf', 0.75, 37, 'crowd'),
-  '4': T(158, 52, SCALES.minor, [0, 5, 3, 6], 'saw', 'sawtooth', 'four', 0.82, 41),
-  '5': T(132, 55, SCALES.minor, [0, 5, 6, 4], 'pulse', 'square', 'four', 0.78, 53),
-  '6': T(180, 50, SCALES.blues, [0, 4, 3, 4, 0, 3, 4, 4], 'brass', 'triangle', 'swing', 0.82, 67, 'none', 1),
-  '7': T(126, 55, SCALES.major, [0, 4, 5, 4], 'flute', 'triangle', 'march', 0.66, 79, 'birds'),
-  '8': T(96, 48, SCALES.dorian, [0, 4, 3, 5], 'bell', 'triangle', 'tick', 0.42, 83),
-  '9': T(188, 53, SCALES.mixo, [0, 4, 3, 4, 0, 3, 4, 4], 'brass', 'triangle', 'swing', 0.84, 89, 'none', 1),
-  '10': T(110, 50, SCALES.mixo, [0, 3, 6, 4], 'flute', 'triangle', 'march', 0.58, 97, 'wind'),
-  '11': T(114, 47, SCALES.phrygian, [0, 4, 1, 5], 'bell', 'sawtooth', 'tick', 0.52, 101),
-  '12': T(156, 52, SCALES.hijaz, [0, 4, 1, 4], 'saw', 'sawtooth', 'four', 0.82, 113, 'wind'),
-  '13': T(146, 45, SCALES.phrygian, [0, 4, 5, 1], 'pulse', 'square', 'march', 0.78, 127, 'crickets'),
-  '14': T(192, 45, SCALES.blues, [0, 4, 3, 5, 0, 3, 4, 4], 'brass', 'square', 'swing', 0.88, 139, 'crickets', 1),
-  prologue: T(112, 57, SCALES.shur, [0, 4, 3, 4], 'pluck', 'triangle', 'daf', 0.68, 151, 'birds'),
-  party: T(134, 52, SCALES.hijaz, [0, 4, 1, 4], 'pluck', 'triangle', 'daf', 0.82, 163),
-  chapter: T(100, 50, SCALES.minor, [0, 5, 3, 6], 'bell', 'triangle', 'march', 0.52, 171),
-  ending: T(104, 55, SCALES.major, [0, 4, 5, 4], 'flute', 'triangle', 'daf', 0.66, 181, 'birds'),
-  title: T(140, 55, SCALES.major, [0, 4, 5, 4, 0, 4, 5, 4], 'brass', 'triangle', 'swing', 0.78, 191, 'none', 1),
+  '1': T(104, 57, SCALES.shur, [0, 4, 3, 4], 'pluck', 'triangle', 'daf', 0.5, 11, 'birds'),
+  '2': T(88, 50, SCALES.phrygian, [0, 4, 0, 5], 'bell', 'sine', 'tick', 0.35, 23),
+  '3': T(112, 52, SCALES.hijaz, [0, 4, 1, 4], 'pluck', 'triangle', 'daf', 0.52, 37, 'crowd'),
+  '4': T(132, 52, SCALES.minor, [0, 5, 3, 6], 'flute', 'triangle', 'march', 0.52, 41),
+  '5': T(118, 55, SCALES.minor, [0, 5, 6, 4], 'pluck', 'triangle', 'daf', 0.5, 53),
+  '6': T(142, 50, SCALES.blues, [0, 4, 3, 4], 'brass', 'triangle', 'swing', 0.56, 67, 'none', 0.24),
+  '7': T(112, 55, SCALES.major, [0, 4, 5, 3], 'flute', 'triangle', 'march', 0.48, 79, 'birds'),
+  '8': T(86, 48, SCALES.dorian, [0, 4, 3, 5], 'bell', 'sine', 'tick', 0.32, 83),
+  '9': T(146, 53, SCALES.mixo, [0, 4, 3, 4], 'brass', 'triangle', 'swing', 0.58, 89, 'none', 0.24),
+  '10': T(100, 50, SCALES.mixo, [0, 3, 6, 4], 'flute', 'triangle', 'march', 0.4, 97, 'wind'),
+  '11': T(102, 47, SCALES.phrygian, [0, 4, 1, 5], 'bell', 'triangle', 'tick', 0.4, 101),
+  '12': T(136, 52, SCALES.hijaz, [0, 4, 1, 4], 'flute', 'triangle', 'march', 0.53, 113, 'wind'),
+  '13': T(124, 45, SCALES.phrygian, [0, 4, 5, 1], 'pluck', 'triangle', 'march', 0.52, 127, 'crickets'),
+  '14': T(150, 45, SCALES.blues, [0, 4, 3, 5], 'brass', 'triangle', 'swing', 0.62, 139, 'crickets', 0.24),
+  prologue: T(100, 57, SCALES.shur, [0, 4, 3, 4], 'pluck', 'triangle', 'daf', 0.42, 151, 'birds'),
+  party: T(114, 52, SCALES.major, [0, 4, 5, 3], 'pluck', 'triangle', 'daf', 0.52, 163),
+  chapter: T(88, 50, SCALES.minor, [0, 5, 3, 6], 'bell', 'triangle', 'march', 0.35, 171),
+  ending: T(94, 55, SCALES.major, [0, 4, 5, 3], 'flute', 'triangle', 'daf', 0.4, 181, 'birds'),
+  title: T(116, 55, SCALES.major, [0, 4, 5, 3], 'pluck', 'triangle', 'swing', 0.58, 191, 'none', 0.22, PHRASES[2]),
 };
 
-const rng = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class AudioEngine {
@@ -64,8 +70,7 @@ export class AudioEngine {
   private revSend!: GainNode; private delaySend!: GainNode; private noiseBuf!: AudioBuffer;
   private theme: Theme | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private nextTime = 0; private step = 0; private smooth = 0; private leadHit = 0;
-  private lead: { rhythm: number[][]; phrases: number[][] } | null = null;
+  private nextTime = 0; private step = 0; private smooth = 0;
   private amb: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   private init(): boolean {
@@ -75,8 +80,8 @@ export class AudioEngine {
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
       this.master = ctx.createGain(); this.master.gain.value = this.enabled ? 0.85 : 0; this.master.connect(comp); comp.connect(ctx.destination);
       this.musicLP = ctx.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 18000; this.musicLP.connect(this.master);
-      this.musicBus = ctx.createGain(); this.musicBus.gain.value = 0.5; this.musicBus.connect(this.musicLP);
-      this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
+      this.musicBus = ctx.createGain(); this.musicBus.gain.value = 0.34; this.musicBus.connect(this.musicLP);
+      this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = 0.72; this.sfxBus.connect(this.master);
       const len = ctx.sampleRate * 2; this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       const irLen = Math.floor(ctx.sampleRate * 1.8); const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
@@ -186,16 +191,7 @@ export class AudioEngine {
     if (this.current === id && this.timer) return;
     this.stopMusic();
     const th = THEMES[id]; if (!th) return;
-    this.current = id; this.theme = th; this.step = 0; this.leadHit = 0; this.nextTime = 0; this.smooth = 0;
-    const r = rng(th.seed); const rhythm: number[][] = []; const phrases: number[][] = [];
-    for (let v = 0; v < 4; v++) {
-      const hits: number[] = []; for (let s = 0; s < 16; s++) { const w = s % 4 === 0 ? 0.85 : s % 2 === 0 ? 0.5 : 0.26; if (r() < Math.min(0.95, w * th.density * 1.35)) hits.push(s); }
-      if (!hits.length) hits.push(0); rhythm.push(hits);
-      let deg = Math.floor(r() * 5); const ph: number[] = [];
-      for (let k = 0; k < 8; k++) { deg = Math.max(-2, Math.min(9, deg + [-2, -1, -1, 0, 1, 1, 2][Math.floor(r() * 7)])); ph.push(deg); }
-      phrases.push(ph);
-    }
-    this.lead = { rhythm, phrases };
+    this.current = id; this.theme = th; this.step = 0; this.nextTime = 0; this.smooth = 0;
     this.startAmbience(th);
     this.timer = setInterval(() => this.pump(), 50);
   }
@@ -222,51 +218,52 @@ export class AudioEngine {
 
   private schedule(step: number, t0: number) {
     const th = this.theme!; const bar = Math.floor(step / 16); const s = step % 16; const I = this.smooth;
-    const sd = 60 / (th.bpm * (1 + 0.12 * I)) / 4; const chord = th.prog[bar % th.prog.length];
-    const swing = th.swing; const jazz = th.drums === 'swing';
-    const t = swing && s % 4 === 2 ? t0 + sd * 0.62 * swing : t0;
+    const sd = 60 / (th.bpm * (1 + 0.06 * I)) / 4; const chord = th.prog[bar % th.prog.length];
+    const swing = th.swing; const t = swing && s % 4 === 2 ? t0 + sd * 0.5 * swing : t0;
     const semi = (deg: number) => th.scale[((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7);
-    const rootM = th.root + semi(chord);
-    if (th.pad && s === 0) for (const off of [0, 2, 4]) this.play(hz(th.root + semi(chord + off)), t, sd * 15.6, 'triangle', 0.05, { a: sd * 4, r: sd * 5, lp: 1400, rev: 0.6 });
-    if (jazz) {
-      if (s % 4 === 0) this.play(hz(th.root + semi(chord + [0, 2, 4, 2][s / 4]) - 12), t, sd * 3.3, th.bass === 'none' ? 'triangle' : th.bass, 0.16, { a: 0.008, r: 0.08, lp: 620 });
-      if (s === 6 || s === 14) for (const off of [0, 2, 4, 6]) { const f = hz(th.root + 12 + semi(chord + off)); this.play(f, t, sd * 1.5, 'square', 0.022, { a: 0.003, r: 0.07, lp: 2300 }); this.play(f, t, sd * 1.8, 'triangle', 0.035, { a: 0.003, r: 0.09 }); }
-    } else {
-      const bp = th.drums === 'four' ? [0, 3, 6, 8, 11, 14] : th.drums === 'march' ? [0, 6, 8, 14] : th.drums === 'daf' ? [0, 6, 10] : [0, 8];
-      if (th.bass !== 'none' && bp.includes(s)) this.play(hz(rootM - 12 + (th.drums === 'four' && s === 8 ? 7 : 0)), t, sd * (s % 8 === 0 ? 3 : 1.6), th.bass, 0.11, { a: 0.01, r: 0.05, lp: th.bass === 'sine' ? 600 : 700 + I * 600 });
+    const note = (degree: number, octave = 0) => hz(th.root + semi(chord + degree) + octave * 12);
+    const bassRoot = note(0, -1); const bassFifth = note(4, -1);
+
+    // Four-bar harmonic loop: soft sustained triads, a measured root/fifth bass,
+    // and a written 16-step hook replace the old random-note generator.
+    if (th.pad && s === 0) {
+      for (const interval of [0, 2, 4]) this.play(note(interval, 0), t, sd * 15.4, 'triangle', 0.028, { a: sd * 3, r: sd * 5, lp: 1200, rev: 0.45 });
     }
-    const hat = (v: number) => this.noise(t, 0.035, v, 'highpass', 7500, 1);
-    const kick = (v: number) => { this.play(125, t, 0.16, 'sine', v, { sweep: 0.3, a: 0.001, r: 0.1 }); };
-    const snare = (v: number) => { this.noise(t, 0.13, v, 'bandpass', 1900, 0.8); this.play(190, t, 0.06, 'triangle', v * 0.6, { sweep: 0.6, a: 0.001 }); };
-    const dum = (v: number) => { this.play(165, t, 0.14, 'sine', v, { sweep: 0.42, a: 0.001, r: 0.09 }); this.noise(t, 0.05, v * 0.35, 'lowpass', 500); };
-    const tak = (v: number) => this.noise(t, 0.07, v, 'bandpass', 2800, 1.4);
-    switch (th.drums) {
-      case 'daf': if (s === 0) dum(0.38); if (s === 6 || (s === 10 && I > 0.2)) dum(0.22); if (s === 4 || s === 12) tak(0.2); if (I > 0.3 ? s % 2 === 1 : s === 14) hat(0.05); break;
-      case 'march': if (s === 0 || s === 8) kick(0.3); if (s === 4 || s === 12) snare(0.2); else if (s % 4 === 2) snare(0.07); break;
-      case 'four': if (s % 4 === 0) kick(0.32); if (s === 4 || s === 12) snare(0.18); if (s % 4 === 2) hat(0.06); else if (I > 0.5 && s % 2 === 1) hat(0.035); break;
-      case 'tick': if (s % 4 === 0) this.play(s === 0 ? 1500 : 1900, t, 0.03, 'square', s === 0 ? 0.045 : 0.025, { lp: 3000, a: 0.001 }); if (s === 0 && I > 0.4) kick(0.22); break;
-      case 'swing':
-        if ([0, 4, 6, 8, 12, 14].includes(s)) this.noise(t, 0.12, s % 4 === 0 ? 0.075 : 0.05, 'highpass', 6200, 0.8);
-        if (s === 4 || s === 12) { this.noise(t, 0.04, 0.07, 'highpass', 9000); snare(0.07); }
-        if (s % 4 === 0) kick(0.12 + (s === 0 ? 0.04 : 0));
-        if (s === 15 && (bar % 4 === 3)) snare(0.12);
-        break;
-      default: break;
+    if (th.bass !== 'none' && [0, 4, 8, 12].includes(s)) {
+      const f = s === 4 || s === 12 ? bassFifth : bassRoot;
+      this.play(f, t, sd * 3.2, th.bass === 'square' ? 'triangle' : th.bass, 0.105, { a: 0.008, r: 0.09, lp: 500 });
     }
-    if (th.lead !== 'none' && this.lead) {
-      const variant = [0, 0, 1, 0, 0, 0, 2, 3][bar % 8];
-      if (this.lead.rhythm[variant].includes(s)) {
-        const ph = this.lead.phrases[variant]; const deg = ph[this.leadHit % ph.length] + chord; this.leadHit++;
-        const m = th.root + 12 * th.octave + semi(deg); const f = hz(m);
-        switch (th.lead) {
-          case 'pluck': this.play(f, t, sd * 3, 'triangle', 0.16, { a: 0.003, r: 0.2, lp: 3200, rev: 0.3, dly: 0.25 }); this.play(f, t, sd * 1.6, 'square', 0.035, { a: 0.002, lp: 2200 }); break;
-          case 'bell': this.play(f, t, sd * 6, 'sine', 0.13, { r: 0.4, rev: 0.6, dly: 0.2 }); this.play(f * 2.01, t, sd * 4, 'sine', 0.04, { r: 0.3, rev: 0.5 }); this.play(f * 3, t, sd * 2.5, 'sine', 0.018, { rev: 0.4 }); break;
-          case 'saw': this.play(f, t, sd * 1.8, 'sawtooth', 0.09, { a: 0.004, lp: 2600 + I * 1200, det: 7, dly: 0.2 }); break;
-          case 'pulse': this.play(f, t, sd * 1.4, 'square', 0.08, { a: 0.003, lp: 3000, dly: 0.35 }); break;
-          case 'flute': this.play(f, t, sd * 3, 'triangle', 0.13, { a: 0.04, r: 0.12, lp: 2600, vib: 14, rev: 0.5 }); break;
-          case 'brass': this.play(f, t, sd * 2.4, 'sawtooth', 0.085, { a: 0.018, r: 0.1, lp: 2100 + I * 1400, vib: 24, dly: 0.14, rev: 0.2 }); this.play(f * Math.pow(2, -3 / 12), t, sd * 2.4, 'sawtooth', 0.04, { a: 0.02, r: 0.1, lp: 1800, vib: 20 }); break;
-          default: break;
-        }
+
+    const hat = (v: number) => this.noise(t, 0.028, v, 'highpass', 7800, 0.8);
+    const kick = (v: number) => this.play(118, t, 0.14, 'sine', v, { sweep: 0.34, a: 0.002, r: 0.09 });
+    const snare = (v: number) => { this.noise(t, 0.09, v, 'bandpass', 1850, 0.75); this.play(185, t, 0.055, 'triangle', v * 0.45, { sweep: 0.58, a: 0.001 }); };
+    if (th.drums !== 'none') {
+      if (s === 0 || s === 8) kick(th.drums === 'swing' ? 0.18 : 0.23);
+      if (s === 4 || s === 12) snare(th.drums === 'tick' ? 0.06 : 0.12);
+      if ([2, 6, 10, 14].includes(s)) hat(th.drums === 'tick' ? 0.012 : 0.025);
+      if (th.drums === 'march' && s === 14) snare(0.055);
+      if (th.drums === 'daf' && s === 6) this.play(note(0, -1) * 1.5, t, 0.12, 'sine', 0.09, { sweep: 0.72, r: 0.08 });
+    }
+
+    const degree = th.phrase[s];
+    if (th.lead !== 'none' && degree !== undefined && degree >= 0) {
+      const f = note(degree, th.octave);
+      const accented = s % 4 === 0;
+      const vel = accented ? 0.115 : 0.078;
+      switch (th.lead) {
+        case 'pluck':
+          this.play(f, t, sd * 2.5, 'triangle', vel, { a: 0.004, r: sd * 1.4, lp: 3400, rev: 0.22, dly: 0.1 });
+          this.play(f * 2, t, sd * 1.2, 'sine', 0.018, { a: 0.002, r: sd * 0.7, lp: 5000 });
+          break;
+        case 'bell': this.play(f, t, sd * 4, 'sine', vel * 0.8, { r: sd * 2.4, rev: 0.34, dly: 0.1 }); break;
+        case 'saw': this.play(f, t, sd * 1.8, 'sawtooth', vel * 0.55, { a: 0.008, r: sd, lp: 1900 + I * 500 }); break;
+        case 'pulse': this.play(f, t, sd * 1.4, 'square', vel * 0.5, { a: 0.004, r: sd * 0.8, lp: 2200 }); break;
+        case 'flute': this.play(f, t, sd * 3.2, 'triangle', vel * 0.82, { a: 0.035, r: sd * 1.2, lp: 2400, vib: 7, rev: 0.25 }); break;
+        case 'brass':
+          this.play(f, t, sd * 2.2, 'sawtooth', vel * 0.42, { a: 0.025, r: sd, lp: 1500 + I * 500, det: 4, rev: 0.12 });
+          this.play(f * Math.pow(2, -3 / 12), t, sd * 2, 'triangle', vel * 0.24, { a: 0.03, r: sd, lp: 1200 });
+          break;
+        default: break;
       }
     }
   }
