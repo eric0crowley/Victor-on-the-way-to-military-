@@ -23,22 +23,22 @@ npm run dev
 
 ## Build, assets and offline export
 ```sh
-node scripts/make-assets.mjs   # backdrops (webp) + graded head sprites from references/
-npx tsc --noEmit
-npm run build
-node scripts/export-html.mjs   # public/sarbaz-sefr.html: one file, images and fonts embedded
+npm run verify:static          # typecheck, production build, offline export and static audits
 ```
+`public/images` already contains the optimized assets needed to build. `scripts/make-assets.mjs` is only for maintainers who possess the original portrait/background sources under the private `references/` directory; those source files are not included in this checkout.
 
-## Verify (dev server running)
+## Verify (dev server running; Chromium required for browser scripts)
 ```sh
-npx playwright install --with-deps chromium
-node scripts/routes.mjs        # mode-aware bots finish all 14 levels + physics reachability proofs
-node scripts/mechanics.mjs     # parry, EX, dash i-frames, boss phases, pillows, friends' dialogue, scenes
-SKIP_ROUTES=1 node scripts/verify.mjs   # UI, editor, cutscene flow, results, phone layout, touch buttons
-node scripts/verify-offline.mjs         # the exported HTML, with the network switched off
+npm run audit:levels          # static campaign metadata, bounds, objectives and local images
+npm run audit:offline         # static standalone-export check (no browser or network needed)
+node scripts/routes.mjs       # mode-aware bots + physics reachability checks
+node scripts/mechanics.mjs    # combat mechanics checks
+SKIP_ROUTES=1 node scripts/verify.mjs   # UI, storage recovery, cutscenes, results, mobile and controls
+node scripts/verify-offline.mjs        # exported HTML in a browser with network disabled
 ```
+If Chromium is not installed, Playwright browser tests will fail until it is installed; installing it downloads a browser, so the static audits above avoid that transfer.
 
 ## Controls
-Arrows / A, D move · Space / W jump (release early = short hop; in the air on a pink object = parry) · Shift / K / X dash · S / Down crouch and hide · E talk, exit, or EX move in boss fights · F / J / Z throw a pillow · Esc / P pause. Touch buttons appear on phones. The "old film" look (grain, flicker, scratches, sepia) has a toggle in the header and respects `prefers-reduced-motion`.
+Arrows / A, D move · Space / W jump (release early = short hop; in the air on a pink object = parry) · Shift / K / X dash · S / Down crouch and hide · E talk, exit, or EX move in boss fights · F / J / Z throw a pillow · Esc / P pause. Touch buttons appear on phones. Eye-straining film effects (grain, flicker, scratches and sepia) are intentionally not used. The game respects `prefers-reduced-motion`; the interface is an in-game menu rather than a marketing-site wrapper.
 
 The game is fictional and nonviolent, not an official guide to military service. Uploaded photos are processed and stored locally only.

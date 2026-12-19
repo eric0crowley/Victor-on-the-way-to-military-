@@ -9,8 +9,19 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, de
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+// Seed valid JSON with invalid shapes once, then verify the app recovers instead of crashing.
+await page.addInitScript(() => {
+  if (sessionStorage.getItem('seeded-bad-save') === '1') return;
+  localStorage.setItem('sarbaz-sound', JSON.stringify('loud'));
+  localStorage.setItem('sarbaz-profile-v3', JSON.stringify({ name: {}, before: false }));
+  localStorage.setItem('sarbaz-progress-v4', JSON.stringify({ completed: 'not-an-array', best: 'NaN', stars: { 5: 'many' } }));
+  localStorage.setItem('sarbaz-seen-v4', JSON.stringify({ prologue: true }));
+  sessionStorage.setItem('seeded-bad-save', '1');
+});
 await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
 await page.waitForTimeout(900);
+assert.ok((await page.locator('.game-subtitle').textContent()).includes('ویکتور'), 'invalid saved profile falls back to Victor');
+assert.equal(await page.getByRole('button', { name: 'صدای روشن' }).count(), 1, 'invalid saved sound preference falls back safely');
 await page.getByRole('button', { name: 'انتخاب مرحله' }).click();
 assert.equal(await page.locator('.level-tile').count(), 14, 'fourteen selectable levels in the game panel');
 assert.equal(await page.locator('.chapter').count(), 2, 'two chapters');
@@ -108,9 +119,12 @@ await page.evaluate(() => window.__game.start(0));
 // level selector: each mode has its own HUD
 const check = async (index, selector) => { await page.evaluate((i) => window.__game.start(i), index); await page.waitForTimeout(250); assert.ok(await page.locator(selector).count() > 0, `level ${index + 1} -> ${selector}`); };
 await check(1, '.mode-stealth .detect-hud');
+assert.equal(await page.locator('.detect-hud[role="meter"]').count(), 1, 'stealth meter exposes a numeric accessible value');
 await check(3, '.mode-escape .chase-bar');
 await check(5, '.mode-boss .boss-bar');
+assert.equal(await page.locator('.boss-bar [role="progressbar"][aria-valuenow]').count(), 1, 'boss health exposes progress to assistive technology');
 await check(5, '.super-hud .super-card');
+assert.equal(await page.locator('.super-hud[role="meter"]').count(), 1, 'EX resource exposes its accessible value');
 await check(8, '.mode-boss .boss-bar');
 await check(9, '.mode-precision .death-chip');
 await check(10, '.mode-explore .mission-hud');
@@ -118,11 +132,20 @@ await page.getByRole('button', { name: 'توقف بازی', exact: true }).click
 await page.getByRole('button', { name: 'برگشت به شروع', exact: true }).click();
 await page.evaluate(() => window.__game.start(0));
 
+// OS reduced-motion changes are respected without reconstructing the game.
+await page.emulateMedia({ reducedMotion: 'reduce' });
+assert.equal(await page.evaluate(() => window.__game.reduceMotion), true, 'engine responds to a live reduced-motion preference change');
+await page.emulateMedia({ reducedMotion: 'no-preference' });
+assert.equal(await page.evaluate(() => window.__game.reduceMotion), false, 'engine restores motion when the preference is cleared');
+
 // phone layout + touch controls (dash/throw/EX buttons where they matter)
 await page.setViewportSize({ width: 390, height: 844 });
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 await page.waitForTimeout(300);
 assert.equal(await page.evaluate(() => document.body.scrollWidth), 390, 'no horizontal overflow on phones');
+await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(150);
+assert.equal(await page.evaluate(() => document.body.scrollWidth), 320, 'small 320px phones do not force a wider page');
+await page.setViewportSize({ width: 390, height: 844 });
 const hud = await page.locator('.game-hud').boundingBox();
 assert.ok(hud.x >= 16 && hud.x + hud.width <= 374);
 await page.screenshot({ path: 'artifacts/mobile.png', fullPage: true });

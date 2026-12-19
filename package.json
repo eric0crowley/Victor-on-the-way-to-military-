@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "audit:levels": "node --experimental-strip-types scripts/audit-levels.mjs",
+    "audit:offline": "node scripts/audit-offline-static.mjs",
+    "verify:static": "npx tsc --noEmit && npm run build && node scripts/export-html.mjs && npm run audit:levels && npm run audit:offline"
   },
   "dependencies": {
     "clsx": "2.1.1",

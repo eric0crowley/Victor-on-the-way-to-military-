@@ -23,6 +23,7 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   c.save(); c.translate(x, feet); c.scale(scale, scale);
   c.scale(1 - p.stretch * 0.5, 1 + p.stretch);
   const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk;
+  if (p.hurt && !p.dashing) { c.translate(-f * 3, -1); c.rotate(-f * 0.055); }
   if (p.dashing) { c.translate(0, -40); c.rotate(f * 0.3); c.translate(0, 40); }
   const bob = p.air ? 0 : Math.abs(Math.sin(ph)) * 2.8 * m + (m < 0.1 ? Math.sin(p.t * 3) * 0.8 : 0) + (p.bounce ?? 0);
   const hipY = (p.crouch ? -21 : -33) - bob;
@@ -102,8 +103,12 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   const neckY = hipY - 40; const tilt = f * m * 0.06 + Math.sin(ph * 2) * 0.025 * m + (p.hurt ? Math.sin(p.t * 34) * 0.14 : 0) + (p.air ? -f * 0.05 : 0);
   c.save(); c.translate(f * 2.5, neckY + (p.crouch ? 3 : 0)); c.rotate(tilt);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  if (head && head.complete && head.naturalWidth) c.drawImage(head, -30, -74, 60, 78.3);
-  else { ell(c, 0, -30, 20, 26); paint(c, '#d3a17d', 2.4); }
+  if (head && head.complete && head.naturalWidth) {
+    c.save();
+    c.filter = 'drop-shadow(0 2px 0 #2d2a24) drop-shadow(1px 0 0 #2d2a24) drop-shadow(-1px 0 0 #2d2a24) contrast(1.08) saturate(.92)';
+    c.drawImage(head, -30, -74, 60, 78.3);
+    c.restore();
+  } else { ell(c, 0, -30, 20, 26); paint(c, '#d3a17d', 2.4); }
   if (!civil) {
     // A compact field cap gives the army silhouette a clear chapter-two identity
     // while leaving the player's uploaded portrait readable.

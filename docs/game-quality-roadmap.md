@@ -17,7 +17,7 @@ A living, prioritized checklist. The aim is a polished, readable 2D game—not t
 - [ ] Redraw the hero and three friends as a consistent character sheet (silhouette, palette, face style, idle/walk/jump/hurt/attack poses), then reuse those turnarounds in cutscenes and gameplay.
 - [ ] Play each boss encounter repeatedly; tune wind-up duration, safe lanes, projectile speed, parry windows, invulnerability, and phase transitions from observed deaths—not guesswork.
 - [ ] Improve hit feedback with readable impact, recoil and audio variation while avoiding eye-straining full-screen flashes.
-- [ ] Make throw, dash, jump, parry and EX cooldown/resource states visible in the HUD and touch controls.
+- [x] Make throw, dash, jump, parry and EX cooldown/resource states visible in the touch controls (desktop keyboard actions remain available; visual HUD progress still needs browser verification).
 
 ## P2 — Test and polish the whole campaign
 
@@ -31,6 +31,22 @@ A living, prioritized checklist. The aim is a polished, readable 2D game—not t
 - **Celeste:** generous input buffering and coyote time make movement feel responsive without removing challenge. This project already has a 150 ms jump buffer and 120 ms coyote window; preserve them until playtesting shows a concrete problem.
 - **Cuphead:** communicate parryable attacks with one unmistakable color, and let players watch boss behavior. Keep the current pink parry cue; evaluate the boss bar through playtests rather than copying or removing it on reputation alone.
 - Do not copy another game's art or assets. Borrow the principles—consistent silhouettes, readable telegraphs, purposeful animation, strong audio motifs—and adapt them to this game's Persian comedy setting.
+
+## Production ownership and acceptance gates
+
+Departments are internal workstreams, not claims of a staffed studio. Keep the creative director as final scope/identity gate; do not expand scope before validating the current campaign.
+
+| Department | Current priority / status | Acceptance gate |
+| --- | --- | --- |
+| Creative direction | Preserve Persian comedy, chosen portraits, and no eye-straining old-film treatment. Active review. | Every change reinforces the existing voice; no unapproved creative reset. |
+| Gameplay & combat | Ground-hazard collision now follows visible hazard height; touch cooldown feedback added. Browser validation pending. | Mechanics regression suite passes; controls, collisions and jump buffering verified in browser. |
+| Art & animation | Current Canvas/vector pipeline provides pose-driven locomotion; consistent model sheet and additional expressive states remain open. | Hero/friends/enemies share silhouette and palette rules; idle/run/jump/hurt/attack/celebrate states visually inspected together. |
+| Environment & level design | All 14 level records/assets pass structural bounds; full campaign route and human pacing review remain open. | Every stage has an intentional route, readable goal, safe checkpoint flow and distinct environment, confirmed by route test + human pass. |
+| Boss design | Three existing bosses and seeded patterns retained; no observed-death tuning claimed. | Each boss survives repeatable phase tests; telegraphs/hitboxes are readable; deaths and recovery windows are reviewed from play. |
+| Audio | Deterministic procedural score is implemented; listening/master-balance review remains open. | Themes and SFX heard in-browser; no clipping or fatigue; mute/pause/resume lifecycle verified. |
+| Story & cinematics | Four scenes and emotional friend-dialogue beats remain in the current story. | Every sequence is reviewed for timing, visual continuity, skip/replay flow and clear emotional turn. |
+| Engineering | Save-data normalization, live reduced-motion handling and offline static audit implemented; runtime browser QA pending. | Typecheck/build pass; no resource leaks or runtime errors; offline file has no external asset references. |
+| QA & player experience | Structural audits pass; Chromium-dependent tests and human playtest are blocked by absent browser. | Playwright routes/mechanics/UI/offline pass, then desktop/touch/full campaign playtest and issue log are completed. |
 
 ## Research references
 

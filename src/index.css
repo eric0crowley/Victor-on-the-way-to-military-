@@ -913,7 +913,6 @@ svg {
 }
 .level-art-2 {
   background-position: 82% bottom;
-  filter: sepia(0.13);
 }
 .level-art-3 {
   background-position: 90% 68%;
@@ -927,7 +926,6 @@ svg {
 }
 .level-art-6 {
   background-position: 97% bottom;
-  filter: sepia(0.22);
 }
 .level-number {
   position: absolute;
@@ -2950,4 +2948,17 @@ body { min-width:320px; }
  .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls)>div { gap:5px; }
  .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) button { width:40px; height:40px; }
  .game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:50px; height:50px; }
+}
+
+/* Clear action readiness without disabling buffered inputs. */
+.game-console>.touch-controls button[data-ready="false"] { filter:saturate(.55) brightness(.72); }
+.game-console>.touch-controls button[data-ready="true"]::after { content:""; position:absolute; width:6px; height:6px; top:4px; right:4px; border-radius:50%; background:#8de3a1; box-shadow:0 0 7px #8de3a1aa; }
+.game-console>.touch-controls button[data-ready="false"]::after { content:""; position:absolute; width:5px; height:5px; top:4px; right:4px; border-radius:50%; background:#9c9a8e; }
+.game-console>.touch-controls .touch-jump.parry-cue { filter:none; border-color:#ffc3dd; box-shadow:0 0 0 3px #ff8fc477,0 0 20px #ff77b8aa; }
+.game-console>.touch-controls .touch-jump.parry-cue::after { background:#ff7bb5; box-shadow:0 0 9px #ff7bb5; }
+.game-console>.touch-controls .touch-ex[data-ready="true"] { background:linear-gradient(#fff0a6,#f2b333); color:#382407; box-shadow:0 0 16px #ffd24c88; }
+.game-console>.touch-controls button { position:relative; }
+.game-console>.touch-controls .touch-countdown { position:absolute; left:50%; bottom:-7px; transform:translateX(-50%); min-width:22px; padding:2px 4px; border-radius:999px; color:#fff9e9; background:#29271f; border:1px solid #efcf8a; font-size:9px; font-weight:900; line-height:1.1; text-align:center; box-shadow:0 2px 5px #0008; pointer-events:none; }
+@media(prefers-reduced-motion:reduce) {
+ .game-console>.touch-controls .touch-jump.parry-cue { animation:none; }
 }

@@ -14,6 +14,11 @@ const results = await page.evaluate(async () => {
   const r = {};
   const boss = (index) => { e.start(index); e.state.elapsed = 5; e.invulnerable = 0; e.boss.atk = null; e.boss.cool = 9999; e.player.x = 300; e.player.y = GROUND; e.player.grounded = true; };
 
+  // Ground hazards must still hit on a low jump, at the visible top edge.
+  e.start(4); e.state.elapsed = 5; e.invulnerable = 0;
+  e.player = { x: 800, y: GROUND - 30, vx: 0, vy: 0, facing: 1, crouch: false, grounded: false };
+  step(1); r.lowJumpHazard = e.deaths;
+
   // 1. parry: a pink object + jump in mid-air = +1 EX card, object vanishes, no damage
   boss(5); let p = e.player; p.y = 300; p.grounded = false; p.vy = 0;
   e.projs = [{ kind: 'plane', x: p.x + 20, y: 250, vx: 0, vy: 0, g: 0, pink: true }]; e.jumpBuffer = 0.14; step(2);
@@ -57,6 +62,7 @@ const results = await page.evaluate(async () => {
   return r;
 });
 console.log(JSON.stringify(results, null, 1));
+assert.equal(results.lowJumpHazard, 1, 'visible hazard top catches a low jump without a false safe gap');
 assert.equal(results.parry.parries, 1, 'parry registered'); assert.ok(results.parry.cards >= 1, 'parry grants an EX card'); assert.equal(results.parry.projLeft, 0); assert.equal(results.parry.lives, 3);
 assert.equal(results.hurt.lives, 2, 'normal projectile hurts'); assert.equal(results.dashImmune.lives, 3, 'dash is invulnerable in boss fights');
 assert.equal(results.ex.dmg, 8, 'EX deals 8'); assert.equal(results.ex.cardsAfter, 1, 'EX costs one card'); assert.equal(results.exLocked.shotsAdded, 0, 'EX needs a full card');

@@ -21,6 +21,40 @@ function readStored<T,>(key: string, fallback: T): T {
 function store(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The game also works with browser storage disabled. */ }
 }
+function loadSound() {
+  const value = readStored<unknown>('sarbaz-sound', true);
+  return typeof value === 'boolean' ? value : true;
+}
+function loadProfile(): Profile {
+  const value = readStored<unknown>('sarbaz-profile-v3', null);
+  if (!value || typeof value !== 'object') return { name: 'ویکتور' };
+  const saved = value as Partial<Profile>;
+  const safeFace = (face: unknown) => typeof face === 'string' && face.length < 1_500_000 && (face.startsWith('data:image/')) ? face : undefined;
+  const before = safeFace(saved.before); const after = safeFace(saved.after);
+  return {
+    name: typeof saved.name === 'string' && saved.name.trim() ? saved.name.trim().slice(0, 22) : 'ویکتور',
+    ...(before ? { before } : {}), ...(after ? { after } : {}),
+  };
+}
+function loadProgress(): Progress {
+  const value = readStored<unknown>('sarbaz-progress-v4', null);
+  if (!value || typeof value !== 'object') return { completed: [], best: 0 };
+  const saved = value as Partial<Progress>;
+  const validIndex = (key: string) => /^(?:[0-9]|1[0-3])$/.test(key);
+  const numberMap = (input: unknown, max = Number.MAX_SAFE_INTEGER) => input && typeof input === 'object' ? Object.fromEntries(Object.entries(input).filter(([key, n]) => validIndex(key) && typeof n === 'number' && Number.isFinite(n) && n >= 0).map(([key, n]) => [key, Math.min(max, n as number)])) as Record<string, number> : undefined;
+  const grades = saved.grades && typeof saved.grades === 'object'
+    ? Object.fromEntries(Object.entries(saved.grades).filter(([key, grade]) => validIndex(key) && ['D', 'C', 'B', 'A', 'S'].includes(String(grade)))) as Record<string, string>
+    : undefined;
+  return {
+    completed: Array.isArray(saved.completed) ? [...new Set(saved.completed.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < LEVELS.length))] : [],
+    best: typeof saved.best === 'number' && Number.isFinite(saved.best) && saved.best >= 0 ? saved.best : 0,
+    stars: numberMap(saved.stars, 3), scores: numberMap(saved.scores), grades,
+  };
+}
+function loadSeen(): string[] {
+  const value = readStored<unknown>('sarbaz-seen-v4', []);
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item in SCENES) : [];
+}
 
 function PixelHeart({ empty = false }: { empty?: boolean }) {
   return <svg viewBox="0 0 24 22" aria-hidden="true" className={`pixel-heart ${empty ? 'empty' : ''}`}>
@@ -31,7 +65,7 @@ function Key({ children, wide = false }: { children: ReactNode; wide?: boolean }
 
 const INITIAL: GameSnapshot = {
   phase: 'menu', level: 0, lives: 3, score: 0, collected: 0, total: 4, sugar: 0, sugarTotal: 0, elapsed: 0, message: '', progress: 0, deaths: 0, detect: 0, boss: -1, gap: -1, double: false, dash: false,
-  stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: '',
+  stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: '', jumpReady: true, dashReady: false, throwReady: false, exReady: false, parryCue: false, dashCooldown: 0, throwCooldown: 0,
 };
 const BANNERS: Record<string, string> = { ready: 'آماده؟ بزن!', ko: 'ناک‌اوت!', p2: 'فاز ۲', p3: 'فاز ۳' };
 
@@ -42,11 +76,11 @@ export default function App() {
   const uploadBefore = useRef<HTMLInputElement>(null);
   const uploadAfter = useRef<HTMLInputElement>(null);
   const [game, setGame] = useState<GameSnapshot>(INITIAL);
-  const [sound, setSound] = useState(() => readStored('sarbaz-sound', true));
-  const [profile, setProfile] = useState<Profile>(() => readStored('sarbaz-profile-v3', { name: 'ویکتور' }));
+  const [sound, setSound] = useState(loadSound);
+  const [profile, setProfile] = useState<Profile>(loadProfile);
   const [draft, setDraft] = useState<Profile>(profile);
-  const [progress, setProgress] = useState<Progress>(() => readStored('sarbaz-progress-v4', { completed: [], best: 0 }));
-  const [seen, setSeen] = useState<string[]>(() => readStored('sarbaz-seen-v4', []));
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [seen, setSeen] = useState<string[]>(loadSeen);
   const [modal, setModal] = useState<Modal>(null);
   const [levelSelect, setLevelSelect] = useState(false);
   const [toast, setToast] = useState('');
@@ -83,7 +117,7 @@ export default function App() {
   useEffect(() => {
     if (!canvasRef.current) return;
     const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded);
-    gameRef.current = engine; engine.setSeen(readStored<string[]>('sarbaz-seen-v4', []));
+    gameRef.current = engine; engine.setSeen(loadSeen());
     return () => { engine.destroy(); gameRef.current = null; };
   }, [completed, cutEnded]);
   useEffect(() => { gameRef.current?.setSound(sound); store('sarbaz-sound', sound); }, [sound]);
@@ -145,7 +179,7 @@ export default function App() {
       const W = 240, H = 320, PAD = 16; const canvas = document.createElement('canvas'); canvas.width = W + PAD * 2; canvas.height = H + PAD * 2;
       const ctx = canvas.getContext('2d')!; ctx.imageSmoothingQuality = 'high';
       ctx.save(); ctx.beginPath(); ctx.ellipse(canvas.width / 2, canvas.height / 2, W / 2, H / 2, 0, 0, Math.PI * 2); ctx.clip();
-      if ('filter' in ctx) ctx.filter = 'sepia(.35) contrast(1.08) saturate(.8)';
+      // Preserve the player's chosen portrait without a forced color treatment.
       const crop = Math.min(image.width, image.height * 0.75);
       ctx.drawImage(image, (image.width - crop) / 2, Math.max(0, (image.height - crop / 0.75) * 0.25), crop, crop / 0.75, PAD, PAD, W, H);
       ctx.restore(); ctx.filter = 'none'; ctx.beginPath(); ctx.ellipse(canvas.width / 2, canvas.height / 2, W / 2, H / 2, 0, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.strokeStyle = '#2d2a24'; ctx.stroke();
@@ -167,10 +201,10 @@ export default function App() {
       <div><button title="حرکت به چپ · A / ←" aria-label="حرکت به چپ" {...touchButton('arrowleft')}><ArrowLeft /></button><button title="حرکت به راست · D / →" aria-label="حرکت به راست" {...touchButton('arrowright')}><ArrowRight /></button></div>
       <div>
         <button className="touch-crouch" title="خم شدن / مخفی‌شدن · S" aria-label="خم شدن و مخفی شدن" {...touchButton('s')}><ArrowDown /></button>
-        {canThrow && <button className="touch-throw" title="پرتاب بالش · F / J" aria-label="پرتاب" {...touchButton('f')}><Swords /></button>}
-        {(game.dash || level.grants.includes('dash')) && <button className="touch-dash" title="دَش · Shift / K" aria-label="دَش" {...touchButton('k')}><Zap /></button>}
-        <button title={level.mode === 'boss' ? 'ضربهٔ ویژه · E' : 'تعامل · E'} aria-label={level.mode === 'boss' ? 'ضربهٔ ویژه' : 'تعامل'} {...touchButton('e')}>{level.mode === 'boss' ? 'EX' : 'E'}</button>
-        <button className="touch-jump" title="پرش / پری · Space" aria-label="پرش" {...touchButton(' ')}><ArrowUp /></button>
+        {canThrow && <button className={`touch-throw ${game.throwReady ? 'is-ready' : 'is-cooling'}`} data-ready={game.throwReady} title={game.throwReady ? 'پرتاب بالش آماده · F / J' : `پرتاب بالش تا ${persian(game.throwCooldown.toFixed(1))} ثانیه دیگر`} aria-label={game.throwReady ? 'پرتاب بالش، آماده' : `پرتاب بالش، ${persian(game.throwCooldown.toFixed(1))} ثانیه تا آمادگی`} {...touchButton('f')}><Swords />{game.throwCooldown > 0 && <small aria-hidden="true" className="touch-countdown">{persian(game.throwCooldown.toFixed(1))}</small>}</button>}
+        {(game.dash || level.grants.includes('dash')) && <button className={`touch-dash ${game.dashReady ? 'is-ready' : 'is-unavailable'}`} data-ready={game.dashReady} title={game.dashReady ? 'دَش آماده · Shift / K' : game.dashCooldown > 0 ? `دَش تا ${persian(game.dashCooldown.toFixed(1))} ثانیهٔ دیگر آماده می‌شود` : 'برای شارژ دوبارهٔ دَش روی زمین فرود بیا'} aria-label={game.dashReady ? 'دَش، آماده' : game.dashCooldown > 0 ? `دَش، ${persian(game.dashCooldown.toFixed(1))} ثانیه تا آمادگی` : 'دَش، پس از فرود دوباره آماده می‌شود'} {...touchButton('k')}><Zap />{game.dashCooldown > 0 && <small aria-hidden="true" className="touch-countdown">{persian(game.dashCooldown.toFixed(1))}</small>}</button>}
+        <button className={level.mode === 'boss' ? `touch-ex ${game.exReady ? 'is-ready' : 'is-cooling'}` : 'touch-interact'} data-ready={level.mode === 'boss' ? game.exReady : undefined} title={level.mode === 'boss' ? game.exReady ? 'ضربهٔ ویژه آماده · E' : 'برای ضربهٔ ویژه یک کارت EX لازم است' : 'تعامل · E'} aria-label={level.mode === 'boss' ? game.exReady ? 'ضربهٔ ویژه، آماده' : 'ضربهٔ ویژه، کارت لازم است' : 'تعامل'} {...touchButton('e')}>{level.mode === 'boss' ? 'EX' : 'E'}</button>
+        <button className={`touch-jump ${game.parryCue ? 'parry-cue' : ''} ${game.jumpReady ? 'is-ready' : 'is-unavailable'}`} data-ready={game.jumpReady} title={game.parryCue ? 'حالا بپر و شیء صورتی را پری کن!' : 'پرش / پری · Space'} aria-label={game.parryCue ? 'پرش؛ پنجرهٔ پری فعال است' : 'پرش'} {...touchButton(' ')}><ArrowUp />{game.parryCue && <i className="parry-ready-dot" />}</button>
       </div>
     </div>
   );
@@ -239,9 +273,9 @@ export default function App() {
                   {game.total === 0 && game.sugarTotal > 0 && <div className="mission-hud"><span><Sparkles size={17} /></span><i className="sugar-chip lone">قند {persian(game.sugar)}/{persian(game.sugarTotal)}</i></div>}
                   {(game.double || game.dash) && level.mode !== 'boss' && <div className="ability-hud">{game.double && <span><ChevronsUp size={15} />پرش دوم</span>}{game.dash && <span><Zap size={15} />دَش (Shift)</span>}</div>}
                   <div className="time-hud">{persian(String(Math.floor(game.elapsed / 60)).padStart(2, '0'))}:{persian(String(Math.floor(game.elapsed % 60)).padStart(2, '0'))}</div>
-                  {level.mode === 'stealth' && <div className={`detect-hud ${game.detect > 0.6 ? 'alarm' : ''}`} aria-label="نوار لو رفتن"><Eye size={17} /><div><span style={{ width: `${game.detect * 100}%` }} /></div></div>}
-                  {level.boss && game.boss >= 0 && <div className="boss-bar"><strong>{game.bossName || level.boss.name}</strong><div><span style={{ width: `${game.boss * 100}%` }} /></div></div>}
-                  {level.mode === 'boss' && <div className="super-hud" aria-label={`نوار ضربهٔ ویژه ${persian(Math.floor(game.super))} از ۵`}>
+                  {level.mode === 'stealth' && <div className={`detect-hud ${game.detect > 0.6 ? 'alarm' : ''}`} role="meter" aria-label="میزان دیده‌شدن" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(game.detect * 100)} aria-valuetext={`${persian(Math.round(game.detect * 100))} درصد`}><Eye size={17} /><div aria-hidden="true"><span style={{ width: `${game.detect * 100}%` }} /></div></div>}
+                  {level.boss && game.boss >= 0 && <div className="boss-bar"><strong>{game.bossName || level.boss.name}</strong><div role="progressbar" aria-label={`سلامت ${game.bossName || level.boss.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(game.boss * 100)} aria-valuetext={`${persian(Math.round(game.boss * 100))} درصد سلامت`}><span aria-hidden="true" style={{ width: `${game.boss * 100}%` }} /></div></div>}
+                  {level.mode === 'boss' && <div className="super-hud" role="meter" aria-label="ذخیرهٔ ضربهٔ ویژه" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, Math.max(0, game.super))} aria-valuetext={`${persian(Math.floor(game.super))} کارت از ۵`}>
                     <div className="hp-card">{[0, 1, 2].map((h) => <PixelHeart key={h} empty={game.lives <= h} />)}</div>
                     {[0, 1, 2, 3, 4].map((n) => { const fill = Math.max(0, Math.min(1, game.super - n)); return <span key={n} className={`super-card ${fill >= 1 ? 'full' : ''}`}><i style={{ height: `${fill * 100}%` }} />{fill >= 1 && <b>EX</b>}</span>; })}
                   </div>}

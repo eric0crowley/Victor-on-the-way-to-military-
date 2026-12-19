@@ -12,6 +12,7 @@ export interface GameSnapshot {
   phase: Phase; level: number; lives: number; score: number; collected: number; total: number; sugar: number; sugarTotal: number; elapsed: number; message: string; progress: number;
   deaths: number; detect: number; boss: number; gap: number; double: boolean; dash: boolean; stars: number; hits: number;
   super: number; parries: number; banner: string; cut: CutSnap | null; grade: string; bossName: string;
+  jumpReady: boolean; dashReady: boolean; throwReady: boolean; exReady: boolean; parryCue: boolean; dashCooldown: number; throwCooldown: number;
 }
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; g?: number; grow?: number; a?: number }
@@ -67,6 +68,8 @@ export class GameEngine {
   private camera = 0; private anchor = 0.35; private messageTime = 0; private invulnerable = 0; private hurtTimer = 0; private landSquash = 0; private walkPhase = 0; private checkpointX = 120; private stepAcc = 0; private hitsTaken = 0;
   private shake = 0; private shakeX = 0; private shakeY = 0; private freeze = 0; private slow = 0; private zoom = 0; private flash = 0; private flashColor = '255,255,255'; private bannerT = 0;
   private reduceMotion = false;
+  private motionQuery: MediaQueryList | null = null;
+  private motionChange = (event: MediaQueryListEvent) => { this.reduceMotion = event.matches; };
   private collected = new Set<number>(); private sugarGot = new Set<number>(); private reached = new Set<number>(); private abilityGot = new Set<number>();
   private stunned = new Map<number, number>(); private springPulse = new Map<number, number>(); private ehp = new Map<number, number>(); private eflash = new Map<number, number>(); private dead = new Set<number>();
   private npcState = new Map<number, { line: number; done: boolean }>();
@@ -74,7 +77,7 @@ export class GameEngine {
   private abilities = { double: false, dash: false };
   private detect = 0; private hidden = false; private deaths = 0;
   private chaserX = 0; private chaseT = 0;
-  private boss: Boss | null = null; private projs: Proj[] = []; private shots: Shot[] = []; private warns: Warn[] = [];
+  private boss: Boss | null = null; private bossRng = 1; private bossPattern = 0; private projs: Proj[] = []; private shots: Shot[] = []; private warns: Warn[] = [];
   private trail: { x: number; y: number; life: number; facing: number }[] = [];
   private particles: Particle[] = []; private popups: Popup[] = [];
   private images = new Map<string, HTMLImageElement>();
@@ -88,13 +91,17 @@ export class GameEngine {
   private onCutEnd: (id: string, replay: boolean) => void;
   state: GameSnapshot = {
     phase: 'menu', level: 0, lives: 3, score: 0, collected: 0, total: 4, sugar: 0, sugarTotal: 0, elapsed: 0, message: '', progress: 0, deaths: 0, detect: 0, boss: -1, gap: -1, double: false, dash: false,
-    stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: '',
+    stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: '', jumpReady: true, dashReady: false, throwReady: false, exReady: false, parryCue: false, dashCooldown: 0, throwCooldown: 0,
   };
 
   constructor(canvas: HTMLCanvasElement, onChange: (snapshot: GameSnapshot) => void, onComplete: (level: number, score: number, stars: number, grade: string) => void, onCutEnd: (id: string, replay: boolean) => void) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd;
     this.light = document.createElement('canvas'); this.lightCtx = this.light.getContext('2d');
-    this.reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof matchMedia === 'function') {
+      this.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+      this.reduceMotion = this.motionQuery.matches;
+      this.motionQuery.addEventListener('change', this.motionChange);
+    }
     (Object.entries(IMG) as [Backdrop, string][]).forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.heads.before.src = '/images/head-smile.png'; this.heads.after.src = '/images/head-buzz.png';
     this.cut = new CutscenePlayer({
@@ -184,7 +191,7 @@ export class GameEngine {
     const total = level.pickups.length + level.npcs.length;
     this.state = {
       phase: 'playing', level: index, lives: 3, score: 0, collected: 0, total, sugar: 0, sugarTotal: level.bonuses.length, elapsed: 0, message: level.intro, progress: 0, deaths: 0, detect: 0, boss: -1, gap: -1, double: false, dash: false,
-      stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: level.boss?.name ?? '',
+      stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: level.boss?.name ?? '', jumpReady: true, dashReady: level.grants.includes('dash'), throwReady: SHOOT_MODES.has(level.mode), exReady: false, parryCue: false, dashCooldown: 0, throwCooldown: 0,
     };
     this.player = { x: level.startX, y: GROUND, vx: 0, vy: 0, facing: 1, crouch: false, grounded: true };
     this.anchor = 0.35; this.camera = level.mode === 'boss' ? 0 : Math.max(0, Math.min(level.width - this.width, level.startX - this.width * this.anchor));
@@ -194,6 +201,7 @@ export class GameEngine {
     this.airJumps = this.abilities.double ? 1 : 0; this.dashUsed = false; this.dashTime = 0; this.dashCd = 0; this.dashBuffer = 0; this.shotCd = 0; this.attackPose = 0; this.jumpCut = false;
     this.detect = 0; this.hidden = false; this.deaths = 0; this.hitsTaken = 0; this.trail = []; this.pressed.clear(); this.particles = []; this.popups = []; this.projs = []; this.shots = []; this.warns = [];
     this.shake = 0; this.freeze = 0; this.slow = 0; this.zoom = 0; this.flash = 0; this.stepAcc = 0; this.bannerT = 0;
+    this.bossRng = (0x9e3779b9 ^ ((index + 1) * 0x85ebca6b)) >>> 0; this.bossPattern = 0;
     this.checkpointX = level.startX; this.messageTime = 6; this.invulnerable = 1; this.hurtTimer = 0; this.landSquash = 0; this.coyote = 0; this.jumpBuffer = 0;
     this.chaserX = level.startX - 560; this.chaseT = 0;
     this.boss = level.boss ? { kind: level.boss.kind, hp: level.boss.hp, max: level.boss.hp, x: this.width - 190, atk: null, atkT: 0, atkEnd: 0, cool: 2.6, flash: 0, dead: false, deadT: 0, script: [], last: '', raise: 0, phase: 1, shift: 0 } : null;
@@ -408,7 +416,13 @@ export class GameEngine {
     if (p.y > 560) { if (mode === 'precision') this.die(); else this.damage(true); }
     if (this.state.phase !== 'playing') return;
 
-    level.hazards.forEach((h) => { if (p.y >= GROUND - 16 && p.x > h.x + 6 && p.x < h.x + h.w - 6) this.hurt(); });
+    level.hazards.forEach((h) => {
+      // Collision follows the visible tops of each ground hazard; checking only
+      // the last 16px above the floor made low airborne contacts look harmless.
+      const hazardHeight = h.kind === 'glass' ? 36 : h.kind === 'spikes' ? 26 : 25;
+      const horizontalOverlap = p.x + 14 > h.x && p.x - 14 < h.x + h.w;
+      if (p.y >= GROUND - hazardHeight && horizontalOverlap) this.hurt();
+    });
 
     /* throwing pillows / stamps */
     if (SHOOT_MODES.has(mode) && !locked && (this.pressed.has('f') || this.pressed.has('j') || this.pressed.has('z')) && this.shotCd <= 0 && !(this.boss?.dead)) {
@@ -494,7 +508,16 @@ export class GameEngine {
     this.camera += ((mode === 'boss' ? 0 : Math.max(0, Math.min(level.width - this.width, p.x - this.width * this.anchor))) - this.camera) * Math.min(1, dt * 7);
     this.state.progress = mode === 'boss' ? 0 : Math.min(1, p.x / (level.width - 140));
     if (!['boss', 'escape'].includes(mode) && p.x > level.width - 245 && !this.state.message) this.say(this.state.collected >= this.state.total ? 'رسیدی! برای پایان مأموریت E رو بزن.' : 'هنوز همه‌چیز رو جمع نکردی!');
-    Object.assign(this.state, { detect: this.detect, deaths: this.deaths, double: this.abilities.double, dash: this.abilities.dash, boss: this.boss ? this.boss.hp / this.boss.max : -1, hits: this.hitsTaken });
+    Object.assign(this.state, {
+      detect: this.detect, deaths: this.deaths, double: this.abilities.double, dash: this.abilities.dash,
+      boss: this.boss ? this.boss.hp / this.boss.max : -1, hits: this.hitsTaken,
+      jumpReady: p.grounded || this.airJumps > 0,
+      dashReady: this.abilities.dash && this.dashCd <= 0 && !this.dashUsed,
+      throwReady: SHOOT_MODES.has(mode) && this.shotCd <= 0 && !(this.boss?.dead),
+      exReady: mode === 'boss' && this.state.super >= 1 && !!this.boss && !this.boss.dead && !locked,
+      parryCue: mode === 'boss' && this.projs.some((proj) => proj.pink && Math.abs(proj.x - p.x) < 190 && proj.y > p.y - 170 && proj.y < p.y + 35),
+      dashCooldown: Math.max(0, this.dashCd), throwCooldown: Math.max(0, this.shotCd),
+    });
     this.audio.intensity = mode === 'stealth' ? this.detect : level.chase ? Math.max(0, Math.min(1, 1 - this.state.gap / 520)) : mode === 'boss' && this.boss ? (this.boss.phase - 1) / 2 : 0;
   }
 
@@ -581,6 +604,13 @@ export class GameEngine {
 
   private bossPhase() { const b = this.boss!; return b.hp > b.max * 0.66 ? 1 : b.hp > b.max * 0.33 ? 2 : 3; }
 
+  private nextBossRandom() {
+    let x = this.bossRng >>> 0;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    this.bossRng = x >>> 0;
+    return this.bossRng / 4294967296;
+  }
+
   private bossAttack(phase: number) {
     const b = this.boss!; const p = this.player;
     const pools: Record<BossKind, string[][]> = {
@@ -589,17 +619,18 @@ export class GameEngine {
       sergeant: [['boots', 'whistle'], ['boots', 'whistle', 'rain'], ['boots', 'whistle', 'rain', 'combo', 'slam']],
     };
     const pool = pools[b.kind][phase - 1];
-    let pick = pool[Math.floor(Math.random() * pool.length)]; if (pick === b.last && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+    let pick = pool[Math.floor(this.nextBossRandom() * pool.length)]; if (pick === b.last && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+    this.bossPattern++;
     b.last = pick; b.atk = pick; b.atkT = 0; b.script = [];
     const add = (t: number, fn: () => void) => b.script.push({ t, fn });
-    const pinky = () => phase >= 2 && Math.random() < 0.38;
-    const plane = () => { const y = [GROUND - 30, GROUND - 78, GROUND - 128][Math.floor(Math.random() * 3)]; this.projs.push({ kind: 'plane', x: b.x - 70, y, vx: -(320 + phase * 45), vy: 0, g: 0, pink: y < GROUND - 100 ? pinky() : false }); this.audio.sfx('plane'); };
+    const pinky = () => phase >= 2 && this.nextBossRandom() < 0.38;
+    const plane = () => { const y = [GROUND - 30, GROUND - 78, GROUND - 128][Math.floor(this.nextBossRandom() * 3)]; this.projs.push({ kind: 'plane', x: b.x - 70, y, vx: -(320 + phase * 45), vy: 0, g: 0, pink: y < GROUND - 100 ? pinky() : false }); this.audio.sfx('plane'); };
     const stamp = () => this.warns.push({ x: Math.max(110, Math.min(b.x - 120, p.x)), t: 0, dur: 1.0, kind: 'stamp', fired: false });
     const wave = (speed = 270 + phase * 35, kind: ProjKind = 'wave') => { this.projs.push({ kind, x: b.x - 80, y: GROUND - 14, vx: -speed, vy: 0, g: 0 }); this.audio.sfx('wave'); };
     const ring = () => { this.projs.push({ kind: 'ring', x: b.x - 80, y: GROUND - 30, vx: -(300 + phase * 30), vy: 0, g: 0 }); this.audio.sfx('whistle'); };
     const arc = (kind: ProjKind) => { const tx = Math.max(90, Math.min(b.x - 130, p.x + p.vx * 0.35)); const T = 1.15; const y0 = GROUND - 190; const g = 900; this.projs.push({ kind, x: b.x - 40, y: y0, vx: (tx - (b.x - 40)) / T, vy: (GROUND - 16 - y0 - 0.5 * g * T * T) / T, g, pink: pinky() }); this.audio.sfx('throw'); };
     const ladle = (high: boolean) => { this.projs.push({ kind: 'ladle', x: b.x - 70, y: high ? GROUND - 66 : GROUND - 30, vx: -(330 + phase * 40), vy: 0, g: 0 }); this.audio.sfx('plane'); };
-    const rain = (kind: 'boot' | 'tomato') => this.warns.push({ x: 120 + Math.random() * Math.max(100, b.x - 280), t: 0, dur: 0.8, kind, fired: false });
+    const rain = (kind: 'boot' | 'tomato') => this.warns.push({ x: 120 + this.nextBossRandom() * Math.max(100, b.x - 280), t: 0, dur: 0.8, kind, fired: false });
     const slam = () => { this.kick(7, 0.05); this.audio.sfx('stamp'); [0.45, 1.0, 1.55].forEach((t, i) => add(t, () => wave(250 + phase * 30 + i * 70))); };
     if (b.kind === 'clerk') {
       if (pick === 'planes') for (let i = 0; i < 2 + phase; i++) add(0.35 + i * 0.55, plane);
@@ -930,7 +961,7 @@ export class GameEngine {
       c.save(); c.translate(this.shakeX, this.shakeY);
       this.cut.draw(c, this.width);
       c.restore();
-      if (this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.55, this.flash * 0.5)})`; c.fillRect(0, 0, this.width, 480); }
+      if (!this.reduceMotion && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
       return;
     }
     const menu = this.state.phase === 'menu'; const level = LEVELS[this.state.level]; const night = level.backdrop === 'night' || level.backdrop === 'rooftops';
@@ -987,12 +1018,10 @@ export class GameEngine {
       if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
       this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true }, 1); c.globalAlpha = 1; });
       const px = p.x - this.camera;
-      if (!(this.hurtTimer > 0 && Math.floor(this.time * 12) % 2)) {
-        this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
-        if (this.hidden || this.immune()) c.globalAlpha = 0.5;
-        this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 }));
-        c.globalAlpha = 1;
-      }
+      this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
+      if (this.hidden || this.immune()) c.globalAlpha = 0.5;
+      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 }));
+      c.globalAlpha = 1;
       lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
       this.projs.forEach((pr) => lights.push({ x: pr.x, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x, y: s.y, r: 60, warm: 0.6 }));
       if (mode === 'stealth') level.hides.forEach((h) => {
@@ -1016,7 +1045,7 @@ export class GameEngine {
     this.drawAmbient(level, true);
     c.restore();
     this.drawVignette(level);
-    if (this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.55, this.flash * 0.5)})`; c.fillRect(0, 0, this.width, 480); }
+    if (!this.reduceMotion && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
     if (!menu) {
       const intro = level.mode === 'boss' ? 2.2 : 1.2; const k = Math.max(0, Math.min(1, (intro - this.state.elapsed) / 0.5));
       if (k > 0) { const h = 54 * (k * k * (3 - 2 * k)); c.fillStyle = 'rgba(8,10,8,.96)'; c.fillRect(0, 0, this.width, h); c.fillRect(0, 480 - h, this.width, h); }
@@ -1027,6 +1056,7 @@ export class GameEngine {
   destroy() {
     cancelAnimationFrame(this.frame); this.observer.disconnect();
     window.removeEventListener('keydown', this.keyDown); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('blur', this.blur); window.removeEventListener('pointerdown', this.pointer);
+    this.motionQuery?.removeEventListener('change', this.motionChange);
     this.audio.close();
   }
 }
