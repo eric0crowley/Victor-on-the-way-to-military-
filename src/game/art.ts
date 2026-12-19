@@ -88,12 +88,6 @@ export const CAMO: [number, number, number, number, number, string][] = [
   [-12, -32, 9, 5, 0.5, '#4d4630'], [9, -35, 8, 5, -0.4, '#33442f'], [-3, -22, 9, 5, 0.2, '#2c2c26'], [13, -18, 7, 4, 0.7, '#6b563a'],
   [-14, -11, 7, 4, -0.6, '#98a266'], [3, -41, 7, 4, 0.3, '#98a266'], [-8, -3, 8, 4, 0, '#33442f'], [11, -5, 7, 4, 0.4, '#4d4630'], [0, -29, 5, 3, 0, '#98a266'],
 ];
-export const flagPatch = (c: C, x: number, y: number, rot: number) => {
-  c.save(); c.translate(x, y); c.rotate(rot);
-  c.fillStyle = '#2e8b57'; c.fillRect(-4.5, -3.2, 9, 2.2); c.fillStyle = '#fff'; c.fillRect(-4.5, -1, 9, 2.2); c.fillStyle = '#d6372f'; c.fillRect(-4.5, 1.2, 9, 2);
-  c.lineWidth = 1; c.strokeStyle = INK; c.strokeRect(-4.5, -3.2, 9, 6.4); c.restore();
-};
-
 /* ---------- supporting cast ---------- */
 export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number }
 const PEOPLE = {
@@ -401,9 +395,6 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
     case 'crates': { drawPlatform(c, { kind: 'crate', x: -34, y: -42, w: 42, h: 42 }, -34, -42, t); drawPlatform(c, { kind: 'crate', x: 8, y: -34, w: 34, h: 34 }, 8, -34, t); drawPlatform(c, { kind: 'crate', x: -22, y: -76, w: 34, h: 34 }, -22, -76, t); break; }
     case 'fence': { for (let k = 0; k < 4; k++) { rrect(c, -70 + k * 46 - 2.5, -52, 5, 52, 2); paint(c, '#77796f', 1.6); }
       c.save(); c.beginPath(); c.rect(-70, -50, 138, 48); c.clip(); for (let k = -6; k < 22; k++) { line(c, [[-70 + k * 8, -50], [-70 + k * 8 + 48, -2]], 1, 'rgba(70,72,66,.75)'); line(c, [[-70 + k * 8 + 48, -50], [-70 + k * 8, -2]], 1, 'rgba(70,72,66,.75)'); } c.restore(); line(c, [[-70, -52], [68, -52]], 2.4, INK); break; }
-    case 'flag': { rrect(c, -2.5, -150, 5, 150, 2); paint(c, '#bfc2c6', 1.8); ell(c, 0, -153, 4.6, 4.6); paint(c, '#e8c55a', 1.6);
-      const wave = (px: number) => Math.sin(t * 4 + px * 0.12) * 3; for (const [row, col] of [[0, '#2e9a5b'], [1, '#fffdf6'], [2, '#d6372f']] as const) { c.beginPath(); c.moveTo(3, -146 + row * 12); for (let px = 0; px <= 56; px += 8) c.lineTo(3 + px, -146 + row * 12 + wave(px)); for (let px = 56; px >= 0; px -= 8) c.lineTo(3 + px, -134 + row * 12 + wave(px)); c.closePath(); c.fillStyle = col; c.fill(); }
-      c.lineWidth = 1.6; c.strokeStyle = INK; c.strokeRect(3, -146, 56, 36); ell(c, 31, -128 + wave(28), 4, 5); c.fillStyle = '#d6372f'; c.fill(); break; }
     case 'shelf': { for (const sx of [-42, 42]) { rrect(c, sx - 3, -112, 6, 112, 2); paint(c, '#6d7078', 1.8); } for (const sy of [-4, -42, -80]) { rrect(c, -46, sy, 92, 5, 2); paint(c, '#8f939c', 1.8); }
       for (const [bx, by, bw, bh, col] of [[-38, -34, 26, 30, '#c9a064'], [-8, -26, 22, 22, '#b88a52'], [18, -30, 24, 26, '#d1ac72'], [-36, -72, 24, 28, '#b88a52'], [-6, -66, 30, 22, '#d1ac72'], [26, -70, 16, 26, '#c9a064'], [-34, -108 + 28, 20, 0, '#000']] as const) { if (bh <= 0) continue; rrect(c, bx, by, bw, bh, 2.5); paint(c, col, 1.8); line(c, [[bx + 2, by + 6], [bx + bw - 2, by + 6]], 1.4, 'rgba(70,45,20,.5)'); }
       for (let k = 0; k < 3; k++) { ell(c, -30 + k * 24, -88, 8, 5); paint(c, ['#7e8f63', '#b4735a', '#8aa0b4'][k], 1.6); } break; }

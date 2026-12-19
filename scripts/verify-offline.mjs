@@ -42,7 +42,7 @@ const decoded = await page.evaluate(() =>
     ),
   ),
 );
-assert.equal(decoded.length, 11, "nine stage backgrounds and two character portraits are embedded");
+assert.equal(decoded.length, 12, "ten stage backgrounds and two character portraits are embedded");
 assert.ok(decoded.every((width) => width > 0), "every embedded image decodes");
 assert.equal(
   await page.evaluate(() => document.fonts.check("900 20px Vazirmatn")),

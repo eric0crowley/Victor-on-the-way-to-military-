@@ -14,6 +14,7 @@ assert.equal(CHAPTERS.length, 2, 'campaign must contain two chapters');
 assert.equal(LEVELS.filter((level) => level.boss).length, 3, 'campaign must contain three bosses');
 
 for (const level of LEVELS) {
+  if (level.decor.some((item) => item.kind === 'flag')) problems.push(`L${level.id} has a flag prop; military-world banners must remain neutral`);
   for (const field of ['title', 'subtitle', 'mission', 'intro', 'ending', 'image']) {
     if (!level[field]) problems.push(`L${level.id} missing ${field}`);
   }

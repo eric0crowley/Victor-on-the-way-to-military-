@@ -17,7 +17,7 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 11, 'nine stage backgrounds and two portraits are embedded');
+assert.ok(embeddedImages >= 12, 'ten stage backgrounds and two portraits are embedded');
 assert.ok(embeddedFonts >= 3, 'font files are embedded');
 assert.ok(metadata.size < 10 * 1024 * 1024, `offline file remains under 10 MB (${metadata.size} bytes)`);
 console.log(JSON.stringify({ file, bytes: metadata.size, embeddedImages, embeddedFonts, remoteResources: 0, standaloneReferences: 0, behaviorTested: false }, null, 2));

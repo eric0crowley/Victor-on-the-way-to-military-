@@ -1,11 +1,11 @@
 export type Mode = 'run' | 'gun' | 'npc' | 'stealth' | 'explore' | 'escape' | 'precision' | 'boss';
 export type CollectibleKind = 'tea' | 'paper' | 'blanket' | 'boot' | 'canteen' | 'key' | 'hat' | 'sock' | 'stamp' | 'gift';
-export type Backdrop = 'street' | 'office' | 'bazaar' | 'rooftops' | 'day' | 'barracks' | 'mountain' | 'warehouse' | 'dusk' | 'night' | 'kitchen' | 'barber';
+export type Backdrop = 'street' | 'office' | 'bazaar' | 'rooftops' | 'day' | 'barracks' | 'mountain' | 'warehouse' | 'dusk' | 'night' | 'kitchen' | 'barber' | 'training';
 export type EnemyKind = 'sergeant' | 'officer' | 'cook' | 'clerk' | 'cat' | 'goat' | 'rat';
 export type NpcKind = 'mother' | 'friend' | 'friend2' | 'friend3' | 'shop' | 'elder';
 export type GroundStyle = 'sand' | 'wood' | 'concrete' | 'night' | 'rock' | 'road' | 'pavement' | 'lino' | 'stone' | 'tar' | 'painted';
 export type DecorKind =
-  | 'palm' | 'barrel' | 'tent' | 'lamp' | 'clothes' | 'boulder' | 'shrub' | 'sign' | 'table' | 'pot' | 'crates' | 'fence' | 'flag' | 'shelf'
+  | 'palm' | 'barrel' | 'tent' | 'lamp' | 'clothes' | 'boulder' | 'shrub' | 'sign' | 'table' | 'pot' | 'crates' | 'fence' | 'shelf'
   | 'tree' | 'bench' | 'car' | 'plant' | 'cabinet' | 'locker' | 'desk' | 'tank' | 'antenna' | 'kiosk' | 'stall';
 export type Ambient = 'dust' | 'steam' | 'fireflies' | 'sand' | 'leaves' | 'petals' | 'stars';
 export type ChaserKind = 'mother' | 'storm';
@@ -79,7 +79,7 @@ export const MODE_LABEL: Record<Mode, string> = {
 
 export const IMG: Partial<Record<Backdrop, string>> = {
   street: '/images/bg-street.webp', office: '/images/bg-office.webp', bazaar: '/images/bg-bazaar.webp', day: '/images/bg-day.webp', barracks: '/images/bg-barracks.webp',
-  night: '/images/bg-night.webp', mountain: '/images/bg-mountain.webp', warehouse: '/images/bg-warehouse.webp', dusk: '/images/bg-dusk.webp',
+  night: '/images/bg-night.webp', mountain: '/images/bg-mountain.webp', warehouse: '/images/bg-warehouse.webp', dusk: '/images/bg-dusk.webp', training: '/images/bg-training-yard.webp',
 };
 
 export const PATROL_SPEED: Record<EnemyKind, number> = { sergeant: 0.8, officer: 0.9, cook: 0.8, clerk: 0.8, cat: 1.6, goat: 1.1, rat: 2.2 };
@@ -215,7 +215,7 @@ export const LEVELS: Level[] = [
     mission: '۳ برگه را جمع کن. با F یا J بالش پرتاب کن تا گربه و گروهبان گیج شوند. به دروازه برس و E بزن.',
     intro: 'گروهبان: سرباز! اول مدارکت، بعد خاطراتت! (و اون بالش مال ماست.)',
     ending: 'تبریک! رسماً وارد شدی. راه برگشت؟ فعلاً نداریم!',
-    backdrop: 'day', image: '/images/bg-day.webp', thumb: '28% 78%', width: 3000, startX: 140, item: 'paper', itemName: 'برگه', difficulty: 1,
+    backdrop: 'training', image: '/images/bg-training-yard.webp', thumb: '28% 78%', width: 3000, startX: 140, item: 'paper', itemName: 'برگه', difficulty: 1,
     trait: 'اولین بالش‌پرانی', inspired: 'Cuphead (Run & Gun)', exitLabel: 'خروج', par: 55,
     letter: { from: 'رفیق', text: 'عکستو با موی کوتاه دیدم! خداحافظ جنتلمن‌ها. دهنت هنوز سالمه یا سرویس شد؟', ps: 'راستی... جدی می‌پرسم: خوبی؟' },
     pickups: B(420, 366, 1160, 278, 2050, 358),
@@ -224,7 +224,7 @@ export const LEVELS: Level[] = [
     gaps: [{ x: 1300, w: 100 }], zones: [{ x: 1830, w: 130, kind: 'mud' }], checkpoints: [1250, 2150],
     patrols: [{ x: 900, range: 50, kind: 'rat' }, { x: 1560, range: 90, kind: 'sergeant' }, { x: 2150, range: 60, kind: 'cat' }, { x: 2680, range: 60, kind: 'officer' }],
     ground: 'sand', ambient: 'dust',
-    decor: [...D('flag', [190]), ...D('sign', [360], { text: 'ثبت‌نام' }), ...D('palm', [270, 890, 1900, 2820]), ...D('barrel', [560, 1380, 2150]), ...D('tent', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
+    decor: [...D('sign', [360], { text: 'ثبت‌نام' }), ...D('palm', [270, 890, 1900, 2820]), ...D('barrel', [560, 1380, 2150]), ...D('tent', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
   },
   {
     ...NONE(), id: 8, chapter: 2, mode: 'stealth', title: 'بازرسی آسایشگاه', subtitle: 'آنکادر یعنی همین، تقریباً!',
@@ -241,7 +241,7 @@ export const LEVELS: Level[] = [
     checkpoints: [1100, 2050, 2800],
     patrols: [{ x: 850, range: 120, kind: 'sergeant' }, { x: 1850, range: 130, kind: 'officer' }, { x: 2650, range: 110, kind: 'sergeant' }, { x: 1350, range: 50, kind: 'rat' }, { x: 3050, range: 50, kind: 'rat' }],
     ground: 'wood', ambient: 'dust', tint: 'rgba(255,210,150,0.06)',
-    decor: [...D('sign', [260], { text: 'بازرسی' }), ...D('crates', [700, 2000, 3150]), ...D('shelf', [350, 2350]), ...D('table', [1450, 2850]), ...D('flag', [3450])],
+    decor: [...D('sign', [260], { text: 'بازرسی' }), ...D('crates', [700, 2000, 3150]), ...D('shelf', [350, 2350]), ...D('table', [1450, 2850])],
   },
   {
     ...NONE(), id: 9, chapter: 2, mode: 'boss', title: 'آشپزِ بزرگ', subtitle: 'باس سلف: «امروز منو سورپرایزه!»',
@@ -273,7 +273,7 @@ export const LEVELS: Level[] = [
     patrols: [{ x: 1650, range: 40, kind: 'goat' }],
     checkpoints: [820, 1140, 1920, 2400, 2700, 3050, 3340, 3830, 4120, 4600],
     ground: 'rock', ambient: 'leaves',
-    decor: [...D('boulder', [380, 1150, 1950, 2750, 3400, 4100, 4700]), ...D('shrub', [650, 1600, 2450, 3100, 3850, 4650]), ...D('sign', [270], { text: 'مانور' }), ...D('flag', [4800])],
+    decor: [...D('boulder', [380, 1150, 1950, 2750, 3400, 4100, 4700]), ...D('shrub', [650, 1600, 2450, 3100, 3850, 4650]), ...D('sign', [270], { text: 'مانور' })],
   },
   {
     ...NONE(), id: 11, chapter: 2, mode: 'explore', title: 'انبار تدارکات', subtitle: 'کلیدش دست کیه؟ پرش دوم و دَش!',
@@ -309,7 +309,7 @@ export const LEVELS: Level[] = [
     checkpoints: [1000, 1950, 2900, 3800],
     patrols: [{ x: 2250, range: 50, kind: 'goat' }, { x: 3400, range: 50, kind: 'rat' }],
     ground: 'sand', ambient: 'sand', tint: 'rgba(224,160,80,0.22)',
-    decor: [...D('palm', [350, 1350, 2700, 4400]), ...D('shrub', [900, 1800, 2900, 3750]), ...D('boulder', [1650, 3300]), ...D('tent', [2200]), ...D('flag', [4500]), ...D('barrel', [550, 2600])],
+    decor: [...D('palm', [350, 1350, 2700, 4400]), ...D('shrub', [900, 1800, 2900, 3750]), ...D('boulder', [1650, 3300]), ...D('tent', [2200]), ...D('barrel', [550, 2600])],
   },
   {
     ...NONE(), id: 13, chapter: 2, mode: 'gun', title: 'نگهبانی شب', subtitle: 'رمز شب: من خواب نیستم!',
@@ -325,7 +325,7 @@ export const LEVELS: Level[] = [
     gaps: [{ x: 3300, w: 120 }], checkpoints: [1200, 2300, 3200],
     patrols: [{ x: 950, range: 80, kind: 'cat' }, { x: 1250, range: 60, kind: 'rat' }, { x: 1750, range: 90, kind: 'goat' }, { x: 2250, range: 70, kind: 'sergeant' }, { x: 2900, range: 60, kind: 'rat' }, { x: 3150, range: 90, kind: 'officer' }, { x: 3950, range: 100, kind: 'sergeant' }],
     ground: 'night', ambient: 'fireflies',
-    decor: [...D('lamp', [350, 1000, 1700, 2400, 3100, 3900]), ...D('tent', [800, 2900]), ...D('barrel', [560, 1450, 2150]), ...D('fence', [1700, 3300]), ...D('palm', [250, 1250, 3650]), ...D('flag', [4300])],
+    decor: [...D('lamp', [350, 1000, 1700, 2400, 3100, 3900]), ...D('tent', [800, 2900]), ...D('barrel', [560, 1450, 2150]), ...D('fence', [1700, 3300]), ...D('palm', [250, 1250, 3650])],
   },
   {
     ...NONE(), id: 14, chapter: 2, mode: 'boss', title: 'سرگروهبانِ بزرگ', subtitle: 'باس نهایی: دمپایی، پوتین و سوت!',

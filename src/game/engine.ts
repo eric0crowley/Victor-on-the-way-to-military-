@@ -30,7 +30,7 @@ interface Boss {
 
 const BASE: Record<Backdrop, string> = {
   street: '#f1d9a8', office: '#d7dcc3', bazaar: '#cfae7e', rooftops: '#2a2352', day: '#bfe0e8', barracks: '#e6dcc0', mountain: '#c3dde6', warehouse: '#cfc6a8', dusk: '#f0a77d', night: '#1d2b4a',
-  kitchen: '#dbe7cd', barber: '#e8d8bd',
+  kitchen: '#dbe7cd', barber: '#e8d8bd', training: '#ddb68f',
 };
 const GP: Record<GroundStyle, { a: string; b: string; lip: string; dark: string; spec: string }> = {
   sand: { a: '#e3c78f', b: '#b98f5a', lip: '#f4dfae', dark: '#9a7347', spec: '#caa56c' },

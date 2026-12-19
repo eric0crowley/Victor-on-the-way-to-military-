@@ -1,5 +1,5 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
-import { CAMO, INK, TAU, boot, ell, flagPatch, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
+import { CAMO, INK, TAU, boot, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
 
 type C = CanvasRenderingContext2D;
 
@@ -56,7 +56,6 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     if (p.up) { hx = side * 26 + (near ? 4 : -4); hy = sy - 34 - Math.sin(p.t * 10 + side * 2) * 7; }
     const e = ik(sx, sy, hx, hy, 14, 14, 1);
     limb(c, [[sx, sy], [e.kx, e.ky], [e.fx, e.fy]], 11, near ? sleeve : sleeveFar);
-    if (near && !civil && !p.up) flagPatch(c, (sx + e.kx) / 2, (sy + e.ky) / 2, Math.atan2(e.ky - sy, e.kx - sx) - Math.PI / 2);
     skinHand(c, e.fx, e.fy, '#d3a17d');
     if (near && p.attacking) {
       c.save(); c.translate(e.fx + 8, e.fy - 2); c.rotate(-0.35);
