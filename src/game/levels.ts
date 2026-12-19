@@ -223,8 +223,8 @@ export const LEVELS: Level[] = [
     platforms: [P('crate', 650, 364, 78, 56), P('sandbag', 1050, 328, 180, 24), P('crate', 1640, 356, 90, 64), P('sandbag', 2220, 366, 100, 54), P('crate', 2560, 350, 90, 70)],
     gaps: [{ x: 1300, w: 100 }], zones: [{ x: 1830, w: 130, kind: 'mud' }], checkpoints: [1250, 2150],
     patrols: [{ x: 900, range: 50, kind: 'rat' }, { x: 1560, range: 90, kind: 'sergeant' }, { x: 2150, range: 60, kind: 'cat' }, { x: 2680, range: 60, kind: 'officer' }],
-    ground: 'sand', ambient: 'dust',
-    decor: [...D('sign', [360], { text: 'ثبت‌نام' }), ...D('palm', [270, 890, 1900, 2820]), ...D('barrel', [560, 1380, 2150]), ...D('tent', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
+    ground: 'concrete', ambient: 'dust',
+    decor: [...D('sign', [360], { text: 'ثبت‌نام' }), ...D('crates', [560, 1380, 2150]), ...D('barrel', [760, 1820, 2470]), ...D('antenna', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
   },
   {
     ...NONE(), id: 8, chapter: 2, mode: 'stealth', title: 'بازرسی آسایشگاه', subtitle: 'آنکادر یعنی همین، تقریباً!',
