@@ -106,10 +106,14 @@ export class GameEngine {
     (Object.entries(IMG) as [Backdrop, string][]).forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.heads.before.src = '/images/head-smile.png'; this.heads.after.src = '/images/head-buzz.png';
     const characterAssets = [
-      ['character:mother', '/images/characters/mother-walk.gif'],
-      ['character:friend', '/images/characters/friend-one-walk.gif'],
-      ['character:friend3', '/images/characters/friend-three-walk.gif'],
-      ['character:sergeant', '/images/characters/sergeant-walk.gif'],
+      ['character:mother', '/images/characters/mother-illustrated-sprite.webp'],
+      ['character:mother-walk', '/images/characters/mother-walk.gif'],
+      ['character:friend', '/images/characters/friend-one-illustrated-sprite.webp'],
+      ['character:friend-walk', '/images/characters/friend-one-walk.gif'],
+      ['character:friend3', '/images/characters/friend-three-illustrated-sprite.webp'],
+      ['character:friend3-walk', '/images/characters/friend-three-walk.gif'],
+      ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
+      ['character:sergeant-walk', '/images/characters/sergeant-walk.gif'],
     ];
     characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({
@@ -941,7 +945,7 @@ export class GameEngine {
     this.shadow(b.x, GROUND, 70);
     this.boil(b.x, GROUND, 41, () => {
       c.save(); if (b.flash > 0) c.filter = 'brightness(1.9)';
-      const pose = { facing: -1, walk: 0, moving: 0, t: this.time, stunned: b.dead || b.shift > 0.6, alert: false, raise: b.raise * (b.dead ? 0 : 1), sprite: b.kind === 'sergeant' && b.raise < 0.1 ? this.images.get('character:sergeant') : undefined, spriteFacing: -1 as const };
+      const pose = { facing: -1, walk: this.time * 2, moving: b.dead || b.shift > 0.6 ? 0 : 0.45, t: this.time, stunned: b.dead || b.shift > 0.6, alert: false, raise: b.raise * (b.dead ? 0 : 1), sprite: b.kind === 'sergeant' && b.raise < 0.1 ? this.images.get('character:sergeant') : undefined, walkSprite: b.kind === 'sergeant' ? this.images.get('character:sergeant-walk') : undefined, spriteFacing: -1 as const };
       if (b.kind === 'clerk') drawFolk(c, 'clerk', b.x, GROUND, pose, sc); else drawPerson(c, b.kind === 'chef' ? 'cook' : 'sergeant', b.x, GROUND, pose, sc);
       c.restore();
     });
@@ -982,8 +986,8 @@ export class GameEngine {
       this.shadow(hx, GROUND, 46);
       this.boil(hx, GROUND, 1, () => drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false }, big ? 1.25 : 1.55));
       this.shadow(sx, GROUND, 38);
-      if (level.chapter === 1) { this.boil(sx, GROUND, 2, () => drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: 0, moving: 0, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother') }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
-      else { this.boil(sx, GROUND, 2, () => drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: 0, moving: 0, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), spriteFacing: -1 }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
+      if (level.chapter === 1) { this.boil(sx, GROUND, 2, () => drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk') }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
+      else { this.boil(sx, GROUND, 2, () => drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: -1 }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
       drawItem(c, 'tea', this.width * 0.6, 372 + Math.sin(this.time * 3) * 5, this.time, 0); drawCat(c, this.width * 0.45, GROUND, -1, this.time * 8, false, this.time);
     } else {
       const mode = level.mode; const p = this.player;
@@ -1006,7 +1010,7 @@ export class GameEngine {
       level.npcs.forEach((npc, index) => {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
-        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: 0, moving: 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: npc.kind === 'mother' ? this.images.get('character:mother') : npc.kind === 'friend' ? this.images.get('character:friend') : npc.kind === 'friend3' ? this.images.get('character:friend3') : undefined }));
+        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: 0.35, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: npc.kind === 'mother' ? this.images.get('character:mother') : npc.kind === 'friend' ? this.images.get('character:friend') : npc.kind === 'friend3' ? this.images.get('character:friend3') : undefined, walkSprite: npc.kind === 'mother' ? this.images.get('character:mother-walk') : npc.kind === 'friend' ? this.images.get('character:friend-walk') : npc.kind === 'friend3' ? this.images.get('character:friend3-walk') : undefined }));
         drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {
