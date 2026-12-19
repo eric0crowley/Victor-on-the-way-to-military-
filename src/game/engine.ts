@@ -106,10 +106,10 @@ export class GameEngine {
     (Object.entries(IMG) as [Backdrop, string][]).forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.heads.before.src = '/images/head-smile.png'; this.heads.after.src = '/images/head-buzz.png';
     const characterAssets = [
-      ['character:mother', '/images/characters/mother-illustrated-sprite.webp'],
-      ['character:friend', '/images/characters/friend-one-illustrated-sprite.webp'],
-      ['character:friend3', '/images/characters/friend-three-illustrated-sprite.webp'],
-      ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
+      ['character:mother', '/images/characters/mother-walk.gif'],
+      ['character:friend', '/images/characters/friend-one-walk.gif'],
+      ['character:friend3', '/images/characters/friend-three-walk.gif'],
+      ['character:sergeant', '/images/characters/sergeant-walk.gif'],
     ];
     characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({

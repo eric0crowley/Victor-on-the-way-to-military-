@@ -169,7 +169,7 @@ const FOLK_PROPORTIONS: Record<FolkKind, { torso: number; headX: number; headY: 
 
 export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkPose, extra = 1) {
   const st = FOLK[kind]; const proportions = FOLK_PROPORTIONS[kind]; const isF = kind === 'friend' || kind === 'friend2' || kind === 'friend3';
-  if (!p.stunned && p.moving < 0.25 && drawPaintedCharacter(c, p.sprite, x, feet, 148 * st.scale * extra, p.facing, p.spriteFacing ?? 1, p.t)) return;
+  if (!p.stunned && drawPaintedCharacter(c, p.sprite, x, feet, 148 * st.scale * extra, p.facing, p.spriteFacing ?? 1, p.t)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extra, st.scale * extra);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;

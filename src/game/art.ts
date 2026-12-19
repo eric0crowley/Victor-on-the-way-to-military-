@@ -109,7 +109,7 @@ export const CAMO: [number, number, number, number, number, string][] = [
 /* ---------- supporting cast ---------- */
 export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; sprite?: HTMLImageElement | null; spriteFacing?: 1 | -1 }
 
-/** Draws a high-detail production sprite for quiet poses; moving/stunned states retain the procedural rig. */
+/** Draws an animated production GIF sprite; the procedural rig remains the fallback when unavailable or stunned. */
 export function drawPaintedCharacter(c: C, image: HTMLImageElement | null | undefined, x: number, feet: number, height: number, facing: number, spriteFacing: 1 | -1 = 1, t = 0): boolean {
   if (!image?.complete || !image.naturalWidth || !image.naturalHeight) return false;
   const w = height * image.naturalWidth / image.naturalHeight;
@@ -130,7 +130,7 @@ const PERSON_PROPORTIONS = {
 
 export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: number, feet: number, p: PersonPose, extraScale = 1) {
   const st = PEOPLE[kind]; const proportions = PERSON_PROPORTIONS[kind];
-  if (!p.stunned && p.moving < 0.25 && drawPaintedCharacter(c, p.sprite, x, feet, 138 * st.scale * extraScale, p.facing, p.spriteFacing ?? 1, p.t)) return;
+  if (!p.stunned && drawPaintedCharacter(c, p.sprite, x, feet, 138 * st.scale * extraScale, p.facing, p.spriteFacing ?? 1, p.t)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extraScale, st.scale * extraScale);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;

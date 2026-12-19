@@ -6,8 +6,8 @@ let html = await readFile('dist/index.html', 'utf8');
 
 const images = [
   ...['day', 'street', 'office', 'bazaar', 'barracks', 'night', 'mountain', 'warehouse', 'dusk', 'training-yard'].map((n) => [`bg-${n}.webp`, 'image/webp']),
-  ['characters/mother-illustrated-sprite.webp', 'image/webp'], ['characters/friend-one-illustrated-sprite.webp', 'image/webp'],
-  ['characters/friend-three-illustrated-sprite.webp', 'image/webp'], ['characters/sergeant-illustrated-sprite.webp', 'image/webp'],
+  ['characters/mother-walk.gif', 'image/gif'], ['characters/friend-one-walk.gif', 'image/gif'],
+  ['characters/friend-three-walk.gif', 'image/gif'], ['characters/sergeant-walk.gif', 'image/gif'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [
