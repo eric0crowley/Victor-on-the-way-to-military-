@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Download, Expand, Eye, Flag, Gamepad2, Heart, HelpCircle, Home, Lock, Mail,
-  Menu, Moon, Pause, Play, RotateCcw, Shield, Skull, SkipForward, Sparkles, Star, Swords, Timer, Upload, UserRoundPen, Volume2, VolumeX, X, Zap,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Expand, Eye, Flag, Gamepad2, Heart, HelpCircle, Home, Lock, Mail,
+  Moon, Pause, Play, RotateCcw, Shield, Skull, SkipForward, Sparkles, Star, Swords, Timer, Upload, UserRoundPen, Volume2, VolumeX, X, Zap,
 } from 'lucide-react';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { CHAPTERS, LEVELS, MODE_LABEL, isHeart, persian, stripHeart } from './game/levels';
 import { SCENES } from './game/story';
 
-type Modal = 'help' | 'character' | 'about' | 'story' | null;
+type Modal = 'help' | 'character' | 'story' | null;
 type Profile = { name: string; before?: string; after?: string };
 type Progress = { completed: number[]; best: number; stars?: Record<string, number>; scores?: Record<string, number>; grades?: Record<string, string> };
 
@@ -22,11 +22,6 @@ function store(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The game also works with browser storage disabled. */ }
 }
 
-function PixelHelmet({ className = '' }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 48 44" fill="none" aria-hidden="true">
-    <path d="M14 5h20v5h6v6h4v17h-5v5H9v-5H4V16h5v-6h5V5Z" fill="currentColor" /><path d="M19 10h10v13H19zM12 25h25v5H12z" fill="#fff6e6" /><path d="M14 33h20v5H14z" fill="#27382f" opacity=".25" />
-  </svg>;
-}
 function PixelHeart({ empty = false }: { empty?: boolean }) {
   return <svg viewBox="0 0 24 22" aria-hidden="true" className={`pixel-heart ${empty ? 'empty' : ''}`}>
     <path d="M3 1h6v3h6V1h6v3h3v9h-3v3h-3v3h-3v3H9v-3H6v-3H3v-3H0V4h3V1Z" fill="currentColor" />{!empty && <path d="M4 5h5v3H7v3H4V5Z" fill="#ffd2a9" />}
@@ -53,7 +48,7 @@ export default function App() {
   const [progress, setProgress] = useState<Progress>(() => readStored('sarbaz-progress-v4', { completed: [], best: 0 }));
   const [seen, setSeen] = useState<string[]>(() => readStored('sarbaz-seen-v4', []));
   const [modal, setModal] = useState<Modal>(null);
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [levelSelect, setLevelSelect] = useState(false);
   const [toast, setToast] = useState('');
   const [uploadError, setUploadError] = useState('');
   const level = LEVELS[game.level];
@@ -113,7 +108,7 @@ export default function App() {
   }, [modal]);
 
   function openModal(type: Modal) {
-    gameRef.current?.pause(); setMobileMenu(false);
+    gameRef.current?.pause();
     if (type === 'character') { setDraft(profile); setUploadError(''); }
     setModal(type);
   }
@@ -123,6 +118,7 @@ export default function App() {
     if (game.level === 0 && !seen.includes('prologue')) { gameRef.current?.startCutscene('prologue'); scrollToGame(); } else start();
   }
   function selectLevel(index: number) {
+    setLevelSelect(false);
     if (game.phase === 'menu') gameRef.current?.select(index); else gameRef.current?.start(index);
     frameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (game.phase === 'menu') setToast(`مأموریت «${LEVELS[index].title}» آماده‌ست. بزن بریم!`);
@@ -189,35 +185,10 @@ export default function App() {
 
   return (
     <div className="app" dir="rtl">
-      <header className="site-header">
-        <div className="header-inner">
-          <a href="#" className="brand" aria-label="سرباز صفر، صفحه اصلی" onClick={(event) => { event.preventDefault(); gameRef.current?.menu(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <span className="brand-mark"><PixelHelmet /></span>
-            <span>سرباز<span className="brand-zero"> صفر</span><small>یک کارتون رفاقتی</small></span>
-          </a>
-          <nav className={`main-nav ${mobileMenu ? 'is-open' : ''}`} aria-label="منوی اصلی">
-            <a className="active" href="#game" onClick={() => setMobileMenu(false)}>بزن بریم بازی<span /></a>
-            <a href="#levels" onClick={() => setMobileMenu(false)}>مراحل بازی</a>
-            <button onClick={() => openModal('story')}>سینمای داستان</button>
-            <button onClick={() => openModal('help')}>راهنمای سرباز</button>
-            <button onClick={() => openModal('about')}>داستان چیه؟</button>
-          </nav>
-          <div className="header-actions">
-            <button className="character-button" aria-label="سرباز خودت رو بساز" onClick={() => openModal('character')}><UserRoundPen size={17} /><span>سرباز خودت رو بساز</span></button>
-            <button className="sound-button" aria-label={sound ? 'قطع صدای بازی' : 'روشن کردن صدای بازی'} title={sound ? 'صدا روشن است' : 'صدا خاموش است'} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
-            <button className="mobile-menu-button" aria-label="باز کردن منو" aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={22} /> : <Menu size={22} />}</button>
-          </div>
-        </div>
-      </header>
+
 
       <main>
-        <section className="play-section page-width" id="game" aria-labelledby="page-title">
-          <div className="intro">
-            <span className="intro-plus plus-one" aria-hidden="true">+</span><span className="intro-plus plus-two" aria-hidden="true">+</span>
-            <h1 id="page-title"><span>سرباز صفر؛</span> از آزادی تا مرخصی!</h1>
-            <p>یک کارتون بازی‌شدنی به سبک انیمیشن‌های دههٔ سی: دو فصل، چهارده مرحله، سه باس‌فایت و رفیق‌هایی که مسخره می‌کنن... ولی ته دلشون نگرانن.</p>
-          </div>
-
+        <section className="play-section page-width" id="game" aria-label="بازی سرباز صفر">
           <div className="game-console" ref={frameRef}>
             <div className="console-toolbar">
               <div className="console-caption"><span className="live-light" /><span>{chapter.face}</span><span className="toolbar-slash">/</span><span className="toolbar-level">{level.title}</span></div>
@@ -250,8 +221,10 @@ export default function App() {
                   <p className="game-subtitle">ماجرای {profile.name || 'ویکتور'}</p>
                   <div className="menu-buttons">
                     <button className="menu-btn menu-btn-primary" onClick={begin}><Play size={20} fill="currentColor" />{firstTime ? 'شروع ماجرا' : 'ادامهٔ بازی'}</button>
-                    <button className="menu-btn" onClick={() => document.getElementById('levels')?.scrollIntoView({ behavior: 'smooth' })}><Flag size={18} />انتخاب مرحله</button>
+                    <button className="menu-btn" onClick={() => setLevelSelect(true)}><Flag size={18} />انتخاب مرحله</button>
                     <button className="menu-btn" onClick={() => openModal('story')}><Clapperboard size={18} />سینمای داستان</button>
+                    <button className="menu-btn" onClick={() => openModal('character')}><UserRoundPen size={18} />نام و چهره</button>
+                    <button className="menu-btn" onClick={() => setSound(!sound)}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}{sound ? 'صدای روشن' : 'صدای خاموش'}</button>
                     <button className="menu-btn" onClick={() => openModal('help')}><HelpCircle size={18} />راهنما</button>
                   </div>
                   <span className="press-start">برای شروع <kbd>ENTER</kbd> را بزنید</span>
@@ -339,21 +312,11 @@ export default function App() {
             {touchControls('fullscreen-touch-controls')}
           </div>
 
-          <div className="controls-strip">
-            <div className="control-group"><span>حرکت</span><span className="keys" dir="ltr"><Key><ArrowLeft size={14} /></Key><Key><ArrowRight size={14} /></Key></span></div>
-            <div className="control-group"><span>پرش / پری</span><Key wide>SPACE</Key></div>
-            <div className="control-group"><span>تعامل / EX</span><Key>E</Key></div>
-            <div className="control-group"><span>خم‌شدن</span><Key>S</Key></div>
-            <div className="control-group hide-mobile"><span>دَش</span><Key wide>SHIFT</Key></div>
-            <div className="control-group hide-mobile"><span>بالش</span><Key>F</Key></div>
-            <div className="control-group hide-tablet"><span>توقف</span><Key wide>ESC</Key></div>
-            <button className="help-link" onClick={() => openModal('help')}><HelpCircle size={17} />بار اولته؟ راهنما رو ببین<ChevronLeft size={15} /></button>
-          </div>
-          {touchControls()}
-          <div className="friend-note"><span className="note-icon"><Sparkles size={16} /></span><p>این یه بازیه، نه خاطرات واقعی! هرگونه شباهت به رفیقت <strong>کاملاً عمدیه.</strong></p><span className="note-line" /><span className="made-for">ساخته‌شده برای خندیدن با هم</span></div>
         </section>
 
-        <section className="levels-section page-width" id="levels" aria-labelledby="levels-title">
+        {levelSelect && <div className="game-panel-backdrop" role="dialog" aria-modal="true" aria-labelledby="levels-title" onClick={(event) => { if (event.target === event.currentTarget) setLevelSelect(false); }}>
+          <button className="game-panel-close" aria-label="بستن انتخاب مرحله" onClick={() => setLevelSelect(false)}><X size={22} /></button>
+        <section className="levels-section game-level-panel" id="levels" aria-labelledby="levels-title">
           <div className="section-heading"><div><span className="section-kicker"><span />مسیر پُرافتخار خدمت</span><h2 id="levels-title">دو فصل، چهارده بازیِ جدا.</h2></div><p>هر مرحله یه سبک؛ از همین‌جا انتخاب کن.<ArrowDown size={17} /></p></div>
           {CHAPTERS.map((ch) => (
             <div className="chapter" key={ch.id}>
@@ -391,15 +354,10 @@ export default function App() {
           ))}
           <div className="levels-bottom"><span><Shield size={16} />ذخیرهٔ خودکار پیشرفت، روی همین مرورگر</span><span>{persian(progress.completed.length)} از {persian(LEVELS.length)} مأموریت · {persian(totalStars)} از {persian(LEVELS.length * 3)} ستاره<Flag size={15} /></span></div>
         </section>
+        </div>}
 
-        <section className="story-section page-width" aria-labelledby="story-title">
-          <div className="story-doodle" aria-hidden="true"><Coffee /><span>اول چای، بعد خدمت!</span></div>
-          <div><span className="section-kicker">تقدیم به همهٔ رفیق‌های در حال خدمت</span><h2 id="story-title">خدمت تموم می‌شه، رفاقت نه.</h2><p>از خداحافظی توی محله تا سلمانیِ پادگان و بنرِ «خوش برگشتی»؛ این‌بار قراره به همه‌ش بخندیم.</p></div>
-          <div className="story-buttons"><button className="outline-button" onClick={() => openModal('story')}><Clapperboard size={18} />سینمای داستان<ArrowLeft size={18} /></button><button className="outline-button" onClick={() => openModal('character')}><UserRoundPen size={18} />چهره‌ها رو عوض کن<ArrowLeft size={18} /></button></div>
-        </section>
       </main>
 
-      <footer className="site-footer page-width"><a className="footer-brand" href="#game"><PixelHelmet />سرباز صفر<span>© ۲۰۲۶</span></a><p>بدون جنگ و جدیت؛ با کلی چای و رفاقت.</p><a className="download-link" href="/sarbaz-sefr.html" download="sarbaz-sefr.html"><Download size={16} />نسخهٔ آفلاین (HTML)</a></footer>
       {toast && <div className="toast" role="status"><CheckCircle2 size={19} />{toast}<button aria-label="بستن اعلان" onClick={() => setToast('')}><X size={16} /></button></div>}
 
       {modal && (
@@ -465,16 +423,6 @@ export default function App() {
               <button className="primary-button" onClick={() => { setProfile({ ...draft, name: draft.name.trim() || 'ویکتور' }); setModal(null); setToast('پروندهٔ سرباز تکمیل شد. چه چهرهٔ مصممی!'); }}>همینه، اعزامش کن!<Check size={19} /></button>
             </>}
 
-            {modal === 'about' && <>
-              <span className="modal-icon"><PixelHelmet /></span><span className="section-kicker">یک بازی کوچک، برای یک رفاقت بزرگ</span><h2 id="modal-title">از محله تا پادگان، با خنده!</h2>
-              <p className="about-lead">«سرباز صفر» یک کارتون بازی‌شدنی است. ظاهرش از انیمیشن‌های «شلنگی» دههٔ سی الهام گرفته؛ و هر مرحله‌اش از یکی از سبک‌های محبوب بازی‌های دوبعدی: گفت‌وگو، مخفی‌کاری، کاوش، فرار، پرش دقیق، بالش‌پرانی و باس‌فایت.</p>
-              <div className="about-section"><h3>دو فصل، دو چهره</h3><p>فصل اول «قبل از خدمت» است؛ با لباس شخصی و چهرهٔ خندان و رفیق‌هایی که مسخره‌ات می‌کنن. فصل دوم «در خدمت» است؛ بعد از سلمانی، با لباس استتار و موی کوتاه. هر دو چهره از عکس‌های خود رفیقت ساخته شده.</p></div>
-              <div className="about-section"><h3>واقعی یا الکی؟</h3><p>صبحگاه، آنکادر، اداره و چای آسایشگاه از تجربه‌های آشنا الهام گرفته‌اند؛ اما داستان، دیالوگ‌ها و اتفاقات کاملاً طنز و ساختگی‌اند. اینجا کسی آسیب نمی‌بیند؛ باس‌ها فقط خوابشان می‌برد یا مُهر می‌خورند.</p></div>
-              <div className="about-section sources"><h3>برای حال‌وهوای واقعی‌تر خواندیم</h3>
-                <a href="https://www.sziaei.ir/%D9%84%D9%88%D8%A7%D8%B2%D9%85-%D9%88-%D9%88%D8%B3%D8%A7%DB%8C%D9%84-%D9%84%D8%A7%D8%B2%D9%85-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%A2%D9%85%D9%88%D8%B2%D8%B4%DB%8C-%D8%B3%D8%B1%D8%A8%D8%A7%D8%B2%DB%8C-%D9%86/" target="_blank" rel="noreferrer">روایت وسایل و زندگی دورهٔ آموزشی، سعید ضیایی<ArrowLeft size={14} /></a>
-                <a href="/game-brief.txt" download>پرامپت و طرح ساخت بازی<Download size={14} /></a></div>
-              <button className="primary-button" onClick={() => setModal(null)}>زنده باد رفاقت<Heart size={18} /></button>
-            </>}
           </div>
         </div>
       )}

@@ -20,7 +20,15 @@ await page.goto(`file://${resolve("public/sarbaz-sefr.html")}`, {
 });
 await page.waitForTimeout(1000);
 assert.match(await page.title(), /سرباز صفر/);
-assert.equal(await page.locator(".level-tile").count(), 14);
+assert.equal(await page.locator(".game-menu").count(), 1, "game title menu is the entry screen");
+assert.equal(await page.locator("header, footer, .intro, .story-section, .friend-note").count(), 0, "no website/marketing sections are rendered");
+await page.getByRole("button", { name: "انتخاب مرحله" }).click();
+assert.equal(await page.locator(".level-tile").count(), 14, "all stages open inside the game menu");
+await page.getByRole("button", { name: "بستن انتخاب مرحله" }).click();
+await page.getByRole("button", { name: "نام و چهره" }).click();
+await page.getByLabel("اسم یا لقبی که صداش می‌زنید").fill("ویکتور تست");
+await page.getByRole("button", { name: "همینه، اعزامش کن!" }).click();
+assert.ok((await page.locator(".game-subtitle").textContent()).includes("ویکتور تست"));
 const decoded = await page.evaluate(() =>
   Promise.all(
     Object.values(window.__A).map(
@@ -34,7 +42,7 @@ const decoded = await page.evaluate(() =>
     ),
   ),
 );
-assert.equal(decoded.length, 13, "thirteen embedded images");
+assert.equal(decoded.length, 11, "nine stage backgrounds and two character portraits are embedded");
 assert.ok(decoded.every((width) => width > 0), "every embedded image decodes");
 assert.equal(
   await page.evaluate(() => document.fonts.check("900 20px Vazirmatn")),
@@ -49,10 +57,6 @@ await page.waitForTimeout(1450);
 await page.keyboard.up("ArrowRight");
 assert.match(await page.locator(".mission-hud strong").textContent(), /[۰-۹]/);
 await page.getByRole("button", { name: "توقف بازی", exact: true }).click();
-const downloadEvent = page.waitForEvent("download");
-await page.locator(".download-link").click();
-const download = await downloadEvent;
-assert.equal(download.suggestedFilename(), "sarbaz-sefr.html");
 await page.screenshot({ path: "artifacts/offline.png", fullPage: false });
 assert.deepEqual(errors, []);
 assert.deepEqual(
@@ -89,7 +93,7 @@ await mobile.evaluate(() => document.exitFullscreen());
 const report = {
   offline: "passed",
   embeddedFonts: "passed",
-  offlineDownload: "passed",
+  gameMenuFlow: "passed",
   landscapeTouch: "passed",
   fullscreenTouch: "passed",
   bytes: (await stat("public/sarbaz-sefr.html")).size,

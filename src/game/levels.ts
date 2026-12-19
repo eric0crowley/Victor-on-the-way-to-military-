@@ -80,7 +80,6 @@ export const MODE_LABEL: Record<Mode, string> = {
 export const IMG: Partial<Record<Backdrop, string>> = {
   street: '/images/bg-street.webp', office: '/images/bg-office.webp', bazaar: '/images/bg-bazaar.webp', day: '/images/bg-day.webp', barracks: '/images/bg-barracks.webp',
   night: '/images/bg-night.webp', mountain: '/images/bg-mountain.webp', warehouse: '/images/bg-warehouse.webp', dusk: '/images/bg-dusk.webp',
-  kitchen: '/images/bg-kitchen.webp', barber: '/images/bg-barber.webp',
 };
 
 export const PATROL_SPEED: Record<EnemyKind, number> = { sergeant: 0.8, officer: 0.9, cook: 0.8, clerk: 0.8, cat: 1.6, goat: 1.1, rat: 2.2 };
@@ -249,7 +248,7 @@ export const LEVELS: Level[] = [
     mission: 'F/J = بالش. از دیگ‌های پرنده بپر و زیر ملاقه‌ها خم شو. چیزهای صورتی رو با Space در هوا «پری» کن؛ E = ضربهٔ ویژه.',
     intro: 'آشپز: سورپرایز امروز؟ هر چی ته دیگ مونده!',
     ending: 'آشپز تسلیم شد: «باشه باشه... دفعهٔ بعد نمک رو هم می‌ریزم.»',
-    backdrop: 'kitchen', image: '/images/bg-kitchen.webp', thumb: '60% 60%', width: 1280, startX: 140, item: 'tea', itemName: 'چای', difficulty: 3,
+    backdrop: 'kitchen', image: 'linear-gradient(135deg,#d49a63,#6c432e 58%,#2e3129)', thumb: '60% 60%', width: 1280, startX: 140, item: 'tea', itemName: 'چای', difficulty: 3,
     trait: 'دیگ، ملاقه و سوپ جوشان', inspired: 'Cuphead', exitLabel: '', par: 95,
     letter: { from: 'رفیق', text: 'غذای سلف چطوره؟ می‌گن اسم غذاها یکیه و مزه‌هاشون صد جور!', ps: 'درست بخور، باشه؟ نمی‌خوام لاغر برگردی.' },
     grants: ['dash'],

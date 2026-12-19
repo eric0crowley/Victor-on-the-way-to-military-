@@ -2891,3 +2891,28 @@ body { min-width:320px; }
  .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-throw { background:linear-gradient(#ffd8b0,#ed915f); }
  .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-dash { background:linear-gradient(#cff2f1,#66bfc5); }
 }
+
+/* Stage and chapter browser are game screens, never page sections. */
+.app { min-height:100svh; overflow-x:hidden; }
+.play-section.page-width { min-height:100svh; padding:10px; }
+.game-panel-backdrop { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:22px; background:rgba(8,10,8,.84); backdrop-filter:blur(6px); }
+.levels-section.game-level-panel { width:min(1180px,96vw); max-width:none; max-height:calc(100svh - 44px); overflow:auto; margin:0; padding:30px 26px; border:2px solid #d5b875; border-radius:18px; box-shadow:0 18px 70px #000b,inset 0 0 0 5px #ffffff08; background:linear-gradient(145deg,#272a22,#191c18); }
+.game-panel-close { position:fixed; z-index:42; top:calc(22px + 10px); right:calc((100vw - min(1180px,96vw))/2 + 10px); width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:#e8b54f; color:#2a2010; border:2px solid #46351a; box-shadow:0 3px 0 #120f09; }
+.game-panel-close:hover { transform:scale(1.06); background:#ffd878; }
+.game-level-panel .section-heading { padding-inline:48px; }
+.game-level-panel .chapter { margin-top:20px; }
+.game-level-panel .levels-grid { grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+@media(max-width:680px) {
+ .game-panel-backdrop { padding:8px; }
+ .levels-section.game-level-panel { width:100%; max-height:calc(100svh - 16px); padding:56px 12px 18px; border-radius:14px; }
+ .game-panel-close { position:fixed; top:16px; right:16px; }
+ .game-level-panel .section-heading { padding-inline:0; }
+ .game-level-panel .levels-grid { grid-template-columns:1fr; }
+ .game-menu .menu-buttons { grid-template-columns:1fr 1fr; }
+}
+@media(pointer:coarse) and (min-width:681px) {
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) { position:fixed; z-index:20; left:16px; right:16px; bottom:max(12px,env(safe-area-inset-bottom)); padding:0; display:flex!important; justify-content:space-between; pointer-events:none; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls)>div { pointer-events:auto; gap:8px; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) button { width:46px; height:46px; color:#30271a; background:linear-gradient(#fff1cb,#d8c49b); border:2px solid #51432e; border-bottom-width:4px; border-radius:50%; box-shadow:0 3px 8px #0007; touch-action:none; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:58px; height:58px; background:linear-gradient(#ffc85e,#ef8d24); border-color:#6b3c17; }
+}

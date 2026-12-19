@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 let html = await readFile('dist/index.html', 'utf8');
 
 const images = [
-  ...['day', 'street', 'office', 'bazaar', 'barracks', 'night', 'mountain', 'warehouse', 'dusk', 'kitchen', 'barber'].map((n) => [`bg-${n}.webp`, 'image/webp']),
+  ...['day', 'street', 'office', 'bazaar', 'barracks', 'night', 'mountain', 'warehouse', 'dusk'].map((n) => [`bg-${n}.webp`, 'image/webp']),
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [

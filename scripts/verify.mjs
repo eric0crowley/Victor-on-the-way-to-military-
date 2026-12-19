@@ -11,12 +11,14 @@ page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
 await page.waitForTimeout(900);
-assert.equal(await page.locator('.level-tile').count(), 14, 'fourteen selectable levels');
+await page.getByRole('button', { name: 'انتخاب مرحله' }).click();
+assert.equal(await page.locator('.level-tile').count(), 14, 'fourteen selectable levels in the game panel');
 assert.equal(await page.locator('.chapter').count(), 2, 'two chapters');
+await page.getByRole('button', { name: 'بستن انتخاب مرحله' }).click();
 await page.screenshot({ path: 'artifacts/desktop.png', fullPage: true });
 
 // character editor: two chapter faces, rename, upload a custom photo for chapter 2
-await page.getByRole('button', { name: 'سرباز خودت رو بساز' }).click();
+await page.getByRole('button', { name: 'نام و چهره' }).click();
 assert.equal(await page.locator('.face-option').count(), 2);
 await page.getByLabel('اسم یا لقبی که صداش می‌زنید').fill('رفیق قهرمان');
 await page.locator('input[type="file"]').nth(1).setInputFiles('public/images/head-buzz.png');
@@ -24,12 +26,10 @@ await page.waitForFunction(() => document.querySelectorAll('.face-option img')[1
 await page.getByRole('button', { name: 'همینه، اعزامش کن!' }).click();
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sarbaz-profile-v3')));
 assert.equal(saved.name, 'رفیق قهرمان'); assert.ok(saved.after?.startsWith('data:image/png')); assert.equal(saved.before, undefined);
-await page.getByRole('button', { name: 'قطع صدای بازی' }).click();
-await page.getByRole('button', { name: 'خاموش کردن جلوهٔ فیلم قدیمی' }).click();
+await page.getByRole('button', { name: 'صدای روشن' }).click();
 await page.reload({ waitUntil: 'networkidle' });
-assert.equal(await page.getByRole('button', { name: 'روشن کردن صدای بازی' }).count(), 1, 'sound preference persists');
-assert.equal(await page.getByRole('button', { name: 'روشن کردن جلوهٔ فیلم قدیمی' }).count(), 1, 'film preference persists');
-await page.getByRole('button', { name: 'روشن کردن جلوهٔ فیلم قدیمی' }).click();
+assert.equal(await page.getByRole('button', { name: 'صدای خاموش' }).count(), 1, 'sound preference persists');
+await page.getByRole('button', { name: 'صدای خاموش' }).click();
 
 // first run: the story starts with the prologue cutscene, which can be advanced and skipped
 await page.getByRole('button', { name: 'شروع ماجرا' }).click();
@@ -82,7 +82,7 @@ await page.getByRole('button', { name: 'سینمای اعزام' }).click();
 await page.waitForSelector('.cutscene'); await page.keyboard.press('Escape');
 await page.waitForSelector('.phase-playing'); assert.equal(await page.evaluate(() => window.__game.state.level), 6, 'barber/bus cutscene leads into chapter two');
 await page.evaluate(() => { const g = window.__game; g.start(8); g.finish(); });
-await page.waitForSelector('.letter'); assert.ok((await page.locator('.letter').textContent()).includes('پوریا'), 'friend letter after chapter-two levels');
+await page.waitForSelector('.letter'); assert.ok((await page.locator('.letter').textContent()).includes('رفیق'), 'friend letter after chapter-two levels');
 const stars = await page.evaluate(() => JSON.parse(localStorage.getItem('sarbaz-progress-v4')).stars['2']);
 assert.ok(stars >= 1, 'stars are saved');
 await page.evaluate(() => { const g = window.__game; g.start(13); g.finish(); });
