@@ -242,8 +242,10 @@ export default function App() {
                   <div className="level-hud"><span className="hud-flag"><Flag size={19} fill="currentColor" /></span><div><strong>مرحله {persian(String(game.level + 1).padStart(2, '0'))}</strong><span>{game.phase === 'menu' ? chapter.face : level.title}</span></div></div>
                   <div className="score-hud">
                     {level.mode === 'precision'
-                      ? <div className="death-chip" title="تعداد دفعاتی که افتادی"><Skull size={15} />{persian(game.deaths)}</div>
-                      : <div className="heart-row">{[0, 1, 2].map((heart) => <PixelHeart key={heart} empty={game.lives <= heart} />)}</div>}
+                      ? <div className="death-chip" title="تعداد دفعاتی که افتادی" aria-label={`تعداد افتادن: ${persian(game.deaths)}`}><Skull size={15} />{persian(game.deaths)}</div>
+                      : <div className="heart-row" role="meter" aria-label="جان بازیکن" aria-valuemin={0} aria-valuemax={3} aria-valuenow={Math.max(0, game.lives)} aria-valuetext={`${persian(Math.max(0, game.lives))} جان از ۳`}>
+                          {[0, 1, 2].map((heart) => <PixelHeart key={heart} empty={game.lives <= heart} />)}
+                        </div>}
                     <span>{persian(String(game.score).padStart(5, '0'))}<small>امتیاز</small></span>
                   </div>
                 </div>
@@ -276,7 +278,7 @@ export default function App() {
                   {level.mode === 'stealth' && <div className={`detect-hud ${game.detect > 0.6 ? 'alarm' : ''}`} role="meter" aria-label="میزان دیده‌شدن" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(game.detect * 100)} aria-valuetext={`${persian(Math.round(game.detect * 100))} درصد`}><Eye size={17} /><div aria-hidden="true"><span style={{ width: `${game.detect * 100}%` }} /></div></div>}
                   {level.boss && game.boss >= 0 && <div className="boss-bar"><strong>{game.bossName || level.boss.name}</strong><div role="progressbar" aria-label={`سلامت ${game.bossName || level.boss.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(game.boss * 100)} aria-valuetext={`${persian(Math.round(game.boss * 100))} درصد سلامت`}><span aria-hidden="true" style={{ width: `${game.boss * 100}%` }} /></div></div>}
                   {level.mode === 'boss' && <div className="super-hud" role="meter" aria-label="ذخیرهٔ ضربهٔ ویژه" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, Math.max(0, game.super))} aria-valuetext={`${persian(Math.floor(game.super))} کارت از ۵`}>
-                    <div className="hp-card">{[0, 1, 2].map((h) => <PixelHeart key={h} empty={game.lives <= h} />)}</div>
+                    <div className="hp-card" role="meter" aria-label="جان بازیکن" aria-valuemin={0} aria-valuemax={3} aria-valuenow={Math.max(0, game.lives)} aria-valuetext={`${persian(Math.max(0, game.lives))} جان از ۳`}>{[0, 1, 2].map((h) => <PixelHeart key={h} empty={game.lives <= h} />)}</div>
                     {[0, 1, 2, 3, 4].map((n) => { const fill = Math.max(0, Math.min(1, game.super - n)); return <span key={n} className={`super-card ${fill >= 1 ? 'full' : ''}`}><i style={{ height: `${fill * 100}%` }} />{fill >= 1 && <b>EX</b>}</span>; })}
                   </div>}
                   {game.gap >= 0 && <div className={`chase-bar ${game.gap < 220 ? 'danger' : ''}`}><span>{level.chase?.kind === 'storm' ? 'طوفان' : 'مامان'}</span><div><span style={{ width: `${Math.max(4, Math.min(100, 100 - game.gap / 6))}%` }} /></div></div>}

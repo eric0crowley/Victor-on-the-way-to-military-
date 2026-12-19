@@ -119,14 +119,17 @@ await page.evaluate(() => window.__game.start(0));
 // level selector: each mode has its own HUD
 const check = async (index, selector) => { await page.evaluate((i) => window.__game.start(i), index); await page.waitForTimeout(250); assert.ok(await page.locator(selector).count() > 0, `level ${index + 1} -> ${selector}`); };
 await check(1, '.mode-stealth .detect-hud');
+assert.equal(await page.locator('.heart-row[role="meter"][aria-valuenow]').count(), 1, 'player health exposes a numeric accessible value');
 assert.equal(await page.locator('.detect-hud[role="meter"]').count(), 1, 'stealth meter exposes a numeric accessible value');
 await check(3, '.mode-escape .chase-bar');
 await check(5, '.mode-boss .boss-bar');
 assert.equal(await page.locator('.boss-bar [role="progressbar"][aria-valuenow]').count(), 1, 'boss health exposes progress to assistive technology');
 await check(5, '.super-hud .super-card');
+assert.equal(await page.locator('.hp-card[role="meter"][aria-valuenow]').count(), 1, 'boss-fight player health is accessible');
 assert.equal(await page.locator('.super-hud[role="meter"]').count(), 1, 'EX resource exposes its accessible value');
 await check(8, '.mode-boss .boss-bar');
 await check(9, '.mode-precision .death-chip');
+assert.match(await page.locator('.death-chip').getAttribute('aria-label'), /افتادن/);
 await check(10, '.mode-explore .mission-hud');
 await page.getByRole('button', { name: 'توقف بازی', exact: true }).click();
 await page.getByRole('button', { name: 'برگشت به شروع', exact: true }).click();
