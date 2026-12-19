@@ -4,7 +4,8 @@ import { CAMO, INK, TAU, boot, ell, flagPatch, grad, hash, hgrad, ik, limb, line
 type C = CanvasRenderingContext2D;
 
 /* =====================================================================
-   The hero: the friend's real (1930s-graded) face on a rubber-hose body.
+   The hero combines a customizable photographic portrait with an original,
+   pose-driven rubber-hose body; keep the portrait's natural color intact.
    Chapter 1 = civilian (hoodie, jeans, sneakers, backpack). Chapter 2 = army camo.
    ===================================================================== */
 export interface HeroPose {
