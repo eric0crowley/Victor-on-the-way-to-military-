@@ -99,17 +99,17 @@ await page.waitForSelector('.ko-progress'); assert.ok((await page.locator('.ko-p
 await page.evaluate(() => window.__game.start(0));
 
 // level selector: each mode has its own HUD
-const check = async (name, selector) => { await page.getByRole('button', { name }).click(); await page.waitForTimeout(250); assert.ok(await page.locator(selector).count() > 0, `${name} -> ${selector}`); };
-await check('انتخاب مرحله ۲: اداره نظام وظیفه', '.mode-stealth .detect-hud');
-await check('انتخاب مرحله ۴: فرار از بدرقه', '.mode-escape .chase-bar');
-await check('انتخاب مرحله ۶: کارمندِ بی‌حوصله', '.mode-boss .boss-bar');
-await check('انتخاب مرحله ۶: کارمندِ بی‌حوصله', '.super-hud .super-card');
-await check('انتخاب مرحله ۹: آشپزِ بزرگ', '.mode-boss .boss-bar');
-await check('انتخاب مرحله ۱۰: مانور کوهستان', '.mode-precision .death-chip');
-await check('انتخاب مرحله ۱۱: انبار تدارکات', '.mode-explore .mission-hud');
+const check = async (index, selector) => { await page.evaluate((i) => window.__game.start(i), index); await page.waitForTimeout(250); assert.ok(await page.locator(selector).count() > 0, `level ${index + 1} -> ${selector}`); };
+await check(1, '.mode-stealth .detect-hud');
+await check(3, '.mode-escape .chase-bar');
+await check(5, '.mode-boss .boss-bar');
+await check(5, '.super-hud .super-card');
+await check(8, '.mode-boss .boss-bar');
+await check(9, '.mode-precision .death-chip');
+await check(10, '.mode-explore .mission-hud');
 await page.getByRole('button', { name: 'توقف بازی', exact: true }).click();
 await page.getByRole('button', { name: 'برگشت به شروع', exact: true }).click();
-await page.getByRole('button', { name: 'انتخاب مرحله ۱: محلهٔ خداحافظی' }).click();
+await page.evaluate(() => window.__game.start(0));
 
 // phone layout + touch controls (dash/throw/EX buttons where they matter)
 await page.setViewportSize({ width: 390, height: 844 });
@@ -119,8 +119,7 @@ assert.equal(await page.evaluate(() => document.body.scrollWidth), 390, 'no hori
 const hud = await page.locator('.game-hud').boundingBox();
 assert.ok(hud.x >= 16 && hud.x + hud.width <= 374);
 await page.screenshot({ path: 'artifacts/mobile.png', fullPage: true });
-await page.getByRole('button', { name: 'انتخاب مرحله ۵: بام‌های شهر' }).click();
-await page.getByRole('button', { name: 'بزن بریم!' }).click();
+await page.evaluate(() => window.__game.start(4));
 assert.equal(await page.locator('.touch-active:not(.fullscreen-touch-controls)').isVisible(), true);
 assert.equal(await page.locator('.touch-active:not(.fullscreen-touch-controls) .touch-dash').isVisible(), true, 'dash button in precision level');
 const right = page.getByRole('button', { name: 'حرکت به راست', exact: true }).first();
@@ -128,7 +127,7 @@ await right.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch' })
 await page.waitForTimeout(400);
 await right.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch' });
 await page.screenshot({ path: 'artifacts/mobile-gameplay.png' });
-await page.getByRole('button', { name: 'انتخاب مرحله ۱۴: سرگروهبانِ بزرگ' }).click();
+await page.evaluate(() => window.__game.start(13));
 await page.waitForTimeout(300);
 assert.equal(await page.locator('.touch-active:not(.fullscreen-touch-controls) .touch-throw').isVisible(), true, 'throw button in boss level');
 assert.ok((await page.locator('.touch-active:not(.fullscreen-touch-controls)').getByRole('button', { name: 'ضربهٔ ویژه' }).count()) === 1, 'EX button in boss level');

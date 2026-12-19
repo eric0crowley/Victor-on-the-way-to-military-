@@ -9,7 +9,7 @@ type C = CanvasRenderingContext2D;
    ===================================================================== */
 export interface HeroPose {
   facing: number; walk: number; moving: number; crouch: boolean; air: boolean; vy: number; stretch: number; hurt: boolean; t: number;
-  outfit: 'army' | 'civil'; dashing: boolean; up?: boolean; bounce?: number;
+  outfit: 'army' | 'civil'; dashing: boolean; attacking?: boolean; up?: boolean; bounce?: number;
 }
 
 function sneaker(c: C, x: number, y: number) {
@@ -44,7 +44,10 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   };
   const arm = (side: number, near: boolean) => {
     const sx = side * 17, sy = hipY - 37; let hx: number, hy: number;
-    if (near) { hx = 24 + Math.sin(ph) * 2 * m; hy = hipY - 9; }
+    if (near) {
+      hx = p.attacking ? 38 : 24 + Math.sin(ph) * 2 * m;
+      hy = p.attacking ? sy + 7 : hipY - 9;
+    }
     else { const sw = Math.sin(ph + Math.PI) * 9 * m; hx = sx - 2 + sw * 0.4; hy = sy + 25 - Math.abs(sw) * 0.3; if (p.air) { hx = sx - 9; hy = sy + 8; } }
     if (p.dashing) { hx = side * 17 - 20; hy = sy + 4; }
     if (p.up) { hx = side * 26 + (near ? 4 : -4); hy = sy - 34 - Math.sin(p.t * 10 + side * 2) * 7; }
@@ -52,6 +55,13 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     limb(c, [[sx, sy], [e.kx, e.ky], [e.fx, e.fy]], 11, near ? sleeve : sleeveFar);
     if (near && !civil && !p.up) flagPatch(c, (sx + e.kx) / 2, (sy + e.ky) / 2, Math.atan2(e.ky - sy, e.kx - sx) - Math.PI / 2);
     skinHand(c, e.fx, e.fy, '#d3a17d');
+    if (near && p.attacking) {
+      c.save(); c.translate(e.fx + 8, e.fy - 2); c.rotate(-0.35);
+      ell(c, 0, 0, 10, 7); paint(c, grad(c, -7, 7, '#fffdf4', '#d9e7e4'), 2);
+      line(c, [[-4, -1], [4, -1]], 1.1, 'rgba(100,125,125,.55)');
+      for (let i = 0; i < 2; i++) line(c, [[-15 - i * 5, -5 + i * 5], [-10 - i * 5, -5 + i * 5]], 1.5, '#fff3cd');
+      c.restore();
+    }
   };
   leg(-1); arm(-1, false);
   const tx = -17, ty = hipY - 42, tw = 34, th = 46;
@@ -94,6 +104,15 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   if (head && head.complete && head.naturalWidth) c.drawImage(head, -30, -74, 60, 78.3);
   else { ell(c, 0, -30, 20, 26); paint(c, '#d3a17d', 2.4); }
+  if (!civil) {
+    // A compact field cap gives the army silhouette a clear chapter-two identity
+    // while leaving the player's uploaded portrait readable.
+    c.save(); c.scale(f, 1);
+    c.beginPath(); c.moveTo(-21, -61); c.quadraticCurveTo(-19, -79, 0, -79); c.quadraticCurveTo(18, -78, 21, -61); c.quadraticCurveTo(2, -56, -21, -61); c.closePath(); paint(c, grad(c, -79, -58, '#899657', '#586537'), 2.2);
+    ell(c, 0, -61, 25, 4.5); paint(c, '#4b5730', 2);
+    star(c, 0, -68, 5.5, 0, '#e4bd59');
+    c.restore();
+  }
   c.restore();
   c.save(); c.scale(f, 1);
   if (civil) {
