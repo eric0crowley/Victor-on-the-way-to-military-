@@ -39,6 +39,6 @@ node scripts/verify-offline.mjs        # exported HTML in a browser with network
 If Chromium is not installed, Playwright browser tests will fail until it is installed; installing it downloads a browser, so the static audits above avoid that transfer.
 
 ## Controls
-Arrows / A, D move · Space / W jump (release early = short hop; in the air on a pink object = parry) · Shift / K / X dash · S / Down crouch and hide · E talk, exit, or EX move in boss fights · F / J / Z throw a pillow · Esc / P pause. Touch buttons appear on phones. Eye-straining film effects (grain, flicker, scratches and sepia) are intentionally not used. The game respects `prefers-reduced-motion`; the interface is an in-game menu rather than a marketing-site wrapper.
+Arrows / A, D move · Space / W jump (release early = short hop; in the air on a pink object = parry) · Shift / K / X dash · S / Down crouch and hide · E talk, exit, or EX move in boss fights · F / J / Z throw a pillow · Esc / P pause. Visible on-screen action buttons are available during play on desktop; touch controls adapt to phones and tablets. Eye-straining film effects (grain, flicker, scratches and sepia) are intentionally not used. The game respects `prefers-reduced-motion`; the interface is an in-game menu rather than a marketing-site wrapper.
 
 The game is fictional and nonviolent, not an official guide to military service. Uploaded photos are processed and stored locally only.
