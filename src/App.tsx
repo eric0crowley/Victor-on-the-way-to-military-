@@ -88,7 +88,7 @@ export default function App() {
   useEffect(() => {
     if (!canvasRef.current) return;
     const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded);
-    gameRef.current = engine; engine.setSeen(readStored<string[]>('sarbaz-seen-v4', [])); engine.setFilm(false);
+    gameRef.current = engine; engine.setSeen(readStored<string[]>('sarbaz-seen-v4', []));
     return () => { engine.destroy(); gameRef.current = null; };
   }, [completed, cutEnded]);
   useEffect(() => { gameRef.current?.setSound(sound); store('sarbaz-sound', sound); }, [sound]);
@@ -229,7 +229,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`game-stage phase-${game.phase} backdrop-${level.backdrop} mode-${level.mode} film-off`}>
+            <div className={`game-stage phase-${game.phase} backdrop-${level.backdrop} mode-${level.mode}`}>
               <canvas ref={canvasRef} aria-label={`بازی دوبعدی سرباز صفر، ${chapter.title}، مرحله ${persian(game.level + 1)}: ${level.title}. برای حرکت از کلیدهای جهت و برای پرش از فاصله استفاده کنید.`} />
               {game.phase !== 'cutscene' && (
                 <div className="game-hud">
@@ -247,7 +247,7 @@ export default function App() {
                 <div className="start-screen game-menu">
                   <div className="menu-top"><span className="menu-chapter">{level.chapter === 1 ? 'فصل اول · قبل از خدمت' : 'فصل دوم · در خدمت'}</span></div>
                   <h2 className="game-logo">سرباز صفر</h2>
-                  <p className="game-subtitle">ماجرای ویکتور</p>
+                  <p className="game-subtitle">ماجرای {profile.name || 'ویکتور'}</p>
                   <div className="menu-buttons">
                     <button className="menu-btn menu-btn-primary" onClick={begin}><Play size={20} fill="currentColor" />{firstTime ? 'شروع ماجرا' : 'ادامهٔ بازی'}</button>
                     <button className="menu-btn" onClick={() => document.getElementById('levels')?.scrollIntoView({ behavior: 'smooth' })}><Flag size={18} />انتخاب مرحله</button>

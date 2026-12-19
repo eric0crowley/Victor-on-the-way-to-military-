@@ -2722,7 +2722,6 @@ svg {
   .complete-overlay .state-eyebrow,.complete-overlay .state-content>p{display:none}.result-stars{margin:0 0 6px}.result-stars svg{width:26px;height:26px}.result-grid{gap:6px;margin-bottom:8px}.result-grid>div{min-width:64px;padding:4px 6px}.result-grid b{font-size:12px}.result-grid span{font-size:8px}.complete-overlay .result-score{margin-bottom:8px}}
 
 /* ======================= v5: the 1930s cartoon look ======================= */
-.film-button{display:grid;place-items:center;padding:7px;color:#8a8f7e;border-radius:6px}.film-button:hover{color:var(--orange)}.film-button.on{color:var(--orange);background:#f3e9da}
 
 .link-button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .start-screen{top:9%}.start-screen h2{font-size:clamp(46px,8vw,96px);letter-spacing:-2px;transform:rotate(-2deg);margin:2px 0 -4px}
@@ -2838,3 +2837,57 @@ svg {
 .pixel-heart { filter: drop-shadow(0 2px 1px rgba(0,0,0,.5)); }
 .mission-hud, .ability-hud, .time-hud { background: rgba(24,20,12,.55); border: 1px solid rgba(255,214,110,.25); border-radius: 999px; padding: 4px 12px; }
 .dialogue { background: rgba(255,250,238,.96); border: 2px solid #2d2a24; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+
+/* === PLAYABLE GAME SHELL: title screen is the product, not a landing page === */
+:root { background:#171a17; color:#f7efd8; }
+html, body, #root, .app { min-height:100%; background:#171a17; }
+body { min-width:320px; }
+.site-header,.intro,.friend-note,.story-section,.site-footer,.help-link { display:none!important; }
+.play-section.page-width { width:100%; max-width:none; margin:0; padding:12px; min-height:100svh; display:flex; flex-direction:column; justify-content:center; }
+.game-console { width:min(100%, calc((100svh - 82px) * 16 / 9)); height:min(calc(100svh - 24px), calc(100vw * 9 / 16)); min-height:360px; margin:auto; padding:0; border:5px solid #454b3b; border-radius:16px; background:#24271f; box-shadow:0 0 0 2px #171a17, 0 16px 48px #0008; display:flex; flex-direction:column; }
+.console-toolbar { flex:0 0 42px; background:linear-gradient(#34382d,#24271f); padding-inline:16px; }
+.edition-label { display:none; }
+.game-stage { flex:1; min-height:0; aspect-ratio:auto; }
+.game-stage.phase-menu .game-hud { opacity:.88; }
+.game-menu { top:50%; right:0; left:0; transform:translateY(-50%); width:100%; padding:12px 20px; animation:menuRise .55s both; }
+@keyframes menuRise { from { opacity:0; transform:translateY(calc(-50% + 12px)); } to { opacity:1; transform:translateY(-50%); } }
+.game-menu .game-logo { font-size:clamp(42px,7vw,80px); }
+.game-menu .game-subtitle { background:none; border:0; padding:0; margin:0 0 12px; color:#fff0ca; }
+.game-menu .menu-buttons { display:grid; grid-template-columns:1fr 1fr; width:min(420px,90%); gap:8px; }
+.game-menu .menu-btn { min-height:44px; font-size:15px; padding:7px 12px; }
+.game-menu .menu-btn-primary { grid-column:1/-1; }
+.game-menu .press-start { display:none; }
+.game-menu .menu-copy { color:#f8edcd; text-shadow:0 2px 4px #000; }
+.levels-section { max-width:1240px; width:calc(100% - 32px); margin:48px auto; padding:24px; border:1px solid #454b3b; border-radius:18px; background:#20231e; color:#f7efd8; }
+.levels-section .section-heading h2,.chapter-head h3,.level-info h3 { color:#fff3d2; }
+.levels-section .section-heading>p,.chapter-head p,.level-meta { color:#bcb9a9; }
+.levels-section .chapter-head { border-color:#414538; }
+.levels-section .level-tile { background:#2c3027; border-color:#484b3b; color:#f7efd8; }
+.levels-section .level-info p { color:#c5c1b1; }
+.levels-section .levels-bottom { color:#d0cbb8; border-color:#414538; }
+.levels-section .level-tile:hover,.levels-section .level-tile.selected { border-color:#f4bc56; }
+@media(max-width:680px) {
+ .play-section.page-width { padding:0; min-height:100svh; justify-content:flex-start; }
+ .game-console { width:100%; height:auto; min-height:0; border-width:0; border-radius:0; box-shadow:none; }
+ .console-toolbar { flex-basis:38px; padding-inline:10px; }
+ .game-stage { flex:initial; aspect-ratio:5/4; }
+ .game-menu { padding:8px 10px; }
+ .game-menu .game-logo { font-size:clamp(38px,12vw,58px); }
+ .game-menu .game-subtitle { font-size:14px; }
+ .game-menu .menu-buttons { width:min(310px,90%); }
+ .game-menu .menu-btn { font-size:13px; min-height:42px; }
+ .game-menu .menu-copy { display:none; }
+ .levels-section { width:calc(100% - 20px); padding:16px 10px; margin:20px auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
+
+@media(max-width:680px) {
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) { position:fixed; z-index:20; left:10px; right:10px; bottom:max(10px,env(safe-area-inset-bottom)); padding:0; display:flex!important; justify-content:space-between; pointer-events:none; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls)>div { pointer-events:auto; gap:7px; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) button { width:44px; height:44px; color:#30271a; background:linear-gradient(#fff1cb,#d8c49b); border:2px solid #51432e; border-bottom-width:4px; border-radius:50%; box-shadow:0 3px 8px #0007; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-jump { width:58px; height:58px; background:linear-gradient(#ffc85e,#ef8d24); border-color:#6b3c17; color:#2c1b0c; }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-throw { background:linear-gradient(#ffd8b0,#ed915f); }
+ .touch-controls.touch-active:not(.fullscreen-touch-controls) .touch-dash { background:linear-gradient(#cff2f1,#66bfc5); }
+}

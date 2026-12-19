@@ -54,8 +54,6 @@ export class GameEngine {
   private ctx: CanvasRenderingContext2D;
   private light: HTMLCanvasElement;
   private lightCtx: CanvasRenderingContext2D | null;
-  private grain: HTMLCanvasElement;
-  private grainPat: CanvasPattern | null = null;
   private observer: ResizeObserver;
   private width = 1280;
   private scale = 1;
@@ -63,7 +61,6 @@ export class GameEngine {
   private previousTime = 0;
   private time = 0;
   private lastEmit = 0;
-  private film = false;
   private seen = new Set<string>();
   private pressed = new Set<string>();
   private jumpBuffer = 0; private coyote = 0; private dashBuffer = 0; private dashTime = 0; private dashCd = 0; private dashUsed = false; private dashDir = 1; private airJumps = 0; private shotCd = 0; private jumpCut = false;
@@ -97,9 +94,6 @@ export class GameEngine {
   constructor(canvas: HTMLCanvasElement, onChange: (snapshot: GameSnapshot) => void, onComplete: (level: number, score: number, stars: number, grade: string) => void, onCutEnd: (id: string, replay: boolean) => void) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd;
     this.light = document.createElement('canvas'); this.lightCtx = this.light.getContext('2d');
-    this.grain = document.createElement('canvas'); this.grain.width = this.grain.height = 160;
-    const gc = this.grain.getContext('2d');
-    if (gc) { const img = gc.createImageData(160, 160); for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = Math.random() * 70; } gc.putImageData(img, 0, 0); this.grainPat = this.ctx.createPattern(this.grain, 'repeat'); }
     this.reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     (Object.entries(IMG) as [Backdrop, string][]).forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.heads.before.src = '/images/head-smile.png'; this.heads.after.src = '/images/head-buzz.png';
@@ -125,7 +119,6 @@ export class GameEngine {
     this.canvas.width = Math.round(bounds.width * dpr); this.canvas.height = Math.round(bounds.height * dpr);
     this.light.width = this.canvas.width; this.light.height = this.canvas.height;
     this.width = bounds.width / bounds.height * 480; this.scale = bounds.height / 480 * dpr;
-    this.grainPat = this.grain ? this.ctx.createPattern(this.grain, 'repeat') : null;
   };
 
   private pointer = () => {
@@ -173,7 +166,6 @@ export class GameEngine {
 
   setFaces(before: string, after: string, name: string) { this.heads.before.src = before; this.heads.after.src = after; this.friendName = name || 'رفیق'; }
   setSound(enabled: boolean) { this.audio.setEnabled(enabled); }
-  setFilm(on: boolean) { this.film = on; }
   setSeen(ids: string[]) { this.seen = new Set(ids); }
 
   /* ---------------- flow ---------------- */
@@ -680,14 +672,7 @@ export class GameEngine {
   };
 
   /* ---------------- rendering ---------------- */
-  /** Hand-drawn "boil": characters re-settle by a hair every 1/12 s, like traced cel animation. */
-  private boil(x: number, y: number, seed: number, fn: () => void) {
-    const c = this.ctx;
-    if (!this.film || this.reduceMotion) { fn(); return; }
-    const k = Math.floor(this.time * 12);
-    const r1 = hash(k * 7.1 + seed), r2 = hash(k * 3.7 + seed * 1.9), r3 = hash(k * 5.3 + seed * 2.3);
-    c.save(); c.translate(x, y); c.rotate((r3 - 0.5) * 0.016); c.translate((r1 - 0.5) * 1.5 - x, (r2 - 0.5) * 1.3 - y); fn(); c.restore();
-  }
+  private boil(_x: number, _y: number, _seed: number, fn: () => void) { fn(); }
 
   private drawBackground(level: Level) {
     const c = this.ctx;
@@ -832,18 +817,7 @@ export class GameEngine {
   private drawVignette(level: Level) {
     const c = this.ctx; const dark = level.backdrop === 'night' || level.backdrop === 'rooftops';
     const g = c.createRadialGradient(this.width / 2, 250, 160, this.width / 2, 250, this.width * 0.68);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, dark ? 'rgba(5,10,30,.38)' : this.film ? 'rgba(40,24,8,.34)' : 'rgba(50,30,10,.22)'); c.fillStyle = g; c.fillRect(0, 0, this.width, 480);
-  }
-
-  /** The 1930s print: animated grain, flicker, scratches and dust specks. */
-  private drawFilm() {
-    if (!this.film) return;
-    const c = this.ctx; const W = this.width; const k = Math.floor(this.time * 24);
-    if (this.grainPat) { const ox = Math.floor(hash(k * 1.3) * 160), oy = Math.floor(hash(k * 2.9) * 160); c.save(); c.translate(-ox, -oy); c.globalAlpha = this.reduceMotion ? 0.05 : 0.085; c.fillStyle = this.grainPat; c.fillRect(ox, oy, W, 480); c.restore(); }
-    if (this.reduceMotion) return;
-    const fl = (hash(k * 0.77) - 0.5) * 0.07; c.fillStyle = fl > 0 ? `rgba(255,240,205,${fl})` : `rgba(0,0,0,${-fl})`; c.fillRect(0, 0, W, 480);
-    if (hash(k * 3.1) > 0.8) { const sx = hash(k * 5.7) * W; c.strokeStyle = 'rgba(255,250,235,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx + (hash(k * 9) - 0.5) * 3, 480); c.stroke(); }
-    if (hash(k * 1.9) > 0.5) for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(20,16,10,.5)'; c.beginPath(); c.arc(hash(k * 7 + i) * W, hash(k * 11 + i * 3) * 480, 0.6 + hash(i + k) * 1.4, 0, 7); c.fill(); }
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, dark ? 'rgba(5,10,30,.30)' : 'rgba(50,30,10,.12)'); c.fillStyle = g; c.fillRect(0, 0, this.width, 480);
   }
 
   private surfaceBelow(x: number, y: number) {
@@ -950,15 +924,13 @@ export class GameEngine {
   private draw() {
     const c = this.ctx;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, this.width, 480);
-    const weave = this.film && !this.reduceMotion ? 1 : 0; const wk = Math.floor(this.time * 24);
+
     if (this.shake > 0.05 && !this.reduceMotion) { this.shakeX = (Math.random() - 0.5) * this.shake * 2; this.shakeY = (Math.random() - 0.5) * this.shake * 2; } else { this.shakeX = 0; this.shakeY = 0; }
-    this.shakeX += (hash(wk * 1.7) - 0.5) * 0.9 * weave; this.shakeY += (hash(wk * 2.3) - 0.5) * 0.7 * weave;
     if (this.state.phase === 'cutscene') {
       c.save(); c.translate(this.shakeX, this.shakeY);
       this.cut.draw(c, this.width);
       c.restore();
       if (this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.55, this.flash * 0.5)})`; c.fillRect(0, 0, this.width, 480); }
-      this.drawFilm();
       return;
     }
     const menu = this.state.phase === 'menu'; const level = LEVELS[this.state.level]; const night = level.backdrop === 'night' || level.backdrop === 'rooftops';
@@ -1050,7 +1022,6 @@ export class GameEngine {
       if (k > 0) { const h = 54 * (k * k * (3 - 2 * k)); c.fillStyle = 'rgba(8,10,8,.96)'; c.fillRect(0, 0, this.width, h); c.fillRect(0, 480 - h, this.width, h); }
       if (level.mode === 'explore') this.drawMinimap(level);
     }
-    this.drawFilm();
   }
 
   destroy() {
