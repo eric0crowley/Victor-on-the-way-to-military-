@@ -79,6 +79,10 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(tx, ty, 5, th);
   }
   c.restore();
+  // Reapply tailored cloth folds over the camouflage/hoodie fills so they remain visible.
+  line(c, [[-10, ty + 10], [-6, ty + 16], [-8, ty + 23]], 1.2, 'rgba(255,248,222,.36)');
+  line(c, [[11, ty + 16], [7, ty + 22], [9, ty + 29]], 1.1, 'rgba(35,34,28,.3)');
+  line(c, [[-7, ty + 35], [0, ty + 32], [7, ty + 35]], 1.2, 'rgba(35,34,28,.28)');
 
   if (civil) {
     rrect(c, -12, hipY - 21, 24, 13, 5); paint(c, '#2f8c96', 1.8);

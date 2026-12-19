@@ -45,10 +45,17 @@ export function boot(c: C, x: number, y: number, color = '#3a362f') {
   line(c, [[x - 8, y - 0.6], [x + 14, y - 0.6]], 3.4, '#f4efe2');
   ell(c, x + 8, y - 9.5, 3.8, 1.8); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
 }
-export function skinHand(c: C, x: number, y: number, _skin: string, r = 4.6) {
-  ell(c, x, y, r * 1.2, r * 1.08); paint(c, '#fffdf4', 2);
-  ell(c, x + r * 0.78, y - r * 0.5, r * 0.55, r * 0.42); paint(c, '#fffdf4', 1.7);
-  line(c, [[x - r * 0.45, y - r * 0.1], [x + r * 0.1, y + r * 0.55]], 1.1, '#a39d86'); line(c, [[x - r * 0.05, y - r * 0.5], [x + r * 0.4, y + r * 0.35]], 1.1, '#a39d86');
+export function skinHand(c: C, x: number, y: number, tone: string, r = 4.6) {
+  const fillHand = (cx: number, cy: number, rx: number, ry: number, rot = 0) => {
+    ell(c, cx, cy, rx, ry, rot);
+    const g = c.createRadialGradient(cx - rx * 0.35, cy - ry * 0.42, 0.5, cx, cy, Math.max(rx, ry) * 1.3);
+    g.addColorStop(0, '#ffffff44'); g.addColorStop(0.44, tone); g.addColorStop(1, '#4b29251f');
+    c.fillStyle = g; c.fill(); c.lineWidth = 1.8; c.strokeStyle = INK; c.stroke();
+  };
+  fillHand(x, y, r * 1.2, r * 1.08);
+  fillHand(x + r * 0.78, y - r * 0.5, r * 0.55, r * 0.42, -0.45);
+  line(c, [[x - r * 0.45, y - r * 0.1], [x + r * 0.1, y + r * 0.55]], 0.9, 'rgba(75,41,37,.42)');
+  line(c, [[x - r * 0.05, y - r * 0.5], [x + r * 0.4, y + r * 0.35]], 0.9, 'rgba(75,41,37,.34)');
 }
 export function pieEye(c: C, x: number, y: number, rx: number, ry: number, look = 1) {
   ell(c, x, y, rx, ry); paint(c, '#fffdf4', 1.9);
@@ -57,7 +64,7 @@ export function pieEye(c: C, x: number, y: number, rx: number, ry: number, look 
   c.save(); ell(c, px, py, pr, pq); c.clip(); c.fillStyle = '#fffdf4'; c.beginPath(); c.moveTo(px, py); c.lineTo(px + pr * 1.1, py - pq * 1.4); c.lineTo(px + pr * 0.05, py - pq * 1.4); c.closePath(); c.fill(); c.restore();
 }
 /** Tailored cloth silhouette: broad shoulders, a shaped waist, and restrained fabric highlights. */
-export function tunic(c: C, x: number, y: number, w: number, h: number, top: string, bottom: string, seam = true) {
+export function tunicPath(c: C, x: number, y: number, w: number, h: number) {
   const shoulder = w * 0.43;
   c.beginPath();
   c.moveTo(x - shoulder, y + 2);
@@ -70,6 +77,10 @@ export function tunic(c: C, x: number, y: number, w: number, h: number, top: str
   c.quadraticCurveTo(x + w * 0.36, y, x + shoulder, y + 2);
   c.quadraticCurveTo(x, y - h * 0.04, x - shoulder, y + 2);
   c.closePath();
+}
+
+export function tunic(c: C, x: number, y: number, w: number, h: number, top: string, bottom: string, seam = true) {
+  tunicPath(c, x, y, w, h);
   const g = c.createLinearGradient(x - w * 0.42, y, x + w * 0.42, y + h);
   g.addColorStop(0, top); g.addColorStop(0.48, top); g.addColorStop(1, bottom);
   c.fillStyle = g; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke();
@@ -77,6 +88,13 @@ export function tunic(c: C, x: number, y: number, w: number, h: number, top: str
   c.beginPath(); c.moveTo(x - w * 0.28, y + h * 0.12); c.quadraticCurveTo(x - w * 0.08, y + h * 0.18, x - w * 0.11, y + h * 0.53); c.lineTo(x - w * 0.2, y + h * 0.82); c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, w * 0.09); c.stroke();
   c.restore();
   if (seam) { line(c, [[x, y + h * 0.25], [x, y + h * 0.84]], 1.25, 'rgba(30,30,24,.32)'); }
+  c.save(); c.globalAlpha = 0.2; c.lineWidth = 1.35; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - w * 0.29, y + h * 0.2); c.quadraticCurveTo(x - w * 0.13, y + h * 0.27, x - w * 0.15, y + h * 0.43); c.strokeStyle = '#fff7de'; c.stroke();
+  c.beginPath(); c.moveTo(x + w * 0.28, y + h * 0.3); c.quadraticCurveTo(x + w * 0.1, y + h * 0.4, x + w * 0.18, y + h * 0.55); c.strokeStyle = '#fff7de'; c.stroke();
+  c.beginPath(); c.moveTo(x - w * 0.2, y + h * 0.79); c.quadraticCurveTo(x, y + h * 0.73, x + w * 0.2, y + h * 0.79); c.strokeStyle = '#292820'; c.globalAlpha = 0.18; c.stroke();
+  c.restore();
+  // Keep a reusable garment path for callers that clip patterned fabric afterward.
+  tunicPath(c, x, y, w, h);
 }
 
 export function skin(c: C, x: number, y: number, rx: number, ry: number, base: string) {
@@ -172,7 +190,7 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
     rrect(c, -15, -34, 30, 14, 3); c.fillStyle = '#fffdf5'; c.fill();
   } else {
     c.beginPath(); c.moveTo(9, 9); c.bezierCurveTo(14, 7, 22, 7, 25, 9); c.bezierCurveTo(22, 12, 14, 12, 9, 10); c.closePath(); paint(c, '#2f2924', 1.6);
-    for (const gx of [3, 15]) { ell(c, gx, -2, 6.2, 6.5); c.lineWidth = 1.8; c.strokeStyle = '#2b2a26'; c.stroke(); }
+    for (const gx of [3, 15]) { pieEye(c, gx, -2, 3.7, 4.2, look); ell(c, gx, -2, 6.2, 6.5); c.lineWidth = 1.8; c.strokeStyle = '#2b2a26'; c.stroke(); }
     line(c, [[9, -2], [9.5, -2]], 1.8, '#2b2a26');
     ell(c, 2, -17, 22, 9, -0.12); paint(c, '#8c2f35', 2.2); ell(c, 7, -23, 3.5, 3.5); paint(c, '#8c2f35', 1.8); ell(c, -9, -17, 3.4, 3.4); paint(c, '#e8c55a', 1.4);
   }
