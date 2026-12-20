@@ -85,7 +85,7 @@ export const IMG: Partial<Record<Backdrop, string>> = {
 export const PATROL_SPEED: Record<EnemyKind, number> = { sergeant: 0.8, officer: 0.9, cook: 0.8, clerk: 0.8, cat: 1.6, goat: 1.1, rat: 2.2 };
 export const ENEMY_BOX: Record<EnemyKind, { w: number; h: number; sees: boolean }> = {
   sergeant: { w: 37, h: 108, sees: true }, officer: { w: 36, h: 106, sees: true }, cook: { w: 38, h: 112, sees: true }, clerk: { w: 36, h: 108, sees: true },
-  cat: { w: 33, h: 46, sees: false }, goat: { w: 42, h: 68, sees: false }, rat: { w: 24, h: 26, sees: false },
+  cat: { w: 38, h: 48, sees: false }, goat: { w: 48, h: 70, sees: false }, rat: { w: 32, h: 28, sees: false },
 };
 export const ENEMY_HP: Record<EnemyKind, number> = { cat: 1, rat: 1, goat: 2, sergeant: 3, officer: 4, cook: 3, clerk: 3 };
 export const SIGHT: Record<EnemyKind, number> = { sergeant: 230, officer: 250, cook: 220, clerk: 230, cat: 0, goat: 0, rat: 0 };

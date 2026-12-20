@@ -1,11 +1,12 @@
 import { ENEMY_BOX, ENEMY_HP, GROUND, IMG, LEVELS, PATROL_SPEED, SIGHT, patrolX, persian, type Backdrop, type BossKind, type Level, type Platform } from './levels';
-import { drawCat, drawCheckpoint, drawDecor, drawGoat, drawItem, drawPerson, drawPlatform, drawRat, drawSpring, drawZone, INK } from './art';
+import { drawCat, drawCheckpoint, drawDecor, drawGoat, drawItem, drawPerson, drawPlatform, drawRat, drawSpring, drawZone } from './art';
 import {
   NEW_DECOR, NEW_ITEMS, drawCone, drawCrumble, drawDecor2, drawFolk, drawHazard, drawHero, drawHideRing, drawItem2, drawNpcPrompt, drawProj, drawStorm, drawWarn,
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
 import { BACKDROP_SURFACE, SPRITE_FACING, WORLD_ASSET_ENTRIES, type PropSprites } from './characterManifest';
+import { buildMinimapBase, drawNightLighting, drawOverlayBoss, drawOverlayMinimap, drawOverlayPopups, type Light, type Popup } from './engineOverlays';
 import { GP, drawSceneAmbient, drawSceneBackground, drawSceneExitBeacon, drawSceneFog, drawSceneForeground, drawSceneGate, drawSceneGround, drawSceneRays, drawSceneSpeech, type SceneEnv } from './engineSceneDraw';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
 import { overlapsGroundHazard } from './collision';
@@ -34,8 +35,6 @@ export interface GameSnapshot {
 }
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; g?: number; grow?: number; a?: number }
-interface Popup { x: number; y: number; text: string; life: number; max: number; color: string; size: number }
-interface Light { x: number; y: number; r: number; warm: number }
 type ProjKind = 'plane' | 'boot' | 'ring' | 'wave' | 'pot' | 'folder' | 'ladle' | 'soup';
 interface Proj { kind: ProjKind; x: number; y: number; vx: number; vy: number; g: number; pink?: boolean }
 interface Shot { x: number; y: number; vx: number; x0: number; big?: boolean; hit?: boolean }
@@ -48,7 +47,6 @@ interface Boss {
 const FOLK_NPC: Record<string, FolkKind> = { mother: 'mother', friend: 'friend', friend2: 'friend2', friend3: 'friend3', shop: 'shop', elder: 'elder' };
 const JUMP_KEYS = [' ', 'arrowup', 'w'];
 const SHOOT_MODES = new Set(['boss', 'gun', 'run']);
-const BOSS_SCALE: Record<BossKind, number> = { clerk: 1.9, chef: 1.85, sergeant: 1.8 };
 const PROJ_BOX: Record<ProjKind, [number, number]> = { plane: [24, 11], boot: [16, 16], ring: [18, 34], wave: [32, 14], pot: [18, 14], folder: [18, 14], ladle: [30, 9], soup: [32, 14] };
 
 function compactInPlace<T>(items: T[], keep: (item: T) => boolean): void {
@@ -913,20 +911,7 @@ export class GameEngine {
 
   /* ---------------- rendering ---------------- */
   private drawLighting(level: Level, lights: Light[]) {
-    const lc = this.lightCtx; if (!lc || level.backdrop !== 'night') return;
-    const lx = this.light.width / Math.max(1, this.canvas.width);
-    const ly = this.light.height / Math.max(1, this.canvas.height);
-    lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, this.light.width, this.light.height);
-    lc.fillStyle = 'rgba(6,10,34,0.56)'; lc.fillRect(0, 0, this.light.width, this.light.height);
-    lc.setTransform(this.scale * lx, 0, 0, this.scale * ly, this.cam.shakeX * this.scale * lx, (this.cam.shakeY - this.cam.y) * this.scale * ly); lc.globalCompositeOperation = 'destination-out';
-    for (const l of lights) {
-      const g = lc.createRadialGradient(l.x, l.y, 6, l.x, l.y, l.r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,.62)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      lc.fillStyle = g; lc.beginPath(); lc.arc(l.x, l.y, l.r, 0, Math.PI * 2); lc.fill();
-    }
-    const c = this.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.light, 0, 0, this.canvas.width, this.canvas.height); c.restore();
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (const l of lights) { const g = c.createRadialGradient(l.x, l.y, 4, l.x, l.y, l.r * 0.8); g.addColorStop(0, `rgba(255,196,120,${0.2 * l.warm})`); g.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, l.r * 0.8, 0, Math.PI * 2); c.fill(); }
-    c.restore();
+    drawNightLighting(this.ctx, this.canvas, this.light, this.lightCtx, level, lights, this.scale, this.cam.shakeX, this.cam.shakeY, this.cam.y);
   }
 
   private drawVignette(level: Level) {
@@ -964,6 +949,15 @@ export class GameEngine {
       barrel: this.images.get('prop:barrel'),
       mud: this.images.get('prop:mud'),
       spikes: this.images.get('prop:spikes'),
+      wire: this.images.get('prop:wire'),
+      glass: this.images.get('prop:glass'),
+      sandbag: this.images.get('prop:sandbag'),
+      lamp: this.images.get('prop:lamp'),
+      palm: this.images.get('prop:palm'),
+      soap: this.images.get('prop:soap'),
+      oil: this.images.get('prop:oil'),
+      tent: this.images.get('prop:tent'),
+      boulder: this.images.get('prop:boulder'),
     };
   }
 
@@ -977,9 +971,14 @@ export class GameEngine {
     const enemy = level.patrols[index]; const worldX = patrolX(enemy, index, this.time); const x = worldX - this.camera;
     if (x < -90 || x > this.width + 90) return;
     const c = this.ctx;
-    const stunned = (this.stunned.get(index) || 0) > this.time; const facing = Math.cos(this.time * PATROL_SPEED[enemy.kind] + index) >= 0 ? 1 : -1;
-    const rate = { cat: 14, rat: 18, goat: 10, sergeant: 8, officer: 8, cook: 8, clerk: 8 }[enemy.kind]; const walk = this.time * rate + index;
-    this.shadow(x, GROUND, enemy.kind === 'rat' ? 14 : enemy.kind === 'cat' ? 24 : 26);
+    const stunned = (this.stunned.get(index) || 0) > this.time;
+    // Couple stride cadence & facing to real instantaneous sinusoidal patrol velocity (no marching in place at turnaround).
+    const speedTerm = Math.cos(this.time * PATROL_SPEED[enemy.kind] + index);
+    const facing = speedTerm >= 0 ? 1 : -1;
+    const speedNorm = Math.min(1, Math.abs(speedTerm) * 1.45);
+    const rate = { cat: 14, rat: 18, goat: 10, sergeant: 8, officer: 8, cook: 8, clerk: 8 }[enemy.kind];
+    const walk = Math.sin(this.time * PATROL_SPEED[enemy.kind] + index) * Math.max(1, enemy.range / (enemy.kind === 'rat' ? 14 : 26)) * (rate / 8);
+    this.shadow(x, GROUND, enemy.kind === 'rat' ? 15 : enemy.kind === 'cat' ? 21 : 25);
     const flashing = (this.eflash.get(index) || 0) > this.time;
     if (flashing) c.filter = 'brightness(1.9)';
     if (enemy.kind === 'cat') drawCat(c, x, GROUND, facing, walk, stunned, this.time, this.images.get('character:cat'));
@@ -988,7 +987,7 @@ export class GameEngine {
     else {
       const alert = level.mode === 'stealth' ? this.detect > 0.25 : this.state.phase === 'playing' && !this.player.crouch && Math.abs(this.player.x - worldX) < 260;
       const role = enemy.kind === 'cook' ? 'cook' : enemy.kind;
-      const pose = { facing, walk, moving: 1, t: this.time, stunned, alert: alert && !stunned, sprite: this.images.get(`character:${role}`), walkSprite: this.images.get(`character:${role}-walk`), spriteFacing: SPRITE_FACING[role] };
+      const pose = { facing, walk, moving: stunned ? 0 : speedNorm, t: this.time, stunned, alert: alert && !stunned, sprite: this.images.get(`character:${role}`), walkSprite: this.images.get(`character:${role}-walk`), spriteFacing: SPRITE_FACING[role] };
       if (enemy.kind === 'clerk') drawFolk(c, 'clerk', x, GROUND, pose); else drawPerson(c, enemy.kind, x, GROUND, pose);
     }
     if (flashing) c.filter = 'none';
@@ -996,112 +995,22 @@ export class GameEngine {
 
   private getMinimapBase(level: Level): HTMLCanvasElement | null {
     if (this.minimapCache && this.minimapCache.levelIndex === this.state.level) return this.minimapCache.canvas;
-    if (typeof document === 'undefined') return null;
-    const w = 280; const pad = 4; const h = 22; const k = w / level.width;
-    const canvas = document.createElement('canvas');
-    canvas.width = (w + pad * 2) * 2;
-    canvas.height = (h + 4) * 2;
-    const mc = canvas.getContext('2d');
-    if (!mc) return null;
-    mc.scale(2, 2);
-    mc.fillStyle = 'rgba(22,30,22,.78)';
-    mc.beginPath(); mc.roundRect(0, 2, w + pad * 2, h, 6); mc.fill();
-    mc.strokeStyle = 'rgba(255,244,210,.55)'; mc.lineWidth = 1.4;
-    mc.beginPath(); mc.roundRect(0, 2, w + pad * 2, h, 6); mc.stroke();
-    // Ground line with carved gaps so the player reads topology at a glance.
-    mc.fillStyle = 'rgba(255,248,220,.45)';
-    mc.fillRect(pad, 13, w, 2);
-    mc.fillStyle = 'rgba(18,16,12,.92)';
-    level.gaps.forEach((g) => mc.fillRect(pad + g.x * k, 12, Math.max(2, g.w * k), 5));
-    // Elevated platforms & springs.
-    mc.fillStyle = 'rgba(220,210,180,.52)';
-    level.platforms.forEach((pl) => {
-      const py = 13 - Math.min(8, Math.max(0, (GROUND - pl.y) * 0.032));
-      mc.fillRect(pad + pl.x * k, py, Math.max(3, pl.w * k), 1.8);
-    });
-    mc.fillStyle = '#f6c35a';
-    level.springs.forEach((sx) => mc.fillRect(pad + sx * k - 1, 10, 2.2, 4));
-    // Checkpoints and exit gate.
-    mc.fillStyle = 'rgba(156,240,180,.7)';
-    level.checkpoints.forEach((cx) => mc.fillRect(pad + cx * k, 9, 1.6, 8));
-    mc.fillStyle = '#6bdc8a';
-    mc.fillRect(pad + (level.width - 150) * k - 1.5, 8, 3, 10);
-    this.minimapCache = { levelIndex: this.state.level, canvas };
+    const canvas = buildMinimapBase(level);
+    if (canvas) this.minimapCache = { levelIndex: this.state.level, canvas };
     return canvas;
   }
 
   private drawMinimap(level: Level) {
-    const c = this.ctx; const w = 280; const pad = 4; const x0 = this.width / 2 - w / 2; const y0 = 58; const k = w / level.width;
-    const base = this.getMinimapBase(level);
-    c.save();
-    if (base) c.drawImage(base, x0 - pad, y0 - 8, w + pad * 2, 26);
-    else { c.fillStyle = 'rgba(22,30,22,.78)'; c.fillRect(x0 - pad, y0 - 6, w + pad * 2, 22); }
-    for (let i = 0; i < level.pickups.length; i++) {
-      if (this.collected.has(1000 + i)) continue;
-      const it = level.pickups[i]; c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(x0 + it.x * k, y0 + 5, 3.2, 0, Math.PI * 2); c.fill();
-    }
-    for (let i = 0; i < level.abilities.length; i++) {
-      if (this.abilityGot.has(i)) continue;
-      const ab = level.abilities[i]; c.fillStyle = '#7fe3ff'; c.beginPath(); c.arc(x0 + ab.x * k, y0 + 5, 3.8, 0, Math.PI * 2); c.fill();
-    }
-    const px = x0 + this.player.x * k;
-    c.fillStyle = '#ff7a3d'; c.beginPath(); c.moveTo(px, y0 - 1); c.lineTo(px - 4.2, y0 - 8); c.lineTo(px + 4.2, y0 - 8); c.closePath(); c.fill();
-    c.restore();
+    drawOverlayMinimap(this.ctx, this.width, level, this.getMinimapBase(level), this.collected, this.abilityGot, this.player.x);
   }
 
   private drawBoss() {
-    const b = this.boss; if (!b) return; const c = this.ctx;
-    const raise = b.raise * (b.dead ? 0 : 1);
-    const windup = raise > 0.1 && !b.dead && b.shift <= 0.6;
-    const sc = BOSS_SCALE[b.kind] * (1 + 0.07 * (b.phase - 1)) * (1 + (b.shift > 0 ? Math.sin(b.shift * 20) * 0.05 : 0)) * (windup ? 1 + raise * 0.045 : 1);
-    this.shadow(b.x, GROUND, windup ? 78 : 70);
-    // Crisp glowing telegraph aura behind the painted boss sprite (never pops back to legacy vector rig!).
-    if (windup) {
-      c.save();
-      const pulse = 0.28 + Math.sin(this.time * 24) * 0.12;
-      const g = c.createRadialGradient(b.x, GROUND - 120, 18, b.x, GROUND - 120, 125 * sc);
-      g.addColorStop(0, `rgba(255,145,55,${pulse * raise})`);
-      g.addColorStop(1, 'rgba(255,70,40,0)');
-      c.fillStyle = g;
-      c.beginPath(); c.arc(b.x, GROUND - 120, 125 * sc, 0, Math.PI * 2); c.fill();
-      c.restore();
-    }
-    c.save();
-    if (b.flash > 0) c.filter = 'brightness(1.9)';
-    if (windup) {
-      c.translate(b.x + Math.sin(this.time * 38) * 1.8 * raise, GROUND);
-      c.rotate(0.055 * raise);
-      c.translate(-b.x, -GROUND);
-    }
-    const role = b.kind === 'chef' ? 'cook' : b.kind;
-    const pose = {
-      facing: -1, walk: this.time * (windup ? 6 : 2),
-      moving: b.dead || b.shift > 0.6 ? 0 : windup ? 0.65 : 0.45,
-      t: this.time, stunned: b.dead || b.shift > 0.6, alert: windup, raise,
-      sprite: this.images.get(`character:${role}`),
-      walkSprite: this.images.get(`character:${role}-walk`),
-      spriteFacing: SPRITE_FACING[role] ?? (-1 as const),
-    };
-    if (b.kind === 'clerk') drawFolk(c, 'clerk', b.x, GROUND, pose, sc);
-    else drawPerson(c, role === 'cook' ? 'cook' : 'sergeant', b.x, GROUND, pose, sc);
-    c.restore();
-    if (windup) {
-      c.save();
-      c.font = '900 28px Vazirmatn'; c.textAlign = 'center'; c.strokeStyle = INK; c.lineWidth = 4;
-      const ey = GROUND - 220 * sc - Math.sin(this.time * 22) * 5;
-      c.strokeText('!', b.x, ey); c.fillStyle = '#ffdf4a'; c.fillText('!', b.x, ey);
-      c.restore();
-    }
-    if (b.dead && b.kind === 'sergeant') { c.fillStyle = '#fff'; c.font = '900 26px Vazirmatn'; c.textAlign = 'center'; c.strokeStyle = INK; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.strokeText('Z', b.x - 20 + i * 22, GROUND - 270 - i * 22 - Math.sin(this.time * 3 + i) * 6); c.fillText('Z', b.x - 20 + i * 22, GROUND - 270 - i * 22 - Math.sin(this.time * 3 + i) * 6); } }
+    if (!this.boss) return;
+    drawOverlayBoss(this.ctx, this.boss, this.time, this.images, (sx, sy, sw) => this.shadow(sx, sy, sw));
   }
 
   private drawPopups() {
-    const c = this.ctx; c.textAlign = 'center'; c.lineJoin = 'round';
-    for (const pp of this.popups) {
-      const rise = 1 - pp.life / pp.max; const sc = 1 + Math.max(0, 0.35 - rise * 1.2) * pp.size / 18;
-      c.save(); c.globalAlpha = Math.min(1, pp.life / (pp.max * 0.45)); c.translate(pp.x - this.camera, pp.y - rise * 46); c.scale(sc, sc);
-      c.font = `900 ${pp.size}px Vazirmatn, sans-serif`; c.lineWidth = 4; c.strokeStyle = 'rgba(45,42,36,.92)'; c.strokeText(pp.text, 0, 0); c.fillStyle = pp.color; c.fillText(pp.text, 0, 0); c.restore();
-    }
+    drawOverlayPopups(this.ctx, this.camera, this.popups);
   }
 
   private draw() {
@@ -1131,8 +1040,8 @@ export class GameEngine {
       const bodySheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
       drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, bodySheet }, big ? 1.25 : 1.55);
       this.shadow(sx, GROUND, 38);
-      if (level.chapter === 1) { drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'پسرم! ساکت رو بستی؟'); }
-      else { drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: SPRITE_FACING.sergeant }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'سرباز! چایی من کو؟'); }
+      if (level.chapter === 1) { drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: 0, moving: 0, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'پسرم! ساکت رو بستی؟'); }
+      else { drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: 0, moving: 0, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: SPRITE_FACING.sergeant }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'سرباز! چایی من کو؟'); }
       drawItem(c, 'tea', this.width * 0.6, 372 + Math.sin(this.time * 3) * 5, this.time, 0); drawCat(c, this.width * 0.45, GROUND, -1, this.time * 8, false, this.time, this.images.get('character:cat'));
     } else {
       const mode = level.mode; const p = this.player;
@@ -1155,7 +1064,7 @@ export class GameEngine {
       level.npcs.forEach((npc, index) => {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
-        drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend2', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`), spriteFacing: SPRITE_FACING[npc.kind] });
+        drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: 0, moving: 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`), spriteFacing: SPRITE_FACING[npc.kind] });
         drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {
@@ -1184,11 +1093,16 @@ export class GameEngine {
         const bestGhost = this.ghosts[String(this.state.level)];
         const pose = bestGhost ? sampleGhostAt(bestGhost.frames, this.state.elapsed) : null;
         if (pose) {
+          const prevPose = sampleGhostAt(bestGhost.frames, Math.max(0, this.state.elapsed - 0.08));
+          const gVx = prevPose ? Math.abs(pose.x - prevPose.x) / 0.08 : 0;
+          const gVy = prevPose ? (pose.y - prevPose.y) / 0.08 : 0;
+          const gMoving = gVx > 14 ? Math.min(1, gVx / 170) : 0;
+          const gAir = pose.y < GROUND - 2 || Math.abs(gVy) > 35;
           const gx = pose.x - this.camera;
           if (gx > -80 && gx < this.width + 80) {
             c.save();
             c.globalAlpha = 0.36;
-            drawHero(c, head, gx, pose.y, { facing: pose.facing, walk: this.state.elapsed * 9, moving: 1, crouch: false, air: pose.y < GROUND - 2, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, ghost: true, bodySheet: heroSheet }, 1);
+            drawHero(c, head, gx, pose.y, { facing: pose.facing, walk: pose.x / 22, moving: gAir ? 0 : gMoving, crouch: false, air: gAir, vy: gVy, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, ghost: true, bodySheet: heroSheet }, 1);
             c.globalAlpha = 0.85;
             c.font = '800 10px Vazirmatn, sans-serif';
             c.textAlign = 'center';

@@ -229,10 +229,10 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
 /* ---------- animals ---------- */
 export function drawCat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
   if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
-    const h = 64;
+    const h = 56;
     const w = h * sprite.naturalWidth / sprite.naturalHeight;
-    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.8)) * 2.6;
-    const tilt = stunned ? -0.18 : Math.sin(walk * 0.8) * 0.045;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.8)) * 2.2;
+    const tilt = stunned ? -0.18 : Math.sin(walk * 0.8) * 0.04;
     c.save();
     c.translate(x, feet - bob);
     c.scale(facing < 0 ? -1 : 1, 1);
@@ -240,7 +240,7 @@ export function drawCat(c: C, x: number, feet: number, facing: number, walk: num
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(sprite, -w / 2, -h, w, h);
     c.restore();
-    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 16, feet - 66 + Math.sin(a) * 4, 5, a); }
+    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 16, feet - 60 + Math.sin(a) * 4, 5, a); }
     return;
   }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
@@ -268,10 +268,10 @@ import type { PropSprites } from './characterManifest';
 
 export function drawGoat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
   if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
-    const h = 92;
+    const h = 80;
     const w = h * sprite.naturalWidth / sprite.naturalHeight;
-    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.7)) * 3.4;
-    const tilt = stunned ? -0.16 : Math.sin(walk * 0.7) * 0.05;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.7)) * 3.0;
+    const tilt = stunned ? -0.16 : Math.sin(walk * 0.7) * 0.045;
     c.save();
     c.translate(x, feet - bob);
     c.scale(facing < 0 ? -1 : 1, 1);
@@ -279,7 +279,7 @@ export function drawGoat(c: C, x: number, feet: number, facing: number, walk: nu
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(sprite, -w / 2, -h, w, h);
     c.restore();
-    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 18, feet - 96 + Math.sin(a) * 4, 5, a); }
+    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 18, feet - 84 + Math.sin(a) * 4, 5, a); }
     return;
   }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
@@ -301,10 +301,10 @@ export function drawGoat(c: C, x: number, feet: number, facing: number, walk: nu
 
 export function drawRat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
   if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
-    const h = 42;
+    const h = 34;
     const w = h * sprite.naturalWidth / sprite.naturalHeight;
-    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.9)) * 2.2;
-    const tilt = stunned ? -0.22 : Math.sin(walk * 0.9) * 0.055;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.9)) * 1.8;
+    const tilt = stunned ? -0.22 : Math.sin(walk * 0.9) * 0.045;
     c.save();
     c.translate(x, feet - bob);
     c.scale(facing < 0 ? -1 : 1, 1);
@@ -312,7 +312,7 @@ export function drawRat(c: C, x: number, feet: number, facing: number, walk: num
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(sprite, -w / 2, -h, w, h);
     c.restore();
-    if (stunned) star(c, x + Math.cos(t * 6) * 12, feet - 46, 4.5, t * 6);
+    if (stunned) star(c, x + Math.cos(t * 6) * 11, feet - 38, 4.5, t * 6);
     return;
   }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
@@ -387,6 +387,17 @@ export function drawItem(c: C, kind: CollectibleKind | 'sugar', x: number, y: nu
 export function drawPlatform(c: C, p: Platform, x: number, y: number, t: number, props?: PropSprites) {
   const { w, h } = p;
   if (p.kind === 'sandbag') {
+    const sbImg = props?.sandbag;
+    if (sbImg?.complete && sbImg.naturalWidth > 0) {
+      c.save();
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      const tileW = Math.max(70, h * (sbImg.naturalWidth / sbImg.naturalHeight));
+      const tiles = Math.max(1, Math.round(w / tileW));
+      const tw = w / tiles;
+      for (let i = 0; i < tiles; i++) c.drawImage(sbImg, x + i * tw - 2, y - 2, tw + 4, h + 4);
+      c.restore();
+      return;
+    }
     for (let row = 0; row < Math.ceil(h / 18); row++) for (let col = -1; col < Math.ceil(w / 36) + 1; col++) {
       const bx = x + col * 36 + (row % 2 ? 18 : 0), by = y + row * 18; if (bx + 36 < x - 1 || bx > x + w + 1) continue;
       c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); rrect(c, bx + 1, by + 1, 34, 19, 9); paint(c, hgrad(c, bx, bx + 36, '#d8c595', '#b9a273'), 2); line(c, [[bx + 10, by + 10], [bx + 26, by + 10]], 1.3, 'rgba(110,90,50,.55)'); c.restore();
@@ -460,12 +471,24 @@ export function drawZone(c: C, z: Zone, x: number, g: number, t: number, props?:
     }
     for (let i = 0; i < Math.floor(w / 28); i++) { const bx = x + 18 + i * 28 + Math.sin(t * 2 + i) * 3; const ph = (t * 0.8 + i * 0.37) % 1; ell(c, bx, g + 4 - ph * 10, 3 + (1 - ph) * 2, 3 + (1 - ph) * 2); c.fillStyle = `rgba(150,110,70,${0.9 - ph * 0.6})`; c.fill(); c.lineWidth = 1.3; c.strokeStyle = INK; c.stroke(); }
   } else if (z.kind === 'soap') {
-    ell(c, x + w / 2, g + 4, w / 2 + 3, 12); paint(c, '#9ed6ea', 2); ell(c, x + w / 2, g + 3, w / 2 - 8, 8); c.fillStyle = '#e3f6fc'; c.fill();
-    for (let i = 0; i < Math.floor(w / 22); i++) { const bx = x + 14 + i * 22 + Math.sin(t * 1.5 + i * 2) * 4; const by = g - 4 - ((t * 10 + i * 9) % 22); const r = 3 + (i % 3) * 2.4; ell(c, bx, by, r, r); c.fillStyle = 'rgba(210,240,255,.65)'; c.fill(); c.lineWidth = 1.3; c.strokeStyle = '#5f9db5'; c.stroke(); ell(c, bx - r * 0.3, by - r * 0.3, r * 0.25, r * 0.25); c.fillStyle = '#fff'; c.fill(); }
-    rrect(c, x + w / 2 - 12, g - 8, 24, 12, 5); paint(c, '#f4a8b8', 1.8); line(c, [[x + w / 2 - 6, g - 3], [x + w / 2 + 5, g - 3]], 1.4, 'rgba(255,255,255,.8)');
+    const spImg = props?.soap;
+    if (spImg?.complete && spImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(spImg, x - 8, g - 16, w + 16, 32);
+    } else {
+      ell(c, x + w / 2, g + 4, w / 2 + 3, 12); paint(c, '#9ed6ea', 2); ell(c, x + w / 2, g + 3, w / 2 - 8, 8); c.fillStyle = '#e3f6fc'; c.fill();
+      rrect(c, x + w / 2 - 12, g - 8, 24, 12, 5); paint(c, '#f4a8b8', 1.8); line(c, [[x + w / 2 - 6, g - 3], [x + w / 2 + 5, g - 3]], 1.4, 'rgba(255,255,255,.8)');
+    }
+    for (let i = 0; i < Math.floor(w / 26); i++) { const bx = x + 16 + i * 26 + Math.sin(t * 1.5 + i * 2) * 4; const by = g - 4 - ((t * 10 + i * 9) % 22); const r = 2.8 + (i % 3) * 2.2; ell(c, bx, by, r, r); c.fillStyle = 'rgba(210,240,255,.65)'; c.fill(); c.lineWidth = 1.3; c.strokeStyle = '#5f9db5'; c.stroke(); ell(c, bx - r * 0.3, by - r * 0.3, r * 0.25, r * 0.25); c.fillStyle = '#fff'; c.fill(); }
   } else {
-    ell(c, x + w / 2, g + 4, w / 2 + 3, 11); paint(c, '#262a33', 2); const gr = c.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(120,80,220,.5)'); gr.addColorStop(0.35, 'rgba(60,200,180,.5)'); gr.addColorStop(0.7, 'rgba(240,200,60,.5)'); gr.addColorStop(1, 'rgba(230,70,120,.5)');
-    ell(c, x + w / 2, g + 3, w / 2 - 6, 7); c.fillStyle = gr; c.fill(); line(c, [[x + w * 0.2, g + 1], [x + w * 0.4, g]], 1.6, 'rgba(255,255,255,.45)');
+    const oilImg = props?.oil;
+    if (oilImg?.complete && oilImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(oilImg, x - 8, g - 11, w + 16, 26);
+    } else {
+      ell(c, x + w / 2, g + 4, w / 2 + 3, 11); paint(c, '#262a33', 2); const gr = c.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(120,80,220,.5)'); gr.addColorStop(0.35, 'rgba(60,200,180,.5)'); gr.addColorStop(0.7, 'rgba(240,200,60,.5)'); gr.addColorStop(1, 'rgba(230,70,120,.5)');
+      ell(c, x + w / 2, g + 3, w / 2 - 6, 7); c.fillStyle = gr; c.fill(); line(c, [[x + w * 0.2, g + 1], [x + w * 0.4, g]], 1.6, 'rgba(255,255,255,.45)');
+    }
   }
   c.restore();
 }
@@ -475,6 +498,13 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
   const s = d.s ?? 1; c.save(); c.translate(x, g); c.scale(s, s);
   switch (d.kind) {
     case 'palm': {
+      const pImg = props?.palm;
+      if (pImg?.complete && pImg.naturalWidth > 0) {
+        const ph = 148; const pw = ph * pImg.naturalWidth / pImg.naturalHeight;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(pImg, -pw / 2, -ph + 2, pw, ph);
+        break;
+      }
       line(c, [[0, 0], [-8, -50], [14, -118]], 17, INK); line(c, [[0, 0], [-8, -50], [14, -118]], 12.5, '#a67c4f');
       for (let k = 1; k < 8; k++) { const q = k / 8; const px = -8 * 2 * q * (1 - q) + 14 * q * q; const py = -100 * q * (1 - q) - 118 * q * q; line(c, [[px - 6, py], [px + 6, py + 1.4]], 1.4, 'rgba(70,45,20,.55)'); }
       for (let i = 0; i < 8; i++) { const a = -Math.PI + (i * Math.PI) / 7 + Math.sin(t * 1.2 + i) * 0.04; const len = 56 + (i % 2) * 10; const cx = 14, cy = -118; const ex = cx + Math.cos(a) * len, ey = cy + Math.sin(a) * len * 0.55 + 22;
@@ -491,9 +521,27 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
       }
       rrect(c, -15, -36, 30, 36, 7); paint(c, hgrad(c, -15, 15, '#8a5d36', '#b88252'), 2.4); for (const by of [-28, -8]) line(c, [[-15, by], [15, by]], 3.2, '#3d3a37'); ell(c, 0, -36, 15, 4.4); paint(c, '#6f4a2a', 2); line(c, [[-9, -30], [-9, -6]], 1.6, 'rgba(255,255,255,.28)'); break;
     }
-    case 'tent': { poly(c, [[-52, 0], [0, -62], [52, 0]]); paint(c, hgrad(c, -52, 52, '#8a9760', '#6a7848'), 2.6); poly(c, [[-12, 0], [0, -32], [12, 0]]); paint(c, '#2c3322', 2); line(c, [[0, -62], [0, -32]], 2, INK); line(c, [[-52, 0], [-64, 4]], 1.6, INK); line(c, [[52, 0], [64, 4]], 1.6, INK); poly(c, [[0, -62], [14, -67], [0, -72]]); paint(c, '#d6453c', 1.6); break; }
-    case 'lamp': { rrect(c, -2.4, -118, 4.8, 118, 2); paint(c, '#55544c', 1.8); line(c, [[0, -116], [14, -120]], 3, INK); poly(c, [[8, -119], [26, -119], [22, -110], [12, -110]]); paint(c, '#3c3b36', 1.8); ell(c, 17, -108, 7, 3); paint(c, night ? '#fff1a8' : '#e9e0b4', 1.4);
-      const gl = c.createRadialGradient(17, -108, 2, 17, -90, night ? 80 : 40); gl.addColorStop(0, night ? 'rgba(255,230,140,.55)' : 'rgba(255,240,170,.22)'); gl.addColorStop(1, 'rgba(255,230,140,0)'); c.fillStyle = gl; c.beginPath(); c.arc(17, -90, night ? 80 : 40, 0, TAU); c.fill(); break; }
+    case 'tent': {
+      const tImg = props?.tent;
+      if (tImg?.complete && tImg.naturalWidth > 0) {
+        const th = 96; const tw = th * tImg.naturalWidth / tImg.naturalHeight;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(tImg, -tw / 2, -th + 2, tw, th);
+        break;
+      }
+      poly(c, [[-52, 0], [0, -62], [52, 0]]); paint(c, hgrad(c, -52, 52, '#8a9760', '#6a7848'), 2.6); poly(c, [[-12, 0], [0, -32], [12, 0]]); paint(c, '#2c3322', 2); line(c, [[0, -62], [0, -32]], 2, INK); line(c, [[-52, 0], [-64, 4]], 1.6, INK); line(c, [[52, 0], [64, 4]], 1.6, INK); poly(c, [[0, -62], [14, -67], [0, -72]]); paint(c, '#d6453c', 1.6); break;
+    }
+    case 'lamp': {
+      const lImg = props?.lamp;
+      if (lImg?.complete && lImg.naturalWidth > 0) {
+        const lh = 132; const lw = lh * lImg.naturalWidth / lImg.naturalHeight;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(lImg, -lw * 0.25, -lh + 2, lw, lh);
+      } else {
+        rrect(c, -2.4, -118, 4.8, 118, 2); paint(c, '#55544c', 1.8); line(c, [[0, -116], [14, -120]], 3, INK); poly(c, [[8, -119], [26, -119], [22, -110], [12, -110]]); paint(c, '#3c3b36', 1.8); ell(c, 17, -108, 7, 3); paint(c, night ? '#fff1a8' : '#e9e0b4', 1.4);
+      }
+      const gl = c.createRadialGradient(17, -104, 2, 17, -86, night ? 82 : 42); gl.addColorStop(0, night ? 'rgba(255,230,140,.55)' : 'rgba(255,240,170,.22)'); gl.addColorStop(1, 'rgba(255,230,140,0)'); c.fillStyle = gl; c.beginPath(); c.arc(17, -86, night ? 82 : 42, 0, TAU); c.fill(); break;
+    }
     case 'clothes': {
       for (const px of [-74, 74]) { rrect(c, px - 2.5, -100, 5, 100, 2); paint(c, '#6f5a44', 1.8); }
       c.beginPath(); c.moveTo(-74, -96); c.quadraticCurveTo(0, -78, 74, -96); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
@@ -501,7 +549,16 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
         if (i % 2) { poly(c, [[cx - 6 + sw, cy], [cx + 6 + sw, cy], [cx + 5 + sw, cy + 18], [cx + 8 + sw * 1.2, cy + 30], [cx - 8 + sw * 1.2, cy + 30], [cx - 5 + sw, cy + 18]]); paint(c, cols[i], 1.8); }
         else { poly(c, [[cx - 14 + sw, cy + 3], [cx - 7 + sw, cy], [cx + 7 + sw, cy], [cx + 14 + sw, cy + 3], [cx + 12 + sw, cy + 12], [cx + 7 + sw, cy + 10], [cx + 8 + sw, cy + 34], [cx - 8 + sw, cy + 34], [cx - 7 + sw, cy + 10], [cx - 12 + sw, cy + 12]]); paint(c, cols[i], 1.8); } }
       break; }
-    case 'boulder': { poly(c, [[-34, 0], [-38, -20], [-24, -42], [0, -50], [26, -40], [38, -18], [36, 0]]); paint(c, grad(c, -50, 0, '#b9a07c', '#82684b'), 2.6); line(c, [[-22, -34], [-8, -44], [12, -43]], 3, 'rgba(255,245,220,.4)'); line(c, [[6, -38], [2, -22], [10, -10]], 1.6, 'rgba(60,40,25,.55)'); break; }
+    case 'boulder': {
+      const boImg = props?.boulder;
+      if (boImg?.complete && boImg.naturalWidth > 0) {
+        const bw = 82; const bh = bw * boImg.naturalHeight / boImg.naturalWidth;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(boImg, -bw / 2, -bh + 2, bw, bh);
+        break;
+      }
+      poly(c, [[-34, 0], [-38, -20], [-24, -42], [0, -50], [26, -40], [38, -18], [36, 0]]); paint(c, grad(c, -50, 0, '#b9a07c', '#82684b'), 2.6); line(c, [[-22, -34], [-8, -44], [12, -43]], 3, 'rgba(255,245,220,.4)'); line(c, [[6, -38], [2, -22], [10, -10]], 1.6, 'rgba(60,40,25,.55)'); break;
+    }
     case 'shrub': { for (const [bx, by, r] of [[-16, -14, 14], [0, -22, 18], [17, -13, 13], [30, -8, 8]]) { ell(c, bx, by, r, r * 0.9); paint(c, '#6a9a4d', 2); } for (const [bx, by] of [[-6, -26], [12, -18], [-18, -12]]) { ell(c, bx, by, 3, 3); c.fillStyle = '#8bbf68'; c.fill(); } break; }
     case 'sign': { const text = d.text ?? ''; c.font = '800 15px Vazirmatn, sans-serif'; const w = Math.max(54, c.measureText(text).width + 26); rrect(c, -3, -74, 6, 74, 2); paint(c, '#7d6244', 1.8); rrect(c, -w / 2, -88, w, 32, 6); paint(c, grad(c, -88, -56, '#f0d49a', '#d1a964'), 2.6); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4c3520'; c.fillText(text, 0, -71); c.textBaseline = 'alphabetic'; for (const nx of [-w / 2 + 6, w / 2 - 6]) { ell(c, nx, -82, 1.8, 1.8); c.fillStyle = '#6b573c'; c.fill(); } break; }
     case 'table': { for (const lx of [-34, 30]) { rrect(c, lx, -36, 6, 36, 2); paint(c, '#6e4b2d', 1.8); } rrect(c, -44, -44, 88, 10, 4); paint(c, grad(c, -44, -34, '#e0b676', '#be8d52'), 2.4);

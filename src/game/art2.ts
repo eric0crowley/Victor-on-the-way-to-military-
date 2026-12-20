@@ -542,11 +542,25 @@ export function drawHazard(c: C, h: Hazard, x: number, g: number, t: number, pro
       for (let i = 0; i < Math.floor(h.w / 16); i++) { const sx = x + i * 16 + 1; poly(c, [[sx, g - 5], [sx + 7, g - 26], [sx + 14, g - 5]]); paint(c, grad(c, g - 26, g - 5, '#e6e9ee', '#9ca0aa'), 1.8); }
     }
   } else if (h.kind === 'glass') {
-    rrect(c, x, g - 8, h.w, 11, 2); paint(c, '#bba98a', 2);
-    for (let i = 0; i < Math.floor(h.w / 13); i++) { const sx = x + 3 + i * 13; const hh = 16 + hash(x + i) * 12; poly(c, [[sx, g - 8], [sx + 3 + hash(i + x) * 5, g - 8 - hh], [sx + 11, g - 8]]); paint(c, i % 2 ? '#4aa56c' : '#79cf98', 1.6); line(c, [[sx + 4, g - 11], [sx + 6, g - 8 - hh + 5]], 1, 'rgba(255,255,255,.7)'); }
+    const glImg = props?.glass;
+    if (glImg?.complete && glImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      const gh = 34;
+      c.drawImage(glImg, x - 3, g - gh + 5, h.w + 6, gh);
+    } else {
+      rrect(c, x, g - 8, h.w, 11, 2); paint(c, '#bba98a', 2);
+      for (let i = 0; i < Math.floor(h.w / 13); i++) { const sx = x + 3 + i * 13; const hh = 16 + hash(x + i) * 12; poly(c, [[sx, g - 8], [sx + 3 + hash(i + x) * 5, g - 8 - hh], [sx + 11, g - 8]]); paint(c, i % 2 ? '#4aa56c' : '#79cf98', 1.6); line(c, [[sx + 4, g - 11], [sx + 6, g - 8 - hh + 5]], 1, 'rgba(255,255,255,.7)'); }
+    }
   } else {
-    const n = Math.max(3, Math.floor(h.w / 22));
-    for (let i = 0; i < n; i++) { const cx = x + 11 + i * ((h.w - 22) / Math.max(1, n - 1)); ell(c, cx, g - 13, 12, 12); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); ell(c, cx, g - 13, 12, 12); c.lineWidth = 1.2; c.strokeStyle = '#a9adb6'; c.stroke(); line(c, [[cx - 7, g - 19], [cx + 6, g - 7]], 1.4, '#7d8088'); for (const [bx, by] of [[cx - 10, g - 17], [cx + 10, g - 9], [cx, g - 25]] as const) { line(c, [[bx - 3, by - 3], [bx + 3, by + 3]], 1.6, '#4a4d55'); line(c, [[bx + 3, by - 3], [bx - 3, by + 3]], 1.6, '#4a4d55'); } }
+    const wrImg = props?.wire;
+    if (wrImg?.complete && wrImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      const wh = 34;
+      c.drawImage(wrImg, x - 3, g - wh + 5, h.w + 6, wh);
+    } else {
+      const n = Math.max(3, Math.floor(h.w / 22));
+      for (let i = 0; i < n; i++) { const cx = x + 11 + i * ((h.w - 22) / Math.max(1, n - 1)); ell(c, cx, g - 13, 12, 12); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); ell(c, cx, g - 13, 12, 12); c.lineWidth = 1.2; c.strokeStyle = '#a9adb6'; c.stroke(); line(c, [[cx - 7, g - 19], [cx + 6, g - 7]], 1.4, '#7d8088'); for (const [bx, by] of [[cx - 10, g - 17], [cx + 10, g - 9], [cx, g - 25]] as const) { line(c, [[bx - 3, by - 3], [bx + 3, by + 3]], 1.6, '#4a4d55'); line(c, [[bx + 3, by - 3], [bx - 3, by + 3]], 1.6, '#4a4d55'); } }
+    }
   }
   void t; c.restore();
 }

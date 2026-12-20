@@ -18,7 +18,7 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 40, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, four painted environment props and two hero portraits are embedded');
+assert.ok(embeddedImages >= 49, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, thirteen painted environment props/hazards and two hero portraits are embedded');
 const heroSheets = ['hero-civil', 'hero-army'];
 for (const name of heroSheets) {
   const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
@@ -34,19 +34,29 @@ for (const rel of [
   'public/images/props/barrel.webp',
   'public/images/props/mud.webp',
   'public/images/props/spikes.webp',
+  'public/images/props/wire.webp',
+  'public/images/props/glass.webp',
+  'public/images/props/sandbag.webp',
+  'public/images/props/lamp.webp',
+  'public/images/props/palm.webp',
+  'public/images/props/soap.webp',
+  'public/images/props/oil.webp',
+  'public/images/props/tent.webp',
+  'public/images/props/boulder.webp',
 ]) {
   const meta = await sharp(rel).metadata();
   assert.ok(meta.width > 0 && meta.height > 0, `${rel} has valid dimensions`);
 }
-const [engineSrc, manifestSrc] = await Promise.all([
+const [engineSrc, overlaysSrc, manifestSrc] = await Promise.all([
   readFile('src/game/engine.ts', 'utf8'),
+  readFile('src/game/engineOverlays.ts', 'utf8'),
   readFile('src/game/characterManifest.ts', 'utf8'),
 ]);
-assert.ok(!engineSrc.includes('b.raise < 0.1 ?'), 'drawBoss keeps illustrated sprite visible during attack wind-up');
+assert.ok(!engineSrc.includes('b.raise < 0.1 ?') && !overlaysSrc.includes('b.raise < 0.1 ?'), 'drawBoss keeps illustrated sprite visible during attack wind-up');
 assert.ok(!engineSrc.includes('private boil('), 'dead boil() no-op wrapper is removed from engine.ts');
 assert.ok(engineSrc.includes('WORLD_ASSET_ENTRIES'), 'engine loads sprites from centralized WORLD_ASSET_ENTRIES');
 assert.ok(engineSrc.includes("character:goat") && engineSrc.includes("character:rat"), 'engine passes illustrated goat & rat sprites');
-assert.ok(engineSrc.includes("prop:crate") && engineSrc.includes("prop:mud") && engineSrc.includes("prop:spikes"), 'engine passes painted prop sprites');
+assert.ok(engineSrc.includes("prop:crate") && engineSrc.includes("prop:wire") && engineSrc.includes("prop:glass") && engineSrc.includes("prop:palm"), 'engine passes painted prop sprites');
 assert.ok(engineSrc.includes("this.images.get('character:mother')"), 'Stage 4 chasing mother uses painted illustrated sprite');
 assert.ok(manifestSrc.includes('HERO_MANIFEST') && manifestSrc.includes('CHARACTER_MANIFEST') && manifestSrc.includes('WORLD_ASSET_ENTRIES'), 'characterManifest exports unified specs and asset entries');
 const walkLoops = ['mother', 'friend-one', 'friend-two', 'friend-three', 'sergeant', 'cook', 'officer', 'clerk'];

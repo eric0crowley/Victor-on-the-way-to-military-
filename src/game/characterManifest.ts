@@ -72,7 +72,7 @@ export const HERO_MANIFEST: Record<'civil' | 'army', HeroSheetSpec> = {
       { neckX: -3.2, neckY: -452 },   // 0: idle
       { neckX: 25.6, neckY: -454 },   // 1: contact A
       { neckX: 1.8, neckY: -452 },    // 2: passing
-      { neckX: 35, neckY: -418 },     // 3: contact B (measured directly off coordinate grid)
+      { neckX: 21, neckY: -450 },     // 3: contact B v2 (upright posture, matches idle/contactA height!)
       { neckX: 28.8, neckY: -442 },   // 4: jump rise
       { neckX: -3.4, neckY: -453 },   // 5: fall
       { neckX: -3.6, neckY: -449 },   // 6: attack/throw
@@ -102,6 +102,15 @@ export interface PropSprites {
   barrel?: HTMLImageElement | null;
   mud?: HTMLImageElement | null;
   spikes?: HTMLImageElement | null;
+  wire?: HTMLImageElement | null;
+  glass?: HTMLImageElement | null;
+  sandbag?: HTMLImageElement | null;
+  lamp?: HTMLImageElement | null;
+  palm?: HTMLImageElement | null;
+  soap?: HTMLImageElement | null;
+  oil?: HTMLImageElement | null;
+  tent?: HTMLImageElement | null;
+  boulder?: HTMLImageElement | null;
 }
 
 export const WORLD_ASSET_ENTRIES: ReadonlyArray<readonly [string, string]> = [
@@ -133,6 +142,15 @@ export const WORLD_ASSET_ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ['prop:barrel', '/images/props/barrel.webp'],
   ['prop:mud', '/images/props/mud.webp'],
   ['prop:spikes', '/images/props/spikes.webp'],
+  ['prop:wire', '/images/props/wire.webp'],
+  ['prop:glass', '/images/props/glass.webp'],
+  ['prop:sandbag', '/images/props/sandbag.webp'],
+  ['prop:lamp', '/images/props/lamp.webp'],
+  ['prop:palm', '/images/props/palm.webp'],
+  ['prop:soap', '/images/props/soap.webp'],
+  ['prop:oil', '/images/props/oil.webp'],
+  ['prop:tent', '/images/props/tent.webp'],
+  ['prop:boulder', '/images/props/boulder.webp'],
 ];
 
 export type StepSurface = 'dirt' | 'stone' | 'wood' | 'tile';

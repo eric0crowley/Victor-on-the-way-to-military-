@@ -22,6 +22,11 @@ const images = [
   ['characters/rat-illustrated-sprite.webp', 'image/webp'],
   ['props/crate.webp', 'image/webp'], ['props/barrel.webp', 'image/webp'],
   ['props/mud.webp', 'image/webp'], ['props/spikes.webp', 'image/webp'],
+  ['props/wire.webp', 'image/webp'], ['props/glass.webp', 'image/webp'],
+  ['props/sandbag.webp', 'image/webp'], ['props/lamp.webp', 'image/webp'],
+  ['props/palm.webp', 'image/webp'], ['props/soap.webp', 'image/webp'],
+  ['props/oil.webp', 'image/webp'], ['props/tent.webp', 'image/webp'],
+  ['props/boulder.webp', 'image/webp'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [
