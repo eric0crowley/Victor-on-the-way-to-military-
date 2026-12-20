@@ -14,9 +14,9 @@ A living, prioritized checklist. The aim is a polished, readable 2D game—not t
 
 - [x] Give the chapter-two hero a distinct field-cap silhouette without obscuring a custom portrait.
 - [x] Make attacks visible in the hero pose and connect pillow/EX inputs to a short, readable attack animation.
-- [ ] Redraw the hero and three friends as a consistent character sheet (silhouette, palette, face style, idle/walk/jump/hurt/attack poses), then reuse those turnarounds in cutscenes and gameplay.
+- [x] Rebuild Victor (`hero-civil-sheet.webp`, `hero-army-sheet.webp`) as 7-frame hand-inked illustrated sprite sheets (`idle/stride/passing/jump/fall/attack/hurt`), fix all 8 NPC walk sheets (`cook`, `clerk`, `officer`, `friend-two`, `friend-one`, `sergeant`, `mother`, `friend-three`), add illustrated Persian alley cat (`cat-illustrated-sprite.webp`), centralize specs in `src/game/characterManifest.ts`, and eliminate legacy vector pops in `drawBoss` and Stage 4 chasing mother. (Dedicated AI hurt frame for Army Victor & `Contact B` opposite-leg frame remain optional future upgrades.)
 - [ ] Play each boss encounter repeatedly; tune wind-up duration, safe lanes, projectile speed, parry windows, invulnerability, and phase transitions from observed deaths—not guesswork.
-- [ ] Improve hit feedback with readable impact, recoil and audio variation while avoiding eye-straining full-screen flashes.
+- [x] Improve hit feedback with Hitstop freeze frames (enemy stomp/boss hit), boss telegraph glow aura, recoil hurt pose, and surface-aware footsteps + low-pass stealth muffling (still needs interactive browser listening check).
 - [x] Make throw, dash, jump, parry and EX cooldown/resource states visible in the touch controls (desktop keyboard actions remain available; visual HUD progress still needs browser verification).
 
 ## P2 — Test and polish the whole campaign

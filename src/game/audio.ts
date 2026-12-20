@@ -143,8 +143,14 @@ export class AudioEngine {
     src.connect(f); f.connect(g); g.connect(dest ?? this.musicBus); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.02);
   }
 
+  /** Smoothly muffles music via low-pass filter (pause, stealth hiding, cutscenes). */
+  setMuffled(on: boolean) {
+    if (!this.ctx) return;
+    this.musicLP.frequency.setTargetAtTime(on ? 850 : 18000, this.ctx.currentTime, 0.09);
+  }
+
   /* ------------ sound effects ------------ */
-  sfx(name: string, i = 0) {
+  sfx(name: string, i = 0, surface: 'dirt' | 'stone' | 'wood' | 'tile' = 'dirt') {
     if (!this.live) return;
     const t = this.ctx!.currentTime; const d = this.sfxBus;
     const p = (f: number, dur: number, type: OscillatorType, vol: number, o: Parameters<AudioEngine['play']>[5] = {}, at = 0) => this.play(f, t + at, dur, type, vol, { dest: d, ...o });
@@ -153,7 +159,13 @@ export class AudioEngine {
       case 'jump': p(300, 0.14, 'sine', 0.13, { sweep: 1.9 }); n(0.05, 0.05, 'highpass', 3000); break;
       case 'double': p(520, 0.16, 'sine', 0.12, { sweep: 2 }); p(1040, 0.1, 'triangle', 0.06, {}, 0.05); break;
       case 'land': p(110, 0.12, 'sine', 0.2, { sweep: 0.5 }); n(0.09, 0.12, 'lowpass', 700); break;
-      case 'step': n(0.04, 0.035 + (i % 2) * 0.01, 'bandpass', 900 + (i % 3) * 250, 1.2); break;
+      case 'step': {
+        if (surface === 'wood') { p(145 + (i % 2) * 18, 0.05, 'triangle', 0.05, { sweep: 0.6 }); n(0.035, 0.025, 'bandpass', 620, 1.5); }
+        else if (surface === 'tile') { n(0.028, 0.038 + (i % 2) * 0.01, 'highpass', 2200 + (i % 3) * 300, 1.2); p(420, 0.025, 'sine', 0.02); }
+        else if (surface === 'stone') { n(0.038, 0.038 + (i % 2) * 0.01, 'bandpass', 1450 + (i % 3) * 280, 1.4); }
+        else { n(0.048, 0.034 + (i % 2) * 0.01, 'bandpass', 780 + (i % 3) * 190, 0.9); }
+        break;
+      }
       case 'pickup': { const base = 660 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12); p(base, 0.18, 'triangle', 0.13); p(base * 1.5, 0.22, 'triangle', 0.09, {}, 0.07); break; }
       case 'sugar': p(1568 + (i % 5) * 120, 0.07, 'sine', 0.07, { sweep: 1.3 }); break;
       case 'hurt': p(240, 0.3, 'sawtooth', 0.15, { sweep: 0.35, lp: 1400 }); n(0.22, 0.16, 'lowpass', 1800, 1, 300); break;

@@ -109,10 +109,9 @@ export const CAMO: [number, number, number, number, number, string][] = [
 /* ---------- supporting cast ---------- */
 export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; sprite?: HTMLImageElement | null; walkSprite?: HTMLImageElement | null; spriteFacing?: 1 | -1 }
 
-export const SPRITE_FACING: Record<string, 1 | -1> = {
-  sergeant: -1, cook: -1, officer: -1, clerk: -1, shop: -1,
-  mother: 1, friend: 1, friend2: 1, friend3: 1, elder: 1, barber: 1,
-};
+import { SPRITE_FACING } from './characterManifest';
+
+export { SPRITE_FACING };
 
 /** Draws a baseline-anchored character sprite or frame from a horizontal strip. */
 export function drawPaintedCharacter(c: C, image: HTMLImageElement | null | undefined, x: number, feet: number, height: number, facing: number, spriteFacing: 1 | -1 = 1, t = 0, walkFrame?: 0 | 1, frameCount = 2): boolean {
@@ -228,7 +227,22 @@ export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: numbe
 }
 
 /* ---------- animals ---------- */
-export function drawCat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number) {
+export function drawCat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
+  if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
+    const h = 64;
+    const w = h * sprite.naturalWidth / sprite.naturalHeight;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.8)) * 2.6;
+    const tilt = stunned ? -0.18 : Math.sin(walk * 0.8) * 0.045;
+    c.save();
+    c.translate(x, feet - bob);
+    c.scale(facing < 0 ? -1 : 1, 1);
+    c.rotate(tilt);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(sprite, -w / 2, -h, w, h);
+    c.restore();
+    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 16, feet - 66 + Math.sin(a) * 4, 5, a); }
+    return;
+  }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
   const lg = (lx: number, off: number, col: string) => { const s = stunned ? 0 : Math.sin(walk + off) * 6; line(c, [[lx, -15], [lx + s, -3]], 5.5, INK); line(c, [[lx, -15], [lx + s, -3]], 3.4, col); ell(c, lx + s + 1.5, -2.2, 3.8, 2.4); paint(c, col, 1.6); };
   lg(-13, Math.PI, '#b87636'); lg(14, Math.PI, '#b87636');

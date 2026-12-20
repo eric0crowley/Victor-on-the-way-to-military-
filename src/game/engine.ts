@@ -5,6 +5,7 @@ import {
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
+import { BACKDROP_SURFACE, SPRITE_FACING } from './characterManifest';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
 import { overlapsGroundHazard } from './collision';
 import { defaultComfort, triggerHaptic, type ComfortPrefs } from './comfort';
@@ -178,6 +179,7 @@ export class GameEngine {
       ['character:sergeant-walk', '/images/characters/sergeant-walk-sheet.webp'],
       ['character:hero-civil', '/images/characters/hero-civil-sheet.webp'],
       ['character:hero-army', '/images/characters/hero-army-sheet.webp'],
+      ['character:cat', '/images/characters/cat-illustrated-sprite.webp'],
     ];
     characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({
@@ -325,7 +327,7 @@ export class GameEngine {
     this.abilities = { double: level.grants.includes('double'), dash: level.grants.includes('dash') };
     this.airJumps = this.abilities.double ? 1 : 0; this.dashUsed = false; this.dashTime = 0; this.dashCd = 0; this.dashBuffer = 0; this.shotCd = 0; this.attackPose = 0; this.attackDuration = 0.16; this.jumpCut = false;
     this.dropThroughTimer = 0; this.standingPlatform = -1; this.standingPlatformY = 0; this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false;
-    this.detect = 0; this.hidden = false; this.deaths = 0; this.hitsTaken = 0; this.trail.length = 0; this.pressed.clear(); this.particles.length = 0; this.popups.length = 0; this.projs.length = 0; this.shots.length = 0; this.warns.length = 0;
+    this.detect = 0; this.hidden = false; this.audio.setMuffled(false); this.deaths = 0; this.hitsTaken = 0; this.trail.length = 0; this.pressed.clear(); this.particles.length = 0; this.popups.length = 0; this.projs.length = 0; this.shots.length = 0; this.warns.length = 0;
     this.freeze = 0; this.slow = 0; this.flash = 0; this.stepAcc = 0; this.bannerT = 0;
     this.bossRng = (0x9e3779b9 ^ ((index + 1) * 0x85ebca6b)) >>> 0; this.bossPattern = 0;
     this.checkpointX = level.startX; this.messageTime = 6; this.invulnerable = 1; this.hurtTimer = 0; this.landSquash = 0; this.coyote = 0; this.jumpBuffer = 0;
@@ -599,7 +601,7 @@ export class GameEngine {
     }
     if (p.grounded && Math.abs(p.vx) > 170 && !p.crouch) {
       this.stepAcc += Math.abs(p.vx) * dt;
-      if (this.stepAcc > 36) { this.stepAcc = 0; this.dust(p.x - p.facing * 8, p.y, 2, 55); this.audio.sfx('step', Math.floor(this.time * 9)); }
+      if (this.stepAcc > 36) { this.stepAcc = 0; this.dust(p.x - p.facing * 8, p.y, 2, 55); this.audio.sfx('step', Math.floor(this.time * 9), BACKDROP_SURFACE[level.backdrop] ?? 'dirt'); }
     }
     level.springs.forEach((sx, index) => {
       if (p.grounded && p.y >= GROUND - 1 && p.y <= GROUND + 2 && Math.abs(p.x - sx) < 26 && !p.crouch) {
@@ -670,6 +672,7 @@ export class GameEngine {
     if (mode === 'stealth') {
       const wasHidden = this.hidden;
       this.hidden = p.crouch && p.grounded && level.hides.some((h) => Math.abs(p.x - h.x) < 46);
+      if (this.hidden !== wasHidden) this.audio.setMuffled(this.hidden);
       if (this.hidden && !wasHidden) this.burst(p.x, p.y - 50, 6, '#cde8c0');
       let seen = false;
       level.patrols.forEach((enemy, index) => {
@@ -753,7 +756,7 @@ export class GameEngine {
           const en = level.patrols[i]; const box = ENEMY_BOX[en.kind]; const ex = patrolX(en, i, this.time);
           if (Math.abs(s.x - ex) < box.w + 6 && s.y > GROUND - box.h && s.y < GROUND + 10) {
             const hp = (this.ehp.get(i) ?? ENEMY_HP[en.kind]) - 1; this.ehp.set(i, hp); this.eflash.set(i, this.time + 0.12); this.audio.sfx('hit'); this.burst(s.x, s.y, 4, '#fff');
-            if (hp <= 0) { this.dead.add(i); this.state.score += 100; this.burst(ex, GROUND - box.h / 2, 14, '#ffe9a8'); this.audio.sfx('stomp'); this.kick(2.5, 0.04); this.pop(ex, GROUND - box.h - 10, `+${persian(100)}`, '#ffd06a', 18); }
+            if (hp <= 0) { this.dead.add(i); this.state.score += 100; this.burst(ex, GROUND - box.h / 2, 14, '#ffe9a8'); this.audio.sfx('stomp'); this.kick(3.2, 0.042); this.pop(ex, GROUND - box.h - 10, `+${persian(100)}`, '#ffd06a', 18); }
             return false;
           }
         }
@@ -774,7 +777,7 @@ export class GameEngine {
   private damageBoss(n: number) {
     const b = this.boss; if (!b || b.dead) return;
     b.hp = Math.max(0, b.hp - n); b.flash = 0.12; this.state.score += 10 * n; this.burst(b.x - 10, GROUND - 110, n > 1 ? 14 : 5, b.kind === 'clerk' ? '#79d98f' : '#ffffff');
-    this.audio.sfx('bossHit'); this.kick(n > 1 ? 5 : 1.2);
+    this.audio.sfx('bossHit'); this.kick(n > 1 ? 6 : 1.8, n > 1 ? 0.055 : 0.022);
     if (n === 1) this.state.super = Math.min(5, this.state.super + 0.045);
     if (b.hp <= 0) { this.bossDefeat(); return; }
     const np = this.bossPhase();
@@ -949,8 +952,6 @@ export class GameEngine {
   };
 
   /* ---------------- rendering ---------------- */
-  private boil(_x: number, _y: number, _seed: number, fn: () => void) { fn(); }
-
   private drawBackground(level: Level) {
     const c = this.ctx;
     c.fillStyle = BASE[level.backdrop]; c.fillRect(-40, -40, this.width + 80, 560);
@@ -1203,19 +1204,17 @@ export class GameEngine {
     const rate = { cat: 14, rat: 18, goat: 10, sergeant: 8, officer: 8, cook: 8, clerk: 8 }[enemy.kind]; const walk = this.time * rate + index;
     this.shadow(x, GROUND, enemy.kind === 'rat' ? 14 : enemy.kind === 'cat' ? 24 : 26);
     const flashing = (this.eflash.get(index) || 0) > this.time;
-    this.boil(x, GROUND, index + 3, () => {
-      if (flashing) c.filter = 'brightness(1.9)';
-      if (enemy.kind === 'cat') drawCat(c, x, GROUND, facing, walk, stunned, this.time);
-      else if (enemy.kind === 'goat') drawGoat(c, x, GROUND, facing, walk, stunned, this.time);
-      else if (enemy.kind === 'rat') drawRat(c, x, GROUND, facing, walk, stunned, this.time);
-      else {
-        const alert = level.mode === 'stealth' ? this.detect > 0.25 : this.state.phase === 'playing' && !this.player.crouch && Math.abs(this.player.x - worldX) < 260;
-        const role = enemy.kind === 'cook' ? 'cook' : enemy.kind;
-        const pose = { facing, walk, moving: 1, t: this.time, stunned, alert: alert && !stunned, sprite: this.images.get(`character:${role}`), walkSprite: this.images.get(`character:${role}-walk`) };
-        if (enemy.kind === 'clerk') drawFolk(c, 'clerk', x, GROUND, pose); else drawPerson(c, enemy.kind, x, GROUND, pose);
-      }
-      if (flashing) c.filter = 'none';
-    });
+    if (flashing) c.filter = 'brightness(1.9)';
+    if (enemy.kind === 'cat') drawCat(c, x, GROUND, facing, walk, stunned, this.time, this.images.get('character:cat'));
+    else if (enemy.kind === 'goat') drawGoat(c, x, GROUND, facing, walk, stunned, this.time);
+    else if (enemy.kind === 'rat') drawRat(c, x, GROUND, facing, walk, stunned, this.time);
+    else {
+      const alert = level.mode === 'stealth' ? this.detect > 0.25 : this.state.phase === 'playing' && !this.player.crouch && Math.abs(this.player.x - worldX) < 260;
+      const role = enemy.kind === 'cook' ? 'cook' : enemy.kind;
+      const pose = { facing, walk, moving: 1, t: this.time, stunned, alert: alert && !stunned, sprite: this.images.get(`character:${role}`), walkSprite: this.images.get(`character:${role}-walk`), spriteFacing: SPRITE_FACING[role] };
+      if (enemy.kind === 'clerk') drawFolk(c, 'clerk', x, GROUND, pose); else drawPerson(c, enemy.kind, x, GROUND, pose);
+    }
+    if (flashing) c.filter = 'none';
   }
 
   private getMinimapBase(level: Level): HTMLCanvasElement | null {
@@ -1275,14 +1274,47 @@ export class GameEngine {
 
   private drawBoss() {
     const b = this.boss; if (!b) return; const c = this.ctx;
-    const sc = BOSS_SCALE[b.kind] * (1 + 0.07 * (b.phase - 1)) * (1 + (b.shift > 0 ? Math.sin(b.shift * 20) * 0.05 : 0));
-    this.shadow(b.x, GROUND, 70);
-    this.boil(b.x, GROUND, 41, () => {
-      c.save(); if (b.flash > 0) c.filter = 'brightness(1.9)';
-      const pose = { facing: -1, walk: this.time * 2, moving: b.dead || b.shift > 0.6 ? 0 : 0.45, t: this.time, stunned: b.dead || b.shift > 0.6, alert: false, raise: b.raise * (b.dead ? 0 : 1), sprite: b.raise < 0.1 ? this.images.get(`character:${b.kind === 'chef' ? 'cook' : b.kind}`) : undefined, walkSprite: this.images.get(`character:${b.kind === 'chef' ? 'cook' : b.kind}-walk`), spriteFacing: -1 as const };
-      if (b.kind === 'clerk') drawFolk(c, 'clerk', b.x, GROUND, pose, sc); else drawPerson(c, b.kind === 'chef' ? 'cook' : 'sergeant', b.x, GROUND, pose, sc);
+    const raise = b.raise * (b.dead ? 0 : 1);
+    const windup = raise > 0.1 && !b.dead && b.shift <= 0.6;
+    const sc = BOSS_SCALE[b.kind] * (1 + 0.07 * (b.phase - 1)) * (1 + (b.shift > 0 ? Math.sin(b.shift * 20) * 0.05 : 0)) * (windup ? 1 + raise * 0.045 : 1);
+    this.shadow(b.x, GROUND, windup ? 78 : 70);
+    // Crisp glowing telegraph aura behind the painted boss sprite (never pops back to legacy vector rig!).
+    if (windup) {
+      c.save();
+      const pulse = 0.28 + Math.sin(this.time * 24) * 0.12;
+      const g = c.createRadialGradient(b.x, GROUND - 120, 18, b.x, GROUND - 120, 125 * sc);
+      g.addColorStop(0, `rgba(255,145,55,${pulse * raise})`);
+      g.addColorStop(1, 'rgba(255,70,40,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(b.x, GROUND - 120, 125 * sc, 0, Math.PI * 2); c.fill();
       c.restore();
-    });
+    }
+    c.save();
+    if (b.flash > 0) c.filter = 'brightness(1.9)';
+    if (windup) {
+      c.translate(b.x + Math.sin(this.time * 38) * 1.8 * raise, GROUND);
+      c.rotate(0.055 * raise);
+      c.translate(-b.x, -GROUND);
+    }
+    const role = b.kind === 'chef' ? 'cook' : b.kind;
+    const pose = {
+      facing: -1, walk: this.time * (windup ? 6 : 2),
+      moving: b.dead || b.shift > 0.6 ? 0 : windup ? 0.65 : 0.45,
+      t: this.time, stunned: b.dead || b.shift > 0.6, alert: windup, raise,
+      sprite: this.images.get(`character:${role}`),
+      walkSprite: this.images.get(`character:${role}-walk`),
+      spriteFacing: SPRITE_FACING[role] ?? (-1 as const),
+    };
+    if (b.kind === 'clerk') drawFolk(c, 'clerk', b.x, GROUND, pose, sc);
+    else drawPerson(c, role === 'cook' ? 'cook' : 'sergeant', b.x, GROUND, pose, sc);
+    c.restore();
+    if (windup) {
+      c.save();
+      c.font = '900 28px Vazirmatn'; c.textAlign = 'center'; c.strokeStyle = INK; c.lineWidth = 4;
+      const ey = GROUND - 220 * sc - Math.sin(this.time * 22) * 5;
+      c.strokeText('!', b.x, ey); c.fillStyle = '#ffdf4a'; c.fillText('!', b.x, ey);
+      c.restore();
+    }
     if (b.dead && b.kind === 'sergeant') { c.fillStyle = '#fff'; c.font = '900 26px Vazirmatn'; c.textAlign = 'center'; c.strokeStyle = INK; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.strokeText('Z', b.x - 20 + i * 22, GROUND - 270 - i * 22 - Math.sin(this.time * 3 + i) * 6); c.fillText('Z', b.x - 20 + i * 22, GROUND - 270 - i * 22 - Math.sin(this.time * 3 + i) * 6); } }
   }
 
@@ -1318,11 +1350,11 @@ export class GameEngine {
       const hx = this.width * 0.2, sx = this.width * 0.8; const big = this.width < 800;
       this.shadow(hx, GROUND, 46);
       const bodySheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
-      this.boil(hx, GROUND, 1, () => drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, bodySheet }, big ? 1.25 : 1.55));
+      drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, bodySheet }, big ? 1.25 : 1.55);
       this.shadow(sx, GROUND, 38);
-      if (level.chapter === 1) { this.boil(sx, GROUND, 2, () => drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk') }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
-      else { this.boil(sx, GROUND, 2, () => drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: -1 }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
-      drawItem(c, 'tea', this.width * 0.6, 372 + Math.sin(this.time * 3) * 5, this.time, 0); drawCat(c, this.width * 0.45, GROUND, -1, this.time * 8, false, this.time);
+      if (level.chapter === 1) { drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, big ? 0.95 : 1.2); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
+      else { drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: SPRITE_FACING.sergeant }, big ? 0.95 : 1.2); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
+      drawItem(c, 'tea', this.width * 0.6, 372 + Math.sin(this.time * 3) * 5, this.time, 0); drawCat(c, this.width * 0.45, GROUND, -1, this.time * 8, false, this.time, this.images.get('character:cat'));
     } else {
       const mode = level.mode; const p = this.player;
       level.decor.forEach((d) => {
@@ -1344,7 +1376,7 @@ export class GameEngine {
       level.npcs.forEach((npc, index) => {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
-        this.boil(x, GROUND, 20 + index, () => drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend2', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`) }));
+        drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: this.time * 2 + index, moving: ['mother', 'friend', 'friend2', 'friend3'].includes(npc.kind) ? 0.35 : 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`), spriteFacing: SPRITE_FACING[npc.kind] });
         drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {
@@ -1356,7 +1388,15 @@ export class GameEngine {
       if (level.chase) {
         const cx = this.chaserX - this.camera;
         if (level.chase.kind === 'storm') drawStorm(c, cx + 60, this.time);
-        else if (cx > -260) { this.shadow(cx, GROUND, 60); this.boil(cx, GROUND, 9, () => drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1 }, 2.15)); }
+        else if (cx > -260) {
+          this.shadow(cx, GROUND, 60);
+          // Speed lines + painted giant chasing mother (eliminates legacy vector rig on Stage 4!).
+          c.save();
+          c.strokeStyle = 'rgba(255,235,190,.55)'; c.lineWidth = 3;
+          for (let k = 0; k < 4; k++) { const ly = GROUND - 80 - k * 55; c.beginPath(); c.moveTo(cx - 110 - ((this.time * 220 + k * 40) % 55), ly); c.lineTo(cx - 40, ly); c.stroke(); }
+          c.restore();
+          drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, 1.95);
+        }
       }
       if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
       const heroSheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
@@ -1386,7 +1426,7 @@ export class GameEngine {
       const px = p.x - this.camera;
       this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
       if (this.hidden || this.immune()) c.globalAlpha = 0.5;
-      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0, bodySheet: heroSheet }));
+      drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0, bodySheet: heroSheet });
       c.globalAlpha = 1;
       lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
       this.projs.forEach((pr) => lights.push({ x: pr.x - this.camera, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x - this.camera, y: s.y, r: 60, warm: 0.6 }));

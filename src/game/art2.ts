@@ -1,11 +1,12 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
 import { CAMO, INK, SPRITE_FACING, TAU, boot, drawPaintedCharacter, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
+import { HERO_HEAD_H, HERO_HEAD_W, HERO_MANIFEST, HERO_SHEET_HEIGHT } from './characterManifest';
 
 type C = CanvasRenderingContext2D;
 
 /* =====================================================================
    The hero pairs a customizable photographic portrait with hand-inked
-   illustrated 4-frame sprite sheets (civil hoodie/backpack + army camo/scarf)
+   illustrated 7-frame sprite sheets (civil hoodie/backpack + army camo/scarf)
    matching the rest of the cast. Procedural vector body stays as fallback.
    ===================================================================== */
 export interface HeroPose {
@@ -13,28 +14,6 @@ export interface HeroPose {
   outfit: 'army' | 'civil'; dashing: boolean; attacking?: number; up?: boolean; bounce?: number; ghost?: boolean;
   bodySheet?: HTMLImageElement | null;
 }
-
-/** Exact per-frame neck-stump anchors measured from the 4-frame 480px-tall sheets (0=idle, 1=stride, 2=passing, 3=jump). */
-const HERO_SHEET_HEIGHT = 148;
-const HERO_SHEET_FRAMES = 4;
-const HERO_HEAD_W = 31;
-const HERO_HEAD_H = 40.5;
-const HERO_METRICS = {
-  civil: {
-    cellW: 300, cellH: 480, headSink: 12,
-    frames: [
-      { neckX: -4.4, neckY: -452 }, { neckX: 28.8, neckY: -454 },
-      { neckX: 3.2, neckY: -450 }, { neckX: 18.5, neckY: -430 },
-    ],
-  },
-  army: {
-    cellW: 380, cellH: 480, headSink: 14,
-    frames: [
-      { neckX: 45.4, neckY: -439 }, { neckX: 41.4, neckY: -436 },
-      { neckX: 46.4, neckY: -438 }, { neckX: 67.5, neckY: -431 },
-    ],
-  },
-} as const;
 
 const OUTLINED_HEAD_CACHE = new WeakMap<HTMLImageElement, { key: string; canvas: HTMLCanvasElement }>();
 const HEAD_DRAW_W = 60;
@@ -61,7 +40,7 @@ function getOutlinedHead(head: HTMLImageElement): HTMLCanvasElement | HTMLImageE
     ctx.scale(scale, scale);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.filter = 'drop-shadow(0 2px 0 #2d2a24) drop-shadow(1px 0 0 #2d2a24) drop-shadow(-1px 0 0 #2d2a24) contrast(1.08) saturate(.92)';
+    ctx.filter = 'drop-shadow(0 2px 0 #2d2a24) drop-shadow(1px 0 0 #2d2a24) drop-shadow(-1px 0 0 #2d2a24) contrast(1.1) saturate(.94) sepia(.06)';
     ctx.drawImage(head, HEAD_PAD, HEAD_PAD, HEAD_DRAW_W, HEAD_DRAW_H);
     ctx.filter = 'none';
     OUTLINED_HEAD_CACHE.set(head, { key, canvas });
@@ -82,27 +61,34 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   const sheet = p.bodySheet;
   const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk; const attack = Math.max(0, Math.min(1, p.attacking ?? 0));
   if (sheet?.complete && sheet.naturalWidth > 0 && sheet.naturalHeight > 0) {
-    const meta = civil ? HERO_METRICS.civil : HERO_METRICS.army;
-    const frameIdx: 0 | 1 | 2 | 3 = p.air || p.dashing
-      ? 3
-      : m > 0.12
-        ? ((((Math.floor(ph / Math.PI) % 2) + 2) % 2) === 0 ? 1 : 2)
-        : 0;
-    const frameW = sheet.naturalWidth / HERO_SHEET_FRAMES;
+    const meta = civil ? HERO_MANIFEST.civil : HERO_MANIFEST.army;
+    // 7-state animation selection: Hurt > Attack > Dash > Jump-Rise/Fall > Walk (Stride/Passing) > Idle
+    const frameIdx: 0 | 1 | 2 | 3 | 4 | 5 | 6 = p.hurt
+      ? 6
+      : attack > 0
+        ? 5
+        : p.dashing
+          ? 3
+          : p.air
+            ? (p.vy > 85 ? 4 : 3)
+            : m > 0.12
+              ? ((((Math.floor(ph / Math.PI) % 2) + 2) % 2) === 0 ? 1 : 2)
+              : 0;
+    const frameW = sheet.naturalWidth / meta.frameCount;
     const drawH = HERO_SHEET_HEIGHT;
     const drawW = drawH * frameW / sheet.naturalHeight;
     const unit = drawH / meta.cellH;
     const anchor = meta.frames[frameIdx];
-    const bob = p.air ? 0 : m > 0.12 ? (frameIdx === 2 ? -2.2 : 0.4) : Math.sin(p.t * 2.6) * 0.7 + (p.bounce ?? 0);
+    const bob = p.air || p.hurt ? 0 : m > 0.12 ? (frameIdx === 2 ? -2.2 : 0.4) : Math.sin(p.t * 2.6) * 0.7 + (p.bounce ?? 0);
     c.save();
     c.translate(x, feet + bob * scale);
     const sx = scale * (1 - p.stretch * 0.45) * (p.crouch ? 1.07 : 1);
     const sy = scale * (1 + p.stretch) * (p.crouch ? 0.79 : 1);
     c.scale(sx, sy);
-    if (p.dashing) { c.translate(0, -48); c.rotate(f * 0.24); c.translate(0, 48); }
-    else if (p.hurt) { c.translate(-f * 3, -1); c.rotate(-f * 0.06); }
-    else if (attack > 0) { c.translate(f * attack * 3, 0); c.rotate(f * attack * 0.05); }
-    else if (p.air) { c.rotate(f * Math.max(-0.08, Math.min(0.1, p.vy * 0.00018))); }
+    if (p.dashing) { c.translate(0, -48); c.rotate(f * 0.25); c.translate(0, 48); }
+    else if (p.hurt) { c.translate(-f * 3, -2); c.rotate(-f * 0.04); }
+    else if (attack > 0) { c.translate(f * attack * 3.5, 0); }
+    else if (p.air) { c.rotate(f * Math.max(-0.06, Math.min(0.08, p.vy * 0.00014))); }
     c.save();
     c.scale(f, 1);
     // Draw the hand-inked illustrated body frame baseline-locked to the ground plane.
@@ -111,7 +97,7 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
     // Seat the player portrait cleanly on top of the painted neck stump with matching comic ink outline.
     const hx = anchor.neckX * unit;
     const hy = anchor.neckY * unit + meta.headSink;
-    const headTilt = p.hurt ? Math.sin(p.t * 34) * 0.12 : p.air ? -0.04 : m * 0.04 + Math.sin(ph * 2) * 0.015 * m;
+    const headTilt = p.hurt ? Math.sin(p.t * 34) * 0.12 - 0.08 : p.air ? (p.vy > 85 ? 0.05 : -0.04) : m * 0.04 + Math.sin(ph * 2) * 0.015 * m;
     c.save();
     c.translate(hx, hy);
     c.rotate(headTilt);

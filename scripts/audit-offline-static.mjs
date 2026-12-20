@@ -18,14 +18,25 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 33, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 4-frame hero sheets and two hero portraits are embedded');
+assert.ok(embeddedImages >= 34, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 7-frame hero sheets, illustrated alley cat and two hero portraits are embedded');
 const heroSheets = ['hero-civil', 'hero-army'];
 for (const name of heroSheets) {
   const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
   assert.equal(sheet.pages ?? 1, 1, `${name} hero sheet is static`);
-  assert.equal(sheet.width % 4, 0, `${name} hero sheet contains four equal-width frames`);
+  assert.equal(sheet.width % 7, 0, `${name} hero sheet contains seven equal-width frames`);
   assert.ok(sheet.width > 0 && sheet.height > 0, `${name} hero sheet has valid dimensions`);
 }
+const catSheet = await sharp('public/images/characters/cat-illustrated-sprite.webp').metadata();
+assert.ok(catSheet.width > 0 && catSheet.height > 0, 'illustrated alley cat sprite has valid dimensions');
+const [engineSrc, manifestSrc] = await Promise.all([
+  readFile('src/game/engine.ts', 'utf8'),
+  readFile('src/game/characterManifest.ts', 'utf8'),
+]);
+assert.ok(!engineSrc.includes('b.raise < 0.1 ?'), 'drawBoss keeps illustrated sprite visible during attack wind-up');
+assert.ok(!engineSrc.includes('private boil('), 'dead boil() no-op wrapper is removed from engine.ts');
+assert.ok(engineSrc.includes("character:cat"), 'illustrated cat sprite is loaded in engine.ts');
+assert.ok(engineSrc.includes("this.images.get('character:mother')"), 'Stage 4 chasing mother uses painted illustrated sprite');
+assert.ok(manifestSrc.includes('HERO_MANIFEST') && manifestSrc.includes('CHARACTER_MANIFEST'), 'characterManifest exports unified specs');
 const walkLoops = ['mother', 'friend-one', 'friend-two', 'friend-three', 'sergeant', 'cook', 'officer', 'clerk'];
 for (const name of walkLoops) {
   const sheet = await sharp(`public/images/characters/${name}-walk-sheet.webp`).metadata();
