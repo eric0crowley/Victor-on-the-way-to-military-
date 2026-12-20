@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 let html = await readFile('dist/index.html', 'utf8');
 
 const images = [
-  ...['day', 'street', 'office', 'bazaar', 'barracks', 'night', 'mountain', 'warehouse', 'dusk', 'training-yard'].map((n) => [`bg-${n}.webp`, 'image/webp']),
+  ...['day', 'street', 'office', 'bazaar', 'rooftops', 'barracks', 'night', 'mountain', 'warehouse', 'dusk', 'training-yard', 'kitchen', 'barber'].map((n) => [`bg-${n}.webp`, 'image/webp']),
   ['characters/mother-illustrated-sprite.webp', 'image/webp'], ['characters/mother-walk-sheet.webp', 'image/webp'],
   ['characters/friend-two-illustrated-sprite.webp', 'image/webp'], ['characters/friend-two-walk-sheet.webp', 'image/webp'],
   ['characters/cook-walk-sheet.webp', 'image/webp'], ['characters/officer-walk-sheet.webp', 'image/webp'], ['characters/clerk-walk-sheet.webp', 'image/webp'],
@@ -24,7 +24,7 @@ const images = [
   ['props/mud.webp', 'image/webp'], ['props/spikes.webp', 'image/webp'],
   ['props/wire.webp', 'image/webp'], ['props/glass.webp', 'image/webp'],
   ['props/sandbag.webp', 'image/webp'], ['props/lamp.webp', 'image/webp'],
-  ['props/palm.webp', 'image/webp'], ['props/soap.webp', 'image/webp'],
+  ['props/palm.webp', 'image/webp'],
   ['props/oil.webp', 'image/webp'], ['props/tent.webp', 'image/webp'],
   ['props/boulder.webp', 'image/webp'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],

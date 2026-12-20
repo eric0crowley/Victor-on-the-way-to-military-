@@ -78,8 +78,10 @@ export const MODE_LABEL: Record<Mode, string> = {
 };
 
 export const IMG: Partial<Record<Backdrop, string>> = {
-  street: '/images/bg-street.webp', office: '/images/bg-office.webp', bazaar: '/images/bg-bazaar.webp', day: '/images/bg-day.webp', barracks: '/images/bg-barracks.webp',
-  night: '/images/bg-night.webp', mountain: '/images/bg-mountain.webp', warehouse: '/images/bg-warehouse.webp', dusk: '/images/bg-dusk.webp', training: '/images/bg-training-yard.webp',
+  street: '/images/bg-street.webp', office: '/images/bg-office.webp', bazaar: '/images/bg-bazaar.webp', rooftops: '/images/bg-rooftops.webp',
+  day: '/images/bg-day.webp', barracks: '/images/bg-barracks.webp', night: '/images/bg-night.webp', mountain: '/images/bg-mountain.webp',
+  warehouse: '/images/bg-warehouse.webp', dusk: '/images/bg-dusk.webp', training: '/images/bg-training-yard.webp',
+  kitchen: '/images/bg-kitchen.webp', barber: '/images/bg-barber.webp',
 };
 
 export const PATROL_SPEED: Record<EnemyKind, number> = { sergeant: 0.8, officer: 0.9, cook: 0.8, clerk: 0.8, cat: 1.6, goat: 1.1, rat: 2.2 };
@@ -169,7 +171,7 @@ export const LEVELS: Level[] = [
     ending: 'رسیدی ایستگاه! مامان دور شد... با یه کیسه خوراکی در دست.',
     backdrop: 'street', image: '/images/bg-street.webp', thumb: '85% 70%', width: 4200, startX: 200, item: 'gift', itemName: 'ایستگاه', difficulty: 2,
     trait: 'تعقیب بدون توقف', inspired: 'Ori (فرار)', exitLabel: 'ترمینال', par: 30,
-    chase: { kind: 'mother', from: 190, to: 240, ramp: 55 },
+    chase: { kind: 'mother', from: 245, to: 274, ramp: 34 },
     bonuses: B(450, 340, 600, 300, 900, 300, 1400, 340, 1700, 260, 2100, 340, 2550, 300, 2650, 300, 3050, 340, 3350, 280, 3650, 340, 3950, 340),
     platforms: [P('crate', 700, 358, 80, 62), P('crate', 1750, 350, 90, 70), P('crate', 1980, 358, 80, 62), P('crate', 2800, 355, 80, 65), P('crate', 3830, 352, 90, 68)],
     gaps: [{ x: 1150, w: 130 }, { x: 2350, w: 150 }, { x: 3450, w: 140 }],
@@ -177,14 +179,14 @@ export const LEVELS: Level[] = [
     checkpoints: [1000, 1900, 2800, 3650],
     patrols: [{ x: 2150, range: 40, kind: 'cat' }, { x: 3250, range: 40, kind: 'rat' }],
     ground: 'pavement', ambient: 'petals', tint: 'rgba(255,140,80,0.14)',
-    decor: [...D('tree', [350, 1300, 2200, 3300]), ...D('car', [900, 2650]), ...D('lamp', [600, 1700, 2900, 3950]), ...D('bench', [1450]), ...D('shrub', [2050, 3550]), ...D('kiosk', [3750])],
+    decor: [...D('tree', [350, 1300, 2200, 3300]), ...D('car', [900, 2650]), ...D('lamp', [600, 1700, 2900, 3950]), ...D('bench', [1450]), ...D('shrub', [2050, 3640]), ...D('kiosk', [3750])],
   },
   {
     ...NONE(), id: 5, chapter: 1, mode: 'precision', title: 'بام‌های شهر', subtitle: 'مهمانی خداحافظی، سه کوچه بالاتر!',
     mission: 'روی بام‌ها بپر و با Shift دَش کن. ۳ کادو را بردار و به مهمانی برس. افتادن فقط یه قدم عقب‌نشینی‌ست.',
     intro: 'رفیق (از پایین): بپر! بپر! کیک داره سرد می‌شه!',
     ending: 'رسیدی. شمع‌ها رو فوت کردی... و آرزو کردی گروهبانت مهربون باشه.',
-    backdrop: 'rooftops', image: 'linear-gradient(180deg,#2a2160 0%,#8a3a7c 52%,#f09a5a 100%)', thumb: '50% 50%', width: 4500, startX: 140, item: 'gift', itemName: 'کادو', difficulty: 3,
+    backdrop: 'rooftops', image: '/images/bg-rooftops.webp', thumb: '50% 50%', width: 4500, startX: 140, item: 'gift', itemName: 'کادو', difficulty: 3,
     trait: 'دَش و پرش دقیق', inspired: 'Celeste / Super Meat Boy', exitLabel: 'مهمانی', par: 60,
     grants: ['dash'],
     pickups: B(1215, 330, 2520, 254, 3605, 356),
@@ -194,7 +196,7 @@ export const LEVELS: Level[] = [
     hazards: [{ x: 760, w: 100, kind: 'glass' }, { x: 1500, w: 110, kind: 'spikes' }, { x: 2300, w: 110, kind: 'wire' }, { x: 3040, w: 90, kind: 'glass' }, { x: 4070, w: 100, kind: 'spikes' }],
     checkpoints: [650, 1400, 2210, 2960, 3600, 3960],
     ground: 'tar', ambient: 'stars',
-    decor: [...D('tank', [320, 900, 1600, 2350, 3100, 4100]), ...D('antenna', [600, 1250, 2000, 2800, 3700]), ...D('clothes', [1700, 3300]), ...D('barrel', [780, 2550]), ...D('lamp', [4300])],
+    decor: [...D('tank', [320, 900, 1600, 2350, 3100, 4100]), ...D('antenna', [290, 960, 1660, 2400, 3150]), ...D('clothes', [1700, 4180]), ...D('barrel', [780, 2550]), ...D('lamp', [4300])],
   },
   {
     ...NONE(), id: 6, chapter: 1, mode: 'boss', title: 'کارمندِ بی‌حوصله', subtitle: 'باس فصل اول: «بعداً تشریف بیاورید!»',
@@ -221,10 +223,10 @@ export const LEVELS: Level[] = [
     pickups: B(420, 366, 1160, 278, 2050, 358),
     bonuses: B(560, 300, 640, 290, 850, 360, 1110, 285, 1230, 285, 1400, 360, 1700, 300, 1900, 360, 2270, 320, 2600, 295, 2780, 360),
     platforms: [P('crate', 650, 364, 78, 56), P('sandbag', 1050, 328, 180, 24), P('crate', 1640, 356, 90, 64), P('sandbag', 2220, 366, 100, 54), P('crate', 2560, 350, 90, 70)],
-    gaps: [{ x: 1300, w: 100 }], zones: [{ x: 1830, w: 130, kind: 'mud' }], checkpoints: [1250, 2150],
+    gaps: [{ x: 1300, w: 100 }], zones: [{ x: 1830, w: 130, kind: 'mud' }], checkpoints: [1180, 2150],
     patrols: [{ x: 900, range: 50, kind: 'rat' }, { x: 1560, range: 90, kind: 'sergeant' }, { x: 2150, range: 60, kind: 'cat' }, { x: 2680, range: 60, kind: 'officer' }],
     ground: 'concrete', ambient: 'dust',
-    decor: [...D('sign', [360], { text: 'ثبت‌نام' }), ...D('crates', [560, 1380, 2150]), ...D('barrel', [760, 1820, 2470]), ...D('antenna', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
+    decor: [...D('sign', [360], { text: 'ثبت‌نام' }), ...D('crates', [560, 1435, 2150]), ...D('barrel', [760, 1820, 2470]), ...D('antenna', [1790]), ...D('lamp', [1250, 2500]), ...D('shrub', [800, 1520, 2330]), ...D('fence', [2000, 2700])],
   },
   {
     ...NONE(), id: 8, chapter: 2, mode: 'stealth', title: 'بازرسی آسایشگاه', subtitle: 'آنکادر یعنی همین، تقریباً!',
@@ -248,13 +250,13 @@ export const LEVELS: Level[] = [
     mission: 'F/J = بالش. از دیگ‌های پرنده بپر و زیر ملاقه‌ها خم شو. چیزهای صورتی رو با Space در هوا «پری» کن؛ E = ضربهٔ ویژه.',
     intro: 'آشپز: سورپرایز امروز؟ هر چی ته دیگ مونده!',
     ending: 'آشپز تسلیم شد: «باشه باشه... دفعهٔ بعد نمک رو هم می‌ریزم.»',
-    backdrop: 'kitchen', image: 'linear-gradient(135deg,#d49a63,#6c432e 58%,#2e3129)', thumb: '60% 60%', width: 1280, startX: 140, item: 'tea', itemName: 'چای', difficulty: 3,
+    backdrop: 'kitchen', image: '/images/bg-kitchen.webp', thumb: '50% 62%', width: 1280, startX: 140, item: 'tea', itemName: 'چای', difficulty: 3,
     trait: 'دیگ، ملاقه و سوپ جوشان', inspired: 'Cuphead', exitLabel: '', par: 95,
     letter: { from: 'رفیق', text: 'غذای سلف چطوره؟ می‌گن اسم غذاها یکیه و مزه‌هاشون صد جور!', ps: 'درست بخور، باشه؟ نمی‌خوام لاغر برگردی.' },
     grants: ['dash'],
     boss: { kind: 'chef', name: 'آشپزِ بزرگ', hp: 160 },
-    ground: 'painted', ambient: 'steam',
-    decor: [...D('shelf', [110]), ...D('pot', [200])],
+    ground: 'lino', ambient: 'steam',
+    decor: [],
   },
   {
     ...NONE(), id: 10, chapter: 2, mode: 'precision', title: 'مانور کوهستان', subtitle: 'ارتفاع زیاد، حوصله کم!',
@@ -271,9 +273,9 @@ export const LEVELS: Level[] = [
     platforms: [P('crumble', 1330, 370, 80, 16), P('crumble', 1440, 340, 70, 16), P('crumble', 2120, 370, 80, 16), P('crumble', 2230, 335, 70, 16)],
     hazards: [{ x: 950, w: 110, kind: 'wire' }, { x: 1740, w: 110, kind: 'spikes' }, { x: 2520, w: 100, kind: 'wire' }, { x: 3180, w: 90, kind: 'spikes' }, { x: 3950, w: 90, kind: 'wire' }],
     patrols: [{ x: 1650, range: 40, kind: 'goat' }],
-    checkpoints: [820, 1140, 1920, 2400, 2700, 3050, 3340, 3830, 4120, 4600],
+    checkpoints: [820, 1620, 2400, 3050, 3830, 4180, 4600],
     ground: 'rock', ambient: 'leaves',
-    decor: [...D('boulder', [380, 1150, 1950, 2750, 3400, 4100, 4700]), ...D('shrub', [650, 1600, 2450, 3100, 3850, 4650]), ...D('sign', [270], { text: 'مانور' })],
+    decor: [...D('boulder', [380, 1070, 1950, 2750, 3400, 4010, 4700]), ...D('shrub', [785, 1600, 2450, 3100, 3850, 4650]), ...D('sign', [270], { text: 'مانور' })],
   },
   {
     ...NONE(), id: 11, chapter: 2, mode: 'explore', title: 'انبار تدارکات', subtitle: 'کلیدش دست کیه؟ پرش دوم و دَش!',
@@ -291,7 +293,7 @@ export const LEVELS: Level[] = [
     zones: [{ x: 3350, w: 150, kind: 'oil' }], springs: [3150], checkpoints: [1100, 2200, 3300],
     patrols: [{ x: 1900, range: 60, kind: 'rat' }, { x: 2750, range: 60, kind: 'rat' }, { x: 3550, range: 70, kind: 'officer' }],
     ground: 'concrete', ambient: 'dust', tint: 'rgba(255,225,160,0.06)',
-    decor: [...D('sign', [260], { text: 'انبار' }), ...D('shelf', [420, 1050, 2100, 3700]), ...D('crates', [900, 1550, 2650, 3150]), ...D('barrel', [1300, 3050]), ...D('lamp', [700, 1900, 2900])],
+    decor: [...D('sign', [260], { text: 'انبار' }), ...D('shelf', [420, 1050, 2100, 3700]), ...D('crates', [965, 1550, 2650, 3150]), ...D('barrel', [1300, 3050]), ...D('lamp', [520, 1900, 2900])],
   },
   {
     ...NONE(), id: 12, chapter: 2, mode: 'escape', title: 'طوفان شن', subtitle: 'دیوارِ خاک پشت سرته!',
@@ -301,7 +303,7 @@ export const LEVELS: Level[] = [
     backdrop: 'dusk', image: '/images/bg-dusk.webp', thumb: '45% 62%', width: 4600, startX: 200, item: 'hat', itemName: 'دروازه', difficulty: 3,
     trait: 'دیوار طوفان', inspired: 'Ori (فرار)', exitLabel: 'پناهگاه', par: 30,
     letter: { from: 'رفیق', text: 'خبر رسید یه طوفان خاک بوده! کلاهتو محکم بگیر، سرباز دماغ‌دار!', ps: 'خبر بده زنده‌ای. فقط یه پیام. فقط یه کلمه.' },
-    chase: { kind: 'storm', from: 205, to: 255, ramp: 60 },
+    chase: { kind: 'storm', from: 252, to: 280, ramp: 38 },
     bonuses: B(450, 340, 800, 300, 1100, 340, 1500, 300, 1900, 340, 2300, 260, 2700, 340, 3100, 300, 3500, 340, 3900, 300, 4200, 340),
     platforms: [P('rock', 650, 355, 80, 65), P('crate', 1750, 350, 90, 70), P('rock', 2050, 345, 80, 75), P('crate', 3000, 355, 80, 65), P('rock', 4000, 352, 90, 68)],
     gaps: [{ x: 1150, w: 140 }, { x: 2400, w: 150 }, { x: 3550, w: 150 }],
@@ -325,7 +327,7 @@ export const LEVELS: Level[] = [
     gaps: [{ x: 3300, w: 120 }], checkpoints: [1200, 2300, 3200],
     patrols: [{ x: 950, range: 80, kind: 'cat' }, { x: 1250, range: 60, kind: 'rat' }, { x: 1750, range: 90, kind: 'goat' }, { x: 2250, range: 70, kind: 'sergeant' }, { x: 2900, range: 60, kind: 'rat' }, { x: 3150, range: 90, kind: 'officer' }, { x: 3950, range: 100, kind: 'sergeant' }],
     ground: 'night', ambient: 'fireflies',
-    decor: [...D('lamp', [350, 1000, 1700, 2400, 3100, 3900]), ...D('tent', [800, 2900]), ...D('barrel', [560, 1450, 2150]), ...D('fence', [1700, 3300]), ...D('palm', [250, 1250, 3650])],
+    decor: [...D('lamp', [350, 1000, 1700, 2400, 3100, 3900]), ...D('tent', [800, 2900]), ...D('barrel', [560, 1450, 2150]), ...D('fence', [1700, 3460]), ...D('palm', [250, 1250, 3650])],
   },
   {
     ...NONE(), id: 14, chapter: 2, mode: 'boss', title: 'سرگروهبانِ بزرگ', subtitle: 'باس نهایی: دمپایی، پوتین و سوت!',

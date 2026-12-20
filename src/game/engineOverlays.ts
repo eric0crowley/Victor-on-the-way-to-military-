@@ -27,7 +27,7 @@ export function drawNightLighting(
   const lx = light.width / Math.max(1, canvas.width);
   const ly = light.height / Math.max(1, canvas.height);
   lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, light.width, light.height);
-  lc.fillStyle = 'rgba(6,10,34,0.56)'; lc.fillRect(0, 0, light.width, light.height);
+  lc.fillStyle = 'rgba(6,10,34,0.38)'; lc.fillRect(0, 0, light.width, light.height);
   lc.setTransform(scale * lx, 0, 0, scale * ly, shakeX * scale * lx, (shakeY - camY) * scale * ly);
   lc.globalCompositeOperation = 'destination-out';
   for (const l of lights) {

@@ -33,18 +33,17 @@ export interface SceneEnv {
 export function drawSceneBackground(env: SceneEnv, level: Level) {
   const { c, width, camera, time, images } = env;
   c.fillStyle = BASE[level.backdrop]; c.fillRect(-40, -40, width + 80, 560);
-  if (level.backdrop === 'rooftops') drawRooftops(c, width, camera, time);
-  else {
-    const background = images.get(level.backdrop);
-    if (background?.complete && background.naturalWidth) {
-      const bgWidth = background.naturalWidth / background.naturalHeight * 480;
-      if (level.mode === 'boss' && bgWidth < width + 8) {
-        const sc = Math.max(1, width / bgWidth); c.drawImage(background, (width - bgWidth * sc) / 2, 480 - 480 * sc, bgWidth * sc, 480 * sc);
-      } else {
-        const scroll = camera * 0.22; const first = Math.floor(scroll / bgWidth);
-        for (let k = first; k * bgWidth - scroll < width + 40; k++) { c.save(); c.translate(k * bgWidth - scroll + (k % 2 ? bgWidth : 0), 0); c.scale(k % 2 ? -1 : 1, 1); c.drawImage(background, 0, 0, bgWidth + 1, 480); c.restore(); }
-      }
+  const background = images.get(level.backdrop);
+  if (background?.complete && background.naturalWidth) {
+    const bgWidth = background.naturalWidth / background.naturalHeight * 480;
+    if (level.mode === 'boss' && bgWidth < width + 8) {
+      const sc = Math.max(1, width / bgWidth); c.drawImage(background, (width - bgWidth * sc) / 2, 480 - 480 * sc, bgWidth * sc, 480 * sc);
+    } else {
+      const scroll = camera * 0.22; const first = Math.floor(scroll / bgWidth);
+      for (let k = first; k * bgWidth - scroll < width + 40; k++) { c.save(); c.translate(k * bgWidth - scroll + (k % 2 ? bgWidth : 0), 0); c.scale(k % 2 ? -1 : 1, 1); c.drawImage(background, 0, 0, bgWidth + 1, 480); c.restore(); }
     }
+  } else if (level.backdrop === 'rooftops') {
+    drawRooftops(c, width, camera, time);
   }
   if (level.tint) { c.fillStyle = level.tint; c.fillRect(-40, -40, width + 80, 560); }
 }

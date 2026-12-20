@@ -100,14 +100,19 @@ export class CutscenePlayer {
   /* ---------------- drawing ---------------- */
   private bg(c: CanvasRenderingContext2D, w: number, sh: Shot) {
     const key = sh.bg ?? 'street';
+    const img = this.host.images.get(key);
+    if (img?.complete && img.naturalWidth) {
+      c.fillStyle = '#d9c9a2'; c.fillRect(-40, -40, w + 80, 560);
+      const bw = (img.naturalWidth / img.naturalHeight) * 480;
+      if (key === 'barber' || key === 'kitchen' || bw >= w) {
+        const sc = Math.max(1, w / bw); c.drawImage(img, (w - bw * sc) / 2, 480 - 480 * sc, bw * sc, 480 * sc); return;
+      }
+      const scroll = this.t * (sh.pan ?? 0) + 260; const first = Math.floor(scroll / bw);
+      for (let k = first; k * bw - scroll < w + 40; k++) { c.save(); c.translate(k * bw - scroll + (k % 2 ? bw : 0), 0); c.scale(k % 2 ? -1 : 1, 1); c.drawImage(img, 0, 0, bw + 1, 480); c.restore(); }
+      return;
+    }
     if (key === 'rooftops') { drawRooftops(c, w, this.t * (sh.pan ?? 0), this.t); return; }
     c.fillStyle = '#d9c9a2'; c.fillRect(-40, -40, w + 80, 560);
-    const img = this.host.images.get(key);
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const bw = (img.naturalWidth / img.naturalHeight) * 480;
-    if (key === 'barber' || key === 'kitchen') { const sc = Math.max(1, w / bw); c.drawImage(img, (w - bw * sc) / 2, 480 - 480 * sc, bw * sc, 480 * sc); return; }
-    const scroll = this.t * (sh.pan ?? 0) + 260; const first = Math.floor(scroll / bw);
-    for (let k = first; k * bw - scroll < w + 40; k++) { c.save(); c.translate(k * bw - scroll + (k % 2 ? bw : 0), 0); c.scale(k % 2 ? -1 : 1, 1); c.drawImage(img, 0, 0, bw + 1, 480); c.restore(); }
   }
 
   private actor(c: CanvasRenderingContext2D, w: number, a: Actor, i: number, sh: Shot) {

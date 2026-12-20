@@ -18,7 +18,7 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 49, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, thirteen painted environment props/hazards and two hero portraits are embedded');
+assert.ok(embeddedImages >= 51, 'thirteen backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, twelve painted environment props/hazards and two hero portraits are embedded');
 const heroSheets = ['hero-civil', 'hero-army'];
 for (const name of heroSheets) {
   const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
@@ -39,10 +39,12 @@ for (const rel of [
   'public/images/props/sandbag.webp',
   'public/images/props/lamp.webp',
   'public/images/props/palm.webp',
-  'public/images/props/soap.webp',
   'public/images/props/oil.webp',
   'public/images/props/tent.webp',
   'public/images/props/boulder.webp',
+  'public/images/bg-kitchen.webp',
+  'public/images/bg-barber.webp',
+  'public/images/bg-rooftops.webp',
 ]) {
   const meta = await sharp(rel).metadata();
   assert.ok(meta.width > 0 && meta.height > 0, `${rel} has valid dimensions`);

@@ -4,6 +4,8 @@
    counts, and per-frame neck-stump anchors across gameplay and cutscenes.
    ===================================================================== */
 
+import type { GroundStyle } from './levels';
+
 export type CharacterId =
   | 'sergeant' | 'cook' | 'officer' | 'clerk' | 'shop'
   | 'mother' | 'friend' | 'friend2' | 'friend3' | 'elder' | 'barber';
@@ -107,7 +109,6 @@ export interface PropSprites {
   sandbag?: HTMLImageElement | null;
   lamp?: HTMLImageElement | null;
   palm?: HTMLImageElement | null;
-  soap?: HTMLImageElement | null;
   oil?: HTMLImageElement | null;
   tent?: HTMLImageElement | null;
   boulder?: HTMLImageElement | null;
@@ -147,7 +148,6 @@ export const WORLD_ASSET_ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ['prop:sandbag', '/images/props/sandbag.webp'],
   ['prop:lamp', '/images/props/lamp.webp'],
   ['prop:palm', '/images/props/palm.webp'],
-  ['prop:soap', '/images/props/soap.webp'],
   ['prop:oil', '/images/props/oil.webp'],
   ['prop:tent', '/images/props/tent.webp'],
   ['prop:boulder', '/images/props/boulder.webp'],
@@ -155,16 +155,32 @@ export const WORLD_ASSET_ENTRIES: ReadonlyArray<readonly [string, string]> = [
 
 export type StepSurface = 'dirt' | 'stone' | 'wood' | 'tile';
 
+export const GROUND_SURFACE: Record<GroundStyle, StepSurface> = {
+  sand: 'dirt',
+  rock: 'dirt',
+  night: 'dirt',
+  road: 'stone',
+  pavement: 'stone',
+  stone: 'stone',
+  wood: 'wood',
+  tar: 'wood',
+  concrete: 'tile',
+  lino: 'tile',
+  painted: 'tile',
+};
+
 export const BACKDROP_SURFACE: Record<string, StepSurface> = {
   day: 'stone',
   street: 'stone',
   office: 'tile',
+  kitchen: 'tile',
+  barber: 'wood',
   bazaar: 'stone',
-  barracks: 'tile',
+  barracks: 'wood',
   night: 'dirt',
   mountain: 'dirt',
-  warehouse: 'wood',
+  warehouse: 'tile',
   dusk: 'dirt',
-  'training-yard': 'dirt',
+  training: 'tile',
   rooftops: 'wood',
 };

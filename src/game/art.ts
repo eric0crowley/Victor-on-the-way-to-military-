@@ -471,14 +471,8 @@ export function drawZone(c: C, z: Zone, x: number, g: number, t: number, props?:
     }
     for (let i = 0; i < Math.floor(w / 28); i++) { const bx = x + 18 + i * 28 + Math.sin(t * 2 + i) * 3; const ph = (t * 0.8 + i * 0.37) % 1; ell(c, bx, g + 4 - ph * 10, 3 + (1 - ph) * 2, 3 + (1 - ph) * 2); c.fillStyle = `rgba(150,110,70,${0.9 - ph * 0.6})`; c.fill(); c.lineWidth = 1.3; c.strokeStyle = INK; c.stroke(); }
   } else if (z.kind === 'soap') {
-    const spImg = props?.soap;
-    if (spImg?.complete && spImg.naturalWidth > 0) {
-      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      c.drawImage(spImg, x - 8, g - 16, w + 16, 32);
-    } else {
-      ell(c, x + w / 2, g + 4, w / 2 + 3, 12); paint(c, '#9ed6ea', 2); ell(c, x + w / 2, g + 3, w / 2 - 8, 8); c.fillStyle = '#e3f6fc'; c.fill();
-      rrect(c, x + w / 2 - 12, g - 8, 24, 12, 5); paint(c, '#f4a8b8', 1.8); line(c, [[x + w / 2 - 6, g - 3], [x + w / 2 + 5, g - 3]], 1.4, 'rgba(255,255,255,.8)');
-    }
+    ell(c, x + w / 2, g + 4, w / 2 + 3, 12); paint(c, '#9ed6ea', 2); ell(c, x + w / 2, g + 3, w / 2 - 8, 8); c.fillStyle = '#e3f6fc'; c.fill();
+    rrect(c, x + w / 2 - 12, g - 8, 24, 12, 5); paint(c, '#f4a8b8', 1.8); line(c, [[x + w / 2 - 6, g - 3], [x + w / 2 + 5, g - 3]], 1.4, 'rgba(255,255,255,.8)');
     for (let i = 0; i < Math.floor(w / 26); i++) { const bx = x + 16 + i * 26 + Math.sin(t * 1.5 + i * 2) * 4; const by = g - 4 - ((t * 10 + i * 9) % 22); const r = 2.8 + (i % 3) * 2.2; ell(c, bx, by, r, r); c.fillStyle = 'rgba(210,240,255,.65)'; c.fill(); c.lineWidth = 1.3; c.strokeStyle = '#5f9db5'; c.stroke(); ell(c, bx - r * 0.3, by - r * 0.3, r * 0.25, r * 0.25); c.fillStyle = '#fff'; c.fill(); }
   } else {
     const oilImg = props?.oil;

@@ -104,7 +104,7 @@ export function drawProp(c: C, k: PropKind, x: number, y: number, t: number, o: 
 }
 
 const FLOORS: Record<string, [string, string]> = {
-  pavement: ['#ddd0b8', '#b9aa8f'], tar: ['#5b5253', '#3d3637'], sand: ['#e3c78f', '#b98f5a'], road: ['#d9a577', '#a97650'], wood: ['#bd9160', '#8c6840'],
+  pavement: ['#ddd0b8', '#b9aa8f'], tar: ['#5b5253', '#3d3637'], sand: ['#e3c78f', '#b98f5a'], road: ['#d9a577', '#a97650'], wood: ['#bd9160', '#8c6840'], barber: ['#d8cbb4', '#b4a58d'],
 };
 export function drawStageFloor(c: C, w: number, kind: string) {
   const f = FLOORS[kind]; if (!f) return;

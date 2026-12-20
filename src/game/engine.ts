@@ -5,7 +5,7 @@ import {
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
-import { BACKDROP_SURFACE, SPRITE_FACING, WORLD_ASSET_ENTRIES, type PropSprites } from './characterManifest';
+import { GROUND_SURFACE, SPRITE_FACING, WORLD_ASSET_ENTRIES, type PropSprites } from './characterManifest';
 import { buildMinimapBase, drawNightLighting, drawOverlayBoss, drawOverlayMinimap, drawOverlayPopups, type Light, type Popup } from './engineOverlays';
 import { GP, drawSceneAmbient, drawSceneBackground, drawSceneExitBeacon, drawSceneFog, drawSceneForeground, drawSceneGate, drawSceneGround, drawSceneRays, drawSceneSpeech, type SceneEnv } from './engineSceneDraw';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
@@ -262,9 +262,9 @@ export class GameEngine {
   /* ---------------- flow ---------------- */
   startCutscene(id: string, replay = false) {
     this.pressed.clear(); this.boss = null; this.particles.length = 0; this.popups.length = 0; this.projs.length = 0; this.shots.length = 0; this.warns.length = 0;
-    this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false;
+    this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false; this.hidden = false;
     this.state = { ...this.state, phase: 'cutscene', message: '', banner: '' };
-    this.audio.unlock(); this.audio.pause(false);
+    this.audio.unlock(); this.audio.setMuffled(false); this.audio.pause(false);
     this.cut.start(id, replay); this.emit();
   }
   skipCutscene() { this.cut.skip(); }
@@ -306,7 +306,7 @@ export class GameEngine {
   resume() { if (this.state.phase !== 'paused') return; this.state.phase = 'playing'; this.pauseDrawn = false; this.previousTime = 0; this.accumulator = 0; this.audio.unlock(); this.audio.pause(false); this.emit(); }
   menu() {
     this.state = { ...this.state, phase: 'menu', lives: 3, score: 0, collected: 0, sugar: 0, elapsed: 0, progress: 0, message: '', deaths: 0, detect: 0, boss: -1, gap: -1, stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '' };
-    this.pressed.clear(); snapCamera(this.cam, 0); this.boss = null; this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false; this.audio.stopMusic(); this.audio.pause(false);
+    this.pressed.clear(); snapCamera(this.cam, 0); this.boss = null; this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false; this.hidden = false; this.audio.setMuffled(false); this.audio.stopMusic(); this.audio.pause(false);
     if (this.audio.enabled) this.audio.playTheme('title');
     this.emit();
   }
@@ -371,8 +371,8 @@ export class GameEngine {
     this.state.score += evalResult.bonusScore;
     this.state.stars = evalResult.stars; this.state.hits = this.hitsTaken; this.state.grade = evalResult.grade;
     this.state.phase = 'complete'; this.state.message = level.ending; this.state.banner = '';
-    this.pendingMessage = null;
-    this.audio.stopMusic(); this.audio.sfx('win');
+    this.pendingMessage = null; this.hidden = false;
+    this.audio.setMuffled(false); this.audio.stopMusic(); this.audio.sfx('win');
     triggerHaptic('complete', this.comfort, this.reduceMotion);
     if (isGhostMode(level.mode)) {
       this.ghostRecorder.sample(0.1, this.player.x, this.player.y, this.player.facing);
@@ -383,7 +383,7 @@ export class GameEngine {
     this.emit();
   }
 
-  private gameOver() { this.state.phase = 'gameover'; this.state.banner = ''; this.pressed.clear(); this.audio.stopMusic(); this.audio.sfx('lose'); }
+  private gameOver() { this.state.phase = 'gameover'; this.state.banner = ''; this.pressed.clear(); this.hidden = false; this.audio.setMuffled(false); this.audio.stopMusic(); this.audio.sfx('lose'); }
 
   /* ---------------- damage ---------------- */
   private immune() { return this.dashTime > 0 && LEVELS[this.state.level].mode === 'boss'; }
@@ -559,7 +559,7 @@ export class GameEngine {
     }
     if (p.grounded && Math.abs(p.vx) > 170 && !p.crouch) {
       this.stepAcc += Math.abs(p.vx) * dt;
-      if (this.stepAcc > 36) { this.stepAcc = 0; this.dust(p.x - p.facing * 8, p.y, 2, 55); this.audio.sfx('step', Math.floor(this.time * 9), BACKDROP_SURFACE[level.backdrop] ?? 'dirt'); }
+      if (this.stepAcc > 36) { this.stepAcc = 0; this.dust(p.x - p.facing * 8, p.y, 2, 55); this.audio.sfx('step', Math.floor(this.time * 9), GROUND_SURFACE[level.ground] ?? 'dirt'); }
     }
     level.springs.forEach((sx, index) => {
       if (p.grounded && p.y >= GROUND - 1 && p.y <= GROUND + 2 && Math.abs(p.x - sx) < 26 && !p.crouch) {
@@ -620,7 +620,14 @@ export class GameEngine {
       if (Math.abs(p.x - ex) < box.w && p.y > GROUND - box.h + 8 && p.y < GROUND + 20) {
         if (p.vy > 60 && prevFrameY <= GROUND - box.h + 28) {
           this.stunned.set(index, this.time + 4); p.vy = -390; this.dashUsed = false; this.airJumps = this.abilities.double ? 1 : 0; this.state.score += 75;
-          this.say(enemy.kind === 'cat' ? 'پیشی: میو! مسیر منو بستی!' : enemy.kind === 'goat' ? 'بز: بع‌ع‌ع! کی گفت اینجا جاده‌ست؟' : enemy.kind === 'rat' ? 'موش: جیک! من فقط دنبال نون بودم!' : 'گروهبان: کی چراغ رو خاموش کرد؟!');
+          const stompSpeaker = enemy.kind === 'cat' ? 'پیشی: میو! مسیر منو بستی!'
+            : enemy.kind === 'goat' ? 'بز: بع‌ع‌ع! کی گفت اینجا جاده‌ست؟'
+              : enemy.kind === 'rat' ? 'موش: جیک! من فقط دنبال نون بودم!'
+                : enemy.kind === 'officer' ? 'افسر: سرباز! این خارج از آیین‌نامه‌ست!'
+                  : enemy.kind === 'cook' ? 'آشپز: ای بابا، ملاقه از دستم افتاد!'
+                    : enemy.kind === 'clerk' ? 'کارمند: برو صف! هنوز نوبتت نشده!'
+                      : 'گروهبان: کی چراغ رو خاموش کرد؟!';
+          this.say(stompSpeaker);
           this.audio.sfx('stomp'); this.burst(ex, GROUND - box.h, 8, '#ffd84d'); this.kick(3, 0.05); this.pop(ex, GROUND - box.h - 14, `+${persian(75)}`, '#ffd06a', 17);
         } else this.hurt();
       }
@@ -648,7 +655,7 @@ export class GameEngine {
     /* escape: something huge is behind you */
     if (level.chase) {
       this.chaseT += dt; const ch = level.chase; const sp = ch.from + (ch.to - ch.from) * Math.min(1, this.chaseT / ch.ramp);
-      this.chaserX += sp * dt; this.state.gap = Math.max(0, p.x - this.chaserX);
+      this.chaserX = Math.max(this.chaserX + sp * dt, p.x - 620); this.state.gap = Math.max(0, p.x - this.chaserX);
       if (this.state.gap < 260 && !this.reduceMotion) this.shake = Math.max(this.shake, (260 - this.state.gap) / 130);
       if (p.x - this.chaserX < 70 && this.invulnerable <= 0) this.caughtByChaser();
       if (this.state.phase === 'playing' && p.x > level.width - 200) this.finish();
@@ -954,7 +961,6 @@ export class GameEngine {
       sandbag: this.images.get('prop:sandbag'),
       lamp: this.images.get('prop:lamp'),
       palm: this.images.get('prop:palm'),
-      soap: this.images.get('prop:soap'),
       oil: this.images.get('prop:oil'),
       tent: this.images.get('prop:tent'),
       boulder: this.images.get('prop:boulder'),
@@ -1065,7 +1071,7 @@ export class GameEngine {
         const x = npc.x - this.camera; if (x < -80 || x > this.width + 80) return; const st = this.npcState.get(index); const near = Math.abs(p.x - npc.x) < 95;
         this.shadow(x, GROUND, 30);
         drawFolk(c, FOLK_NPC[npc.kind], x, GROUND, { facing: p.x < npc.x ? -1 : 1, walk: 0, moving: 0, t: this.time + index, stunned: false, alert: false, talk: near && !st?.done, sprite: this.images.get(`character:${npc.kind}`), walkSprite: this.images.get(`character:${npc.kind}-walk`), spriteFacing: SPRITE_FACING[npc.kind] });
-        drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done);
+        drawNpcPrompt(c, x, GROUND - 150, this.time, !!st?.done, st?.line ?? 0, npc.lines.length);
       });
       if (mode === 'stealth') level.patrols.forEach((enemy, index) => {
         const box = ENEMY_BOX[enemy.kind]; if (!box.sees || (this.stunned.get(index) || 0) > this.time) return;
@@ -1121,7 +1127,8 @@ export class GameEngine {
       if (this.hidden || this.immune()) c.globalAlpha = 0.5;
       drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0, bodySheet: heroSheet });
       c.globalAlpha = 1;
-      lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
+      lights.push({ x: px, y: p.y - 50, r: 255, warm: 0.65 });
+      if (this.boss) lights.push({ x: this.boss.x, y: GROUND - 115, r: 240, warm: 0.65 });
       this.projs.forEach((pr) => lights.push({ x: pr.x - this.camera, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x - this.camera, y: s.y, r: 60, warm: 0.6 }));
       if (mode === 'stealth') level.hides.forEach((h) => {
         const x = h.x - this.camera; if (x < -90 || x > this.width + 90) return; const near = Math.abs(p.x - h.x) < 60;

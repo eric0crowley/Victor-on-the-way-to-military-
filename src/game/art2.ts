@@ -595,13 +595,23 @@ export function drawStorm(c: C, edgeX: number, t: number) {
   c.fillStyle = 'rgba(120,76,30,.35)'; c.fillRect(0, GROUND - 6, edgeX, 8);
 }
 
-export function drawNpcPrompt(c: C, x: number, y: number, t: number, done: boolean) {
+export function drawNpcPrompt(c: C, x: number, y: number, t: number, done: boolean, step = 0, total = 0) {
   const bob = Math.sin(t * 5) * 3;
   c.save(); c.translate(x, y + bob);
   rrect(c, -15, -15, 30, 28, 8); paint(c, done ? '#d8efd2' : '#fff6d6', 2.2);
   poly(c, [[-5, 12], [0, 20], [5, 12]]); paint(c, done ? '#d8efd2' : '#fff6d6', 2);
   c.fillStyle = done ? '#d8efd2' : '#fff6d6'; c.fillRect(-5, 11, 10, 3);
   if (done) line(c, [[-7, 0], [-2, 6], [8, -7]], 3.2, '#3d9a58'); else { c.fillStyle = '#4b4332'; c.font = '900 16px monospace'; c.textAlign = 'center'; c.fillText('E', 0, 6); }
+  if (!done && total > 1) {
+    const gap = 8;
+    const x0 = -((total - 1) * gap) / 2;
+    for (let i = 0; i < total; i++) {
+      const filled = i < step;
+      c.beginPath(); c.arc(x0 + i * gap, 28, 2.8, 0, Math.PI * 2);
+      c.fillStyle = filled ? (i === total - 1 ? '#ff7ba0' : '#ffcf5c') : 'rgba(255,248,224,.55)';
+      c.fill(); c.lineWidth = 1.1; c.strokeStyle = INK; c.stroke();
+    }
+  }
   c.restore();
 }
 

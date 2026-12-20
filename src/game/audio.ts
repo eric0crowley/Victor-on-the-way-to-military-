@@ -71,6 +71,7 @@ export class AudioEngine {
   private theme: Theme | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextTime = 0; private step = 0; private smooth = 0;
+  private isPaused = false; private isMuffled = false;
   private amb: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   private init(): boolean {
@@ -111,10 +112,17 @@ export class AudioEngine {
     }
   }
 
+  private syncMusicFilter() {
+    if (!this.ctx) return;
+    const freq = this.isPaused ? 520 : this.isMuffled ? 850 : 18000;
+    this.musicLP.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.085);
+  }
+
   pause(on: boolean) {
+    this.isPaused = on;
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.musicLP.frequency.setTargetAtTime(on ? 520 : 18000, now, 0.08);
+    this.syncMusicFilter();
     this.master.gain.setTargetAtTime(this.enabled ? (on ? 0.5 : 0.85) : 0, now, 0.08);
   }
 
@@ -143,10 +151,10 @@ export class AudioEngine {
     src.connect(f); f.connect(g); g.connect(dest ?? this.musicBus); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.02);
   }
 
-  /** Smoothly muffles music via low-pass filter (pause, stealth hiding, cutscenes). */
+  /** Smoothly muffles music via low-pass filter (stealth hiding, cutscenes); preserves pause state. */
   setMuffled(on: boolean) {
-    if (!this.ctx) return;
-    this.musicLP.frequency.setTargetAtTime(on ? 850 : 18000, this.ctx.currentTime, 0.09);
+    this.isMuffled = on;
+    this.syncMusicFilter();
   }
 
   /* ------------ sound effects ------------ */
