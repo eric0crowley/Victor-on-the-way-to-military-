@@ -18,6 +18,10 @@ const images = [
   ['characters/sergeant-illustrated-sprite.webp', 'image/webp'], ['characters/sergeant-walk-sheet.webp', 'image/webp'],
   ['characters/hero-civil-sheet.webp', 'image/webp'], ['characters/hero-army-sheet.webp', 'image/webp'],
   ['characters/cat-illustrated-sprite.webp', 'image/webp'],
+  ['characters/goat-illustrated-sprite.webp', 'image/webp'],
+  ['characters/rat-illustrated-sprite.webp', 'image/webp'],
+  ['props/crate.webp', 'image/webp'], ['props/barrel.webp', 'image/webp'],
+  ['props/mud.webp', 'image/webp'], ['props/spikes.webp', 'image/webp'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [

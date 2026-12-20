@@ -1,11 +1,12 @@
-import { ENEMY_BOX, ENEMY_HP, GROUND, IMG, LEVELS, PATROL_SPEED, SIGHT, patrolX, persian, type Backdrop, type BossKind, type GroundStyle, type Level, type Platform } from './levels';
-import { drawCat, drawCheckpoint, drawDecor, drawGoat, drawItem, drawPerson, drawPlatform, drawRat, drawSpring, drawZone, hash, INK } from './art';
+import { ENEMY_BOX, ENEMY_HP, GROUND, IMG, LEVELS, PATROL_SPEED, SIGHT, patrolX, persian, type Backdrop, type BossKind, type Level, type Platform } from './levels';
+import { drawCat, drawCheckpoint, drawDecor, drawGoat, drawItem, drawPerson, drawPlatform, drawRat, drawSpring, drawZone, INK } from './art';
 import {
-  NEW_DECOR, NEW_ITEMS, drawCone, drawCrumble, drawDecor2, drawFolk, drawHazard, drawHero, drawHideRing, drawItem2, drawNpcPrompt, drawProj, drawRooftops, drawStorm, drawWarn,
+  NEW_DECOR, NEW_ITEMS, drawCone, drawCrumble, drawDecor2, drawFolk, drawHazard, drawHero, drawHideRing, drawItem2, drawNpcPrompt, drawProj, drawStorm, drawWarn,
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
-import { BACKDROP_SURFACE, SPRITE_FACING } from './characterManifest';
+import { BACKDROP_SURFACE, SPRITE_FACING, WORLD_ASSET_ENTRIES, type PropSprites } from './characterManifest';
+import { GP, drawSceneAmbient, drawSceneBackground, drawSceneExitBeacon, drawSceneFog, drawSceneForeground, drawSceneGate, drawSceneGround, drawSceneRays, drawSceneSpeech, type SceneEnv } from './engineSceneDraw';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
 import { overlapsGroundHazard } from './collision';
 import { defaultComfort, triggerHaptic, type ComfortPrefs } from './comfort';
@@ -44,23 +45,6 @@ interface Boss {
   script: { t: number; fn: () => void }[]; last: string; raise: number; phase: number; shift: number;
 }
 
-const BASE: Record<Backdrop, string> = {
-  street: '#f1d9a8', office: '#d7dcc3', bazaar: '#cfae7e', rooftops: '#2a2352', day: '#bfe0e8', barracks: '#e6dcc0', mountain: '#c3dde6', warehouse: '#cfc6a8', dusk: '#f0a77d', night: '#1d2b4a',
-  kitchen: '#dbe7cd', barber: '#e8d8bd', training: '#ddb68f',
-};
-const GP: Record<GroundStyle, { a: string; b: string; lip: string; dark: string; spec: string }> = {
-  sand: { a: '#e3c78f', b: '#b98f5a', lip: '#f4dfae', dark: '#9a7347', spec: '#caa56c' },
-  wood: { a: '#bd9160', b: '#8c6840', lip: '#d9b886', dark: '#5e4328', spec: '#caa16b' },
-  concrete: { a: '#bdb8ac', b: '#8f8b80', lip: '#d8d4c7', dark: '#6a665d', spec: '#a39f94' },
-  night: { a: '#4c586b', b: '#2f394a', lip: '#7f8da3', dark: '#232b38', spec: '#5f6c82' },
-  rock: { a: '#c19c70', b: '#8f6e4b', lip: '#deba8a', dark: '#6e5238', spec: '#a98558' },
-  road: { a: '#d9a577', b: '#a97650', lip: '#f0c99c', dark: '#7e5436', spec: '#c08d62' },
-  pavement: { a: '#ddd0b8', b: '#b9aa8f', lip: '#f1e8d3', dark: '#8d806a', spec: '#c8bba1' },
-  lino: { a: '#cfd8c4', b: '#aab59d', lip: '#e8eedc', dark: '#7d8a73', spec: '#bcc7ad' },
-  stone: { a: '#d0b78f', b: '#a38760', lip: '#e6d1ab', dark: '#7a6444', spec: '#bba17a' },
-  tar: { a: '#5b5253', b: '#3d3637', lip: '#85787a', dark: '#2a2526', spec: '#6c6263' },
-  painted: { a: '#e6e0cc', b: '#b9b39b', lip: '#efe9d6', dark: '#4a4339', spec: '#cfc8ae' },
-};
 const FOLK_NPC: Record<string, FolkKind> = { mother: 'mother', friend: 'friend', friend2: 'friend2', friend3: 'friend3', shop: 'shop', elder: 'elder' };
 const JUMP_KEYS = [' ', 'arrowup', 'w'];
 const SHOOT_MODES = new Set(['boss', 'gun', 'run']);
@@ -157,31 +141,7 @@ export class GameEngine {
     }
     (Object.entries(IMG) as [Backdrop, string][]).forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.heads.before.src = '/images/head-smile.png'; this.heads.after.src = '/images/head-buzz.png';
-    const characterAssets = [
-      ['character:mother', '/images/characters/mother-illustrated-sprite.webp'],
-      ['character:friend2', '/images/characters/friend-two-illustrated-sprite.webp'],
-      ['character:friend2-walk', '/images/characters/friend-two-walk-sheet.webp'],
-      ['character:cook-walk', '/images/characters/cook-walk-sheet.webp'],
-      ['character:officer-walk', '/images/characters/officer-walk-sheet.webp'],
-      ['character:clerk-walk', '/images/characters/clerk-walk-sheet.webp'],
-      ['character:shop', '/images/characters/shopkeeper-illustrated-sprite.webp'],
-      ['character:elder', '/images/characters/elder-illustrated-sprite.webp'],
-      ['character:barber', '/images/characters/barber-illustrated-sprite.webp'],
-      ['character:clerk', '/images/characters/clerk-illustrated-sprite.webp'],
-      ['character:cook', '/images/characters/cook-illustrated-sprite.webp'],
-      ['character:officer', '/images/characters/officer-illustrated-sprite.webp'],
-      ['character:mother-walk', '/images/characters/mother-walk-sheet.webp'],
-      ['character:friend', '/images/characters/friend-one-illustrated-sprite.webp'],
-      ['character:friend-walk', '/images/characters/friend-one-walk-sheet.webp'],
-      ['character:friend3', '/images/characters/friend-three-illustrated-sprite.webp'],
-      ['character:friend3-walk', '/images/characters/friend-three-walk-sheet.webp'],
-      ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
-      ['character:sergeant-walk', '/images/characters/sergeant-walk-sheet.webp'],
-      ['character:hero-civil', '/images/characters/hero-civil-sheet.webp'],
-      ['character:hero-army', '/images/characters/hero-army-sheet.webp'],
-      ['character:cat', '/images/characters/cat-illustrated-sprite.webp'],
-    ];
-    characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
+    WORLD_ASSET_ENTRIES.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({
       heads: this.heads, images: this.images,
       sfx: (name) => this.audio.sfx(name), music: (key) => this.audio.playTheme(key), stopMusic: () => this.audio.stopMusic(),
@@ -952,137 +912,6 @@ export class GameEngine {
   };
 
   /* ---------------- rendering ---------------- */
-  private drawBackground(level: Level) {
-    const c = this.ctx;
-    c.fillStyle = BASE[level.backdrop]; c.fillRect(-40, -40, this.width + 80, 560);
-    if (level.backdrop === 'rooftops') drawRooftops(c, this.width, this.camera, this.time);
-    else {
-      const background = this.images.get(level.backdrop);
-      if (background?.complete && background.naturalWidth) {
-        const bgWidth = background.naturalWidth / background.naturalHeight * 480;
-        if (level.mode === 'boss' && bgWidth < this.width + 8) {
-          const sc = Math.max(1, this.width / bgWidth); c.drawImage(background, (this.width - bgWidth * sc) / 2, 480 - 480 * sc, bgWidth * sc, 480 * sc);
-        } else {
-          const scroll = this.camera * 0.22; const first = Math.floor(scroll / bgWidth);
-          for (let k = first; k * bgWidth - scroll < this.width + 40; k++) { c.save(); c.translate(k * bgWidth - scroll + (k % 2 ? bgWidth : 0), 0); c.scale(k % 2 ? -1 : 1, 1); c.drawImage(background, 0, 0, bgWidth + 1, 480); c.restore(); }
-        }
-      }
-    }
-    if (level.tint) { c.fillStyle = level.tint; c.fillRect(-40, -40, this.width + 80, 560); }
-  }
-
-  private drawGround(level: Level, menu: boolean) {
-    const c = this.ctx; const gp = GP[level.ground]; const cam = this.camera; const W = this.width + 60;
-    if (level.ground === 'painted') {
-      c.fillStyle = 'rgba(45,42,36,.55)'; c.fillRect(-30, GROUND - 1, W, 2.4); return;
-    }
-    const g = c.createLinearGradient(0, GROUND, 0, 520); g.addColorStop(0, gp.a); g.addColorStop(1, gp.b);
-    c.fillStyle = g; c.fillRect(-30, GROUND, W, 110);
-    if (level.ground === 'wood') {
-      for (let row = 0; row < 3; row++) {
-        const y = GROUND + 7 + row * 20; c.fillStyle = row % 2 ? 'rgba(80,50,25,.10)' : 'rgba(255,230,180,.10)'; c.fillRect(-30, y, W, 20);
-        c.fillStyle = gp.dark; c.globalAlpha = 0.55; c.fillRect(-30, y + 19, W, 1.6); c.globalAlpha = 1;
-        for (let i = Math.floor(cam / 130) - 1; i < (cam + this.width) / 130 + 1; i++) { const x = i * 130 + hash(i + row * 7) * 60 - cam; c.fillStyle = 'rgba(60,38,18,.55)'; c.fillRect(x, y, 1.8, 20); }
-      }
-    } else if (level.ground === 'concrete') {
-      c.fillStyle = '#f0c52f'; c.fillRect(-30, GROUND + 9, W, 6);
-      for (let i = Math.floor(cam / 36) - 1; i < (cam + this.width) / 36 + 1; i++) { const x = i * 36 - cam; c.fillStyle = 'rgba(40,35,20,.65)'; c.beginPath(); c.moveTo(x, GROUND + 15); c.lineTo(x + 10, GROUND + 9); c.lineTo(x + 20, GROUND + 9); c.lineTo(x + 10, GROUND + 15); c.fill(); }
-      c.fillStyle = gp.dark; c.globalAlpha = 0.45; for (let i = Math.floor(cam / 170) - 1; i < (cam + this.width) / 170 + 1; i++) c.fillRect(i * 170 - cam, GROUND + 17, 1.8, 50); c.globalAlpha = 1;
-    } else if (['pavement', 'lino', 'stone'].includes(level.ground)) {
-      const step = level.ground === 'lino' ? 120 : level.ground === 'stone' ? 70 : 96;
-      c.strokeStyle = gp.dark; c.globalAlpha = 0.4; c.lineWidth = 1.6;
-      for (let i = Math.floor(cam / step) - 1; i < (cam + this.width) / step + 1; i++) { const x = i * step - cam; c.beginPath(); c.moveTo(x, GROUND + 8); c.lineTo(x, 520); c.stroke(); }
-      if (level.ground === 'stone') { c.beginPath(); c.moveTo(-30, GROUND + 34); c.lineTo(W, GROUND + 34); c.stroke(); }
-      c.globalAlpha = 1;
-      for (let i = Math.floor(cam / 53) - 1; i < (cam + this.width) / 53 + 1; i++) { const h1 = hash(i * 1.7), h2 = hash(i * 3.3); c.fillStyle = gp.spec; c.globalAlpha = 0.45; c.beginPath(); c.ellipse(i * 53 + h1 * 30 - cam, GROUND + 16 + h2 * 40, 3 + h1 * 5, 1.6, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
-    } else {
-      for (let i = Math.floor(cam / 31) - 1; i < (cam + this.width) / 31 + 1; i++) {
-        const h1 = hash(i * 1.7), h2 = hash(i * 3.3), h3 = hash(i * 5.1);
-        const x = i * 31 + h1 * 20 - cam, y = GROUND + 14 + h2 * 42;
-        c.fillStyle = h3 > 0.5 ? gp.spec : gp.dark; c.globalAlpha = h3 > 0.5 ? 0.55 : 0.3; c.beginPath(); c.ellipse(x, y, 2.4 + h3 * 6, 1.4 + h3 * 2.2, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-        if (level.ground === 'rock' && h1 > 0.82) { c.beginPath(); c.ellipse(x, y, 9, 5, 0, 0, Math.PI * 2); c.fillStyle = gp.spec; c.fill(); c.lineWidth = 1.8; c.strokeStyle = 'rgba(45,42,36,.7)'; c.stroke(); }
-      }
-      if (level.ground === 'road') { c.fillStyle = 'rgba(255,240,205,.75)'; for (let i = Math.floor(cam / 120) - 1; i < (cam + this.width) / 120 + 1; i++) c.fillRect(i * 120 - cam, GROUND + 36, 64, 4); }
-    }
-    c.fillStyle = gp.lip; c.fillRect(-30, GROUND, W, 7);
-    c.fillStyle = 'rgba(45,42,36,.6)'; c.fillRect(-30, GROUND - 1, W, 2.4);
-    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-30, GROUND + 7, W, 3);
-    if (!menu) for (const gap of level.gaps) {
-      const x = gap.x - cam; if (x > this.width + 20 || x + gap.w < -20) continue;
-      const pit = c.createLinearGradient(0, GROUND, 0, 520); pit.addColorStop(0, '#3c2e22'); pit.addColorStop(1, '#0d0907');
-      c.fillStyle = pit; c.fillRect(x, GROUND - 1, gap.w, 110);
-      c.fillStyle = gp.lip; c.beginPath(); c.moveTo(x - 6, GROUND); c.quadraticCurveTo(x + 3, GROUND + 14, x + 1, GROUND + 22); c.lineTo(x - 8, GROUND + 22); c.fill();
-      c.beginPath(); c.moveTo(x + gap.w + 6, GROUND); c.quadraticCurveTo(x + gap.w - 3, GROUND + 14, x + gap.w - 1, GROUND + 22); c.lineTo(x + gap.w + 8, GROUND + 22); c.fill();
-      c.lineWidth = 2.4; c.strokeStyle = INK; c.beginPath(); c.moveTo(x, GROUND); c.lineTo(x + 1, GROUND + 22); c.moveTo(x + gap.w, GROUND); c.lineTo(x + gap.w - 1, GROUND + 22); c.stroke();
-    }
-  }
-
-  private drawAmbient(level: Level, front: boolean) {
-    const c = this.ctx; const t = this.time; const w = this.width + 60;
-    const n = level.ambient === 'sand' ? (front ? 80 : 0) : front ? 0 : level.ambient === 'fireflies' ? 22 : level.ambient === 'leaves' ? 14 : level.ambient === 'petals' ? 16 : level.ambient === 'stars' ? 0 : 24;
-    for (let i = 0; i < n; i++) {
-      const sp = 0.4 + hash(i * 7.7);
-      if (level.ambient === 'sand') {
-        const gust = 0.5 + 0.5 * Math.sin(t * 0.8); const x = ((hash(i * 3.1) * w - t * (180 + sp * 240) * (0.6 + gust)) % w + w) % w - 30; const y = 40 + hash(i * 5.3) * 400;
-        c.strokeStyle = `rgba(250,225,170,${0.18 + gust * 0.3})`; c.lineWidth = 1.2 + sp; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26 + sp * 30, y + 2); c.stroke();
-      } else if (level.ambient === 'fireflies') {
-        const x = (hash(i * 3.1) * w + Math.sin(t * 0.6 + i) * 30) % w - 30, y = 190 + hash(i * 5.3) * 210 + Math.cos(t * 0.8 + i * 2) * 14; const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 + i * 1.7));
-        if (this.fireflySprite) {
-          c.globalAlpha = a;
-          c.drawImage(this.fireflySprite, x - 9, y - 9, 18, 18);
-          c.globalAlpha = 1;
-        } else {
-          c.fillStyle = `rgba(255,243,150,${a})`; c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill();
-        }
-      } else if (level.ambient === 'leaves' || level.ambient === 'petals') {
-        const x = ((hash(i * 3.1) * w - t * (30 + sp * 30)) % w + w) % w - 30, y = (hash(i * 5.3) * 380 + t * (14 + sp * 16)) % 420;
-        c.save(); c.translate(x, y); c.rotate(t * sp + i); c.fillStyle = level.ambient === 'petals' ? (i % 2 ? '#f6b4c4' : '#ffe0a8') : i % 2 ? '#b97d3f' : '#8aa04e'; c.beginPath(); c.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      } else {
-        const x = ((hash(i * 3.1) * w + t * 8 * sp) % w) - 30, y = 70 + hash(i * 5.3) * 340 + Math.sin(t * sp + i) * 10;
-        c.fillStyle = level.ambient === 'steam' ? 'rgba(255,255,255,.35)' : 'rgba(255,250,225,.4)'; c.beginPath(); c.arc(x, y, 1.2 + sp * 1.6, 0, Math.PI * 2); c.fill();
-      }
-    }
-    if (front && level.ambient === 'sand') { const gust = 0.5 + 0.5 * Math.sin(t * 0.8); c.fillStyle = `rgba(226,170,90,${0.10 + gust * 0.14})`; c.fillRect(-40, -40, this.width + 80, 560); }
-  }
-
-  /** Soft diagonal light shafts that drift slowly across the scene. */
-  private drawRays(level: Level) {
-    if (level.backdrop === 'night' || level.backdrop === 'rooftops') return;
-    const c = this.ctx; const indoor = ['office', 'bazaar', 'barracks', 'warehouse', 'kitchen'].includes(level.backdrop);
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 3; k++) {
-      const x0 = ((k * 470 + this.time * 7 - this.camera * 0.12) % (this.width + 500)) - 220;
-      const g = c.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, `rgba(255,234,180,${indoor ? 0.13 : 0.09})`); g.addColorStop(1, 'rgba(255,234,180,0)');
-      c.fillStyle = g; c.beginPath(); c.moveTo(x0, -20); c.lineTo(x0 + 80, -20); c.lineTo(x0 + 360, GROUND); c.lineTo(x0 + 190, GROUND); c.closePath(); c.fill();
-    }
-    c.restore();
-  }
-
-  private drawFog(level: Level) {
-    if (!['mountain', 'dusk', 'night', 'street', 'day'].includes(level.backdrop)) return;
-    const c = this.ctx; const night = level.backdrop === 'night';
-    for (let k = 0; k < 2; k++) {
-      const y = 318 + k * 40; const a = (0.07 + 0.04 * Math.sin(this.time * 0.25 + k * 2)) * (night ? 1.4 : 1);
-      const g = c.createLinearGradient(0, y, 0, y + 90); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, night ? `rgba(130,150,210,${a})` : `rgba(255,242,222,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g; c.fillRect(-40, y, this.width + 80, 90);
-    }
-  }
-
-  /** Parallax foreground (moves faster than the world) to give the scene depth. */
-  private drawForeground(level: Level) {
-    const style = level.ground; if (!['sand', 'rock', 'road', 'pavement', 'night'].includes(style)) return;
-    const c = this.ctx; const par = 1.38; const cam = this.camera * par; const step = 54;
-    const col = style === 'night' ? '#18202e' : style === 'pavement' ? '#4a6838' : style === 'rock' ? '#65522f' : '#52602e';
-    c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = 3.2;
-    for (let i = Math.floor(cam / step) - 1; i < (cam + this.width) / step + 1; i++) {
-      const h1 = hash(i * 2.1), h2 = hash(i * 4.7); const x = i * step + h1 * 30 - cam; const hh = 15 + h2 * 22;
-      for (let b = -1; b <= 1; b++) {
-        const sway = Math.sin(this.time * 1.8 + i + b) * 2.4;
-        c.beginPath(); c.moveTo(x + b * 5, 484); c.quadraticCurveTo(x + b * 5 + sway * 0.5, 484 - hh * 0.6, x + b * 9 + sway, 484 - hh * (0.8 + b * 0.1)); c.stroke();
-      }
-    }
-  }
-
   private drawLighting(level: Level, lights: Light[]) {
     const lc = this.lightCtx; if (!lc || level.backdrop !== 'night') return;
     const lx = this.light.width / Math.max(1, this.canvas.width);
@@ -1125,74 +954,22 @@ export class GameEngine {
     c.fillStyle = `rgba(30,25,15,${0.3 * (1 - lift * 0.7)})`; c.beginPath(); c.ellipse(x, top + 1, width * (1 - lift * 0.4), 5 * (1 - lift * 0.3), 0, 0, Math.PI * 2); c.fill();
   }
 
-  private drawGate(level: Level) {
-    const c = this.ctx; const x = level.width - 150 - this.camera;
-    if (x > this.width + 200 || x < -250) return;
-    const open = this.state.collected >= this.state.total;
-    const post = (px: number) => { c.beginPath(); c.rect(px, GROUND - 124, 22, 124); c.fillStyle = '#d9c8a2'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(px + 12, GROUND - 120, 8, 116); };
-    post(x - 4); post(x + 120);
-    c.beginPath(); c.moveTo(x - 14, GROUND - 120); c.lineTo(x + 152, GROUND - 120); c.lineTo(x + 152, GROUND - 156); c.quadraticCurveTo(x + 69, GROUND - 176, x - 14, GROUND - 156); c.closePath(); c.fillStyle = '#566e45'; c.fill(); c.lineWidth = 2.8; c.strokeStyle = INK; c.stroke();
-    c.fillStyle = '#fff4cf'; c.font = '900 17px Vazirmatn, sans-serif'; c.textAlign = 'center'; c.fillText(level.exitLabel || 'خروج', x + 69, GROUND - 130);
-    c.beginPath(); c.arc(x + 138, GROUND - 139, 5, 0, Math.PI * 2); c.fillStyle = open ? '#59d17a' : '#e0453a'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke();
-    c.save(); c.translate(x + 18, GROUND - 52); c.rotate(open ? -1.15 : 0); c.fillStyle = '#fff'; c.fillRect(0, -5, 104, 10);
-    for (let k = 0; k < 5; k++) { c.fillStyle = '#d6372f'; c.fillRect(k * 21 + 4, -5, 10, 10); }
-    c.lineWidth = 2.2; c.strokeStyle = INK; c.strokeRect(0, -5, 104, 10); c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fillStyle = '#7a7d86'; c.fill(); c.stroke(); c.restore();
-    if (this.player.x > level.width - 250 && level.mode !== 'escape') {
-      const bob = Math.sin(this.time * 6) * 2;
-      if (open) {
-        c.beginPath(); c.rect(x + 54, GROUND - 205 + bob, 32, 30); c.fillStyle = '#dff9e6'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
-        c.fillStyle = '#1f5e34'; c.font = '900 19px monospace'; c.fillText('E', x + 70, GROUND - 184 + bob);
-      } else {
-        const remaining = this.state.total - this.state.collected;
-        const label = `${persian(remaining)} باقی`;
-        c.font = '800 13px Vazirmatn, sans-serif';
-        const bw = Math.max(58, c.measureText(label).width + 18);
-        c.beginPath(); c.rect(x + 69 - bw / 2, GROUND - 206 + bob, bw, 28); c.fillStyle = '#ffe5df'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
-        c.fillStyle = '#9c2c20'; c.fillText(label, x + 69, GROUND - 187 + bob);
-      }
-    }
+  private sceneEnv(): SceneEnv {
+    return { c: this.ctx, width: this.width, camera: this.camera, time: this.time, images: this.images, fireflySprite: this.fireflySprite };
   }
 
-  /** Edge-of-screen beacon when all stage objectives are collected and the gate is off-screen. */
-  private drawExitBeacon(level: Level) {
-    if (['boss', 'escape'].includes(level.mode) || this.state.collected < this.state.total) return;
-    const gateScreenX = level.width - 80 - this.camera;
-    if (gateScreenX <= this.width - 10) return;
-    const c = this.ctx;
-    const pulse = Math.sin(this.time * 5.5) * 3;
-    const label = level.exitLabel || 'خروج';
-    c.save();
-    c.font = '800 12px Vazirmatn, sans-serif';
-    const w = Math.max(74, Math.ceil(c.measureText(label).width) + 34);
-    const right = this.width - 14 + pulse * 0.5;
-    const left = right - w;
-    const y = 225;
-    c.fillStyle = 'rgba(20, 32, 22, 0.88)';
-    c.strokeStyle = '#7be29c';
-    c.lineWidth = 2.2;
-    c.beginPath(); c.roundRect(left, y - 16, w, 32, 99); c.fill(); c.stroke();
-    c.fillStyle = '#e7ffed';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(label, left + (w - 14) / 2, y + 1);
-    // Geometric right-pointing chevron avoids bidi flipping across Canvas2D engines.
-    const ax = right - 12;
-    c.beginPath(); c.moveTo(ax - 5, y - 5); c.lineTo(ax + 1, y); c.lineTo(ax - 5, y + 5);
-    c.strokeStyle = '#7be29c'; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
-    c.restore();
-  }
-
-  private drawSpeech(x: number, y: number, text: string) {
-    if (this.width < 800) return;
-    const c = this.ctx; c.font = '800 15px Vazirmatn, sans-serif'; const w = c.measureText(text).width + 32;
-    c.beginPath(); c.rect(x - w / 2, y, w, 36); c.fillStyle = '#fff8e2'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
-    c.beginPath(); c.moveTo(x - 7, y + 35); c.lineTo(x, y + 47); c.lineTo(x + 8, y + 35); c.fillStyle = '#fff8e2'; c.fill(); c.stroke(); c.fillStyle = '#fff8e2'; c.fillRect(x - 6, y + 33, 13, 4);
-    c.fillStyle = '#4b4332'; c.textAlign = 'center'; c.fillText(text, x, y + 24);
+  private propSprites(): PropSprites {
+    return {
+      crate: this.images.get('prop:crate'),
+      barrel: this.images.get('prop:barrel'),
+      mud: this.images.get('prop:mud'),
+      spikes: this.images.get('prop:spikes'),
+    };
   }
 
   private drawDecorItem(d: { kind: string; x: number; s?: number; text?: string }, x: number, night: boolean) {
     if (NEW_DECOR.has(d.kind as never)) drawDecor2(this.ctx, d as never, x, GROUND, this.time);
-    else drawDecor(this.ctx, d as never, x, GROUND, this.time, night);
+    else drawDecor(this.ctx, d as never, x, GROUND, this.time, night, this.propSprites());
   }
 
   private drawEnemy(level: Level, index: number) {
@@ -1206,8 +983,8 @@ export class GameEngine {
     const flashing = (this.eflash.get(index) || 0) > this.time;
     if (flashing) c.filter = 'brightness(1.9)';
     if (enemy.kind === 'cat') drawCat(c, x, GROUND, facing, walk, stunned, this.time, this.images.get('character:cat'));
-    else if (enemy.kind === 'goat') drawGoat(c, x, GROUND, facing, walk, stunned, this.time);
-    else if (enemy.kind === 'rat') drawRat(c, x, GROUND, facing, walk, stunned, this.time);
+    else if (enemy.kind === 'goat') drawGoat(c, x, GROUND, facing, walk, stunned, this.time, this.images.get('character:goat'));
+    else if (enemy.kind === 'rat') drawRat(c, x, GROUND, facing, walk, stunned, this.time, this.images.get('character:rat'));
     else {
       const alert = level.mode === 'stealth' ? this.detect > 0.25 : this.state.phase === 'playing' && !this.player.crouch && Math.abs(this.player.x - worldX) < 260;
       const role = enemy.kind === 'cook' ? 'cook' : enemy.kind;
@@ -1342,33 +1119,35 @@ export class GameEngine {
     const outfit = level.chapter === 1 ? 'civil' : 'army'; const head = level.chapter === 1 ? this.heads.before : this.heads.after;
     c.save(); c.translate(this.cam.shakeX, this.cam.shakeY - (menu ? 0 : this.cam.y));
     if (!this.reduceMotion && this.zoom > 0.001) { c.translate(this.width / 2, 240); c.scale(1 + this.zoom, 1 + this.zoom); c.translate(-this.width / 2, -240); }
-    this.drawBackground(level); this.drawAmbient(level, false); this.drawGround(level, menu);
+    const props = this.propSprites();
+    const env = this.sceneEnv();
+    drawSceneBackground(env, level); drawSceneAmbient(env, level, false); drawSceneGround(env, level, menu);
     const lights: Light[] = [];
     if (menu) {
-      const props = level.decor.filter((d) => ['palm', 'lamp', 'barrel', 'shrub', 'boulder', 'pot', 'shelf', 'crates', 'tree', 'plant', 'tank', 'cabinet'].includes(d.kind)).slice(0, 3);
-      [0.05, 0.66, 0.96].forEach((fraction, i) => { const d = props[i]; if (d) this.drawDecorItem(d, this.width * fraction, night); });
+      const decorProps = level.decor.filter((d) => ['palm', 'lamp', 'barrel', 'shrub', 'boulder', 'pot', 'shelf', 'crates', 'tree', 'plant', 'tank', 'cabinet'].includes(d.kind)).slice(0, 3);
+      [0.05, 0.66, 0.96].forEach((fraction, i) => { const d = decorProps[i]; if (d) this.drawDecorItem(d, this.width * fraction, night); });
       const hx = this.width * 0.2, sx = this.width * 0.8; const big = this.width < 800;
       this.shadow(hx, GROUND, 46);
       const bodySheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
       drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, bodySheet }, big ? 1.25 : 1.55);
       this.shadow(sx, GROUND, 38);
-      if (level.chapter === 1) { drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, big ? 0.95 : 1.2); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
-      else { drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: SPRITE_FACING.sergeant }, big ? 0.95 : 1.2); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
+      if (level.chapter === 1) { drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'پسرم! ساکت رو بستی؟'); }
+      else { drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: SPRITE_FACING.sergeant }, big ? 0.95 : 1.2); drawSceneSpeech(c, this.width, sx, 190, 'سرباز! چایی من کو؟'); }
       drawItem(c, 'tea', this.width * 0.6, 372 + Math.sin(this.time * 3) * 5, this.time, 0); drawCat(c, this.width * 0.45, GROUND, -1, this.time * 8, false, this.time, this.images.get('character:cat'));
     } else {
       const mode = level.mode; const p = this.player;
       level.decor.forEach((d) => {
         const x = d.x - this.camera; if (x > -170 && x < this.width + 170) { this.drawDecorItem(d, x, night); if (d.kind === 'lamp') lights.push({ x: x + 17, y: GROUND - 100, r: 175, warm: 1 }); }
       });
-      level.hides.forEach((h) => { const x = h.x - this.camera; if (x > -90 && x < this.width + 90) { if (NEW_DECOR.has(h.kind as never)) drawDecor2(c, h as never, x, GROUND, this.time); else drawDecor(c, h as never, x, GROUND, this.time, night); } });
-      level.zones.forEach((z) => { const x = z.x - this.camera; if (x > -250 && x < this.width + 50) drawZone(c, z, x, GROUND, this.time); });
-      level.hazards.forEach((h) => { const x = h.x - this.camera; if (x > -150 && x < this.width + 50) drawHazard(c, h, x, GROUND, this.time); });
+      level.hides.forEach((h) => { const x = h.x - this.camera; if (x > -90 && x < this.width + 90) { if (NEW_DECOR.has(h.kind as never)) drawDecor2(c, h as never, x, GROUND, this.time); else drawDecor(c, h as never, x, GROUND, this.time, night, props); } });
+      level.zones.forEach((z) => { const x = z.x - this.camera; if (x > -250 && x < this.width + 50) drawZone(c, z, x, GROUND, this.time, props); });
+      level.hazards.forEach((h) => { const x = h.x - this.camera; if (x > -150 && x < this.width + 50) drawHazard(c, h, x, GROUND, this.time, props); });
       level.checkpoints.forEach((cx) => { const x = cx - this.camera; if (x > -60 && x < this.width + 60) drawCheckpoint(c, x, GROUND, this.reached.has(cx), this.time); });
       level.springs.forEach((sx, index) => { const x = sx - this.camera; if (x > -60 && x < this.width + 60) drawSpring(c, x, GROUND, (this.springPulse.get(index) || 0) / 0.35); });
       level.platforms.forEach((platform, pi) => {
         const x = platform.x - this.camera; if (x > this.width + 60 || x < -platform.w - 60) return;
         if (platform.kind === 'crumble') { const st = this.crumble.get(pi); drawCrumble(c, x, platform.y, platform.w, platform.h, st?.touch ?? 0, st?.fall ?? 0, this.time); }
-        else drawPlatform(c, platform, x, this.platformY(platform), this.time);
+        else drawPlatform(c, platform, x, this.platformY(platform), this.time, props);
       });
       level.pickups.forEach((item, index) => { const x = item.x - this.camera; if (!this.collected.has(1000 + index) && x > -50 && x < this.width + 50) { const y = item.y + Math.sin(this.time * 3 + index) * 5; if (NEW_ITEMS.has(level.item)) drawItem2(c, level.item, x, y, this.time, index); else drawItem(c, level.item, x, y, this.time, index); } });
       level.abilities.forEach((ab, index) => { const x = ab.x - this.camera; if (!this.abilityGot.has(index) && x > -60 && x < this.width + 60) drawItem2(c, ab.kind, x, ab.y + Math.sin(this.time * 3 + index) * 6, this.time, index); });
@@ -1398,7 +1177,7 @@ export class GameEngine {
           drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk'), spriteFacing: SPRITE_FACING.mother }, 1.95);
         }
       }
-      if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
+      if (mode === 'boss') this.drawBoss(); else drawSceneGate(env, level, this.state.collected, this.state.total, this.player.x);
       const heroSheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
       // Personal-best Ghost Runner on precision / escape stages (skips expensive portrait filter).
       if (this.comfort.showGhost && isGhostMode(mode)) {
@@ -1432,15 +1211,15 @@ export class GameEngine {
       this.projs.forEach((pr) => lights.push({ x: pr.x - this.camera, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x - this.camera, y: s.y, r: 60, warm: 0.6 }));
       if (mode === 'stealth') level.hides.forEach((h) => {
         const x = h.x - this.camera; if (x < -90 || x > this.width + 90) return; const near = Math.abs(p.x - h.x) < 60;
-        if (this.hidden && Math.abs(p.x - h.x) < 46) { if (NEW_DECOR.has(h.kind as never)) drawDecor2(c, h as never, x, GROUND, this.time); else drawDecor(c, h as never, x, GROUND, this.time, night); }
+        if (this.hidden && Math.abs(p.x - h.x) < 46) { if (NEW_DECOR.has(h.kind as never)) drawDecor2(c, h as never, x, GROUND, this.time); else drawDecor(c, h as never, x, GROUND, this.time, night, props); }
         if (near) drawHideRing(c, x, GROUND, this.hidden, this.time);
       });
       this.shots.forEach((s) => drawProj(c, s.big ? 'ex' : level.boss?.kind === 'clerk' ? 'seal' : 'pillow', s.x - this.camera, s.y, this.time));
       this.projs.forEach((pr) => drawProj(c, pr.kind, pr.x - this.camera, pr.y, this.time, pr.pink));
       this.warns.forEach((w) => drawWarn(c, w, GROUND, this.time));
     }
-    if (!menu) this.drawForeground(level);
-    this.drawRays(level); this.drawFog(level);
+    if (!menu) drawSceneForeground(env, level);
+    drawSceneRays(env, level); drawSceneFog(env, level);
     this.drawLighting(level, lights);
     this.particles.forEach((particle) => {
       const px = particle.x - this.camera;
@@ -1450,7 +1229,7 @@ export class GameEngine {
     });
     c.globalAlpha = 1;
     this.drawPopups();
-    this.drawAmbient(level, true);
+    drawSceneAmbient(env, level, true);
     c.restore();
     this.drawVignette(level);
     if (!this.reduceMotion && !this.comfort.reduceFlash && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
@@ -1458,7 +1237,7 @@ export class GameEngine {
       const intro = level.mode === 'boss' ? 2.2 : 1.2; const k = Math.max(0, Math.min(1, (intro - this.state.elapsed) / 0.5));
       if (k > 0) { const h = 54 * (k * k * (3 - 2 * k)); c.fillStyle = 'rgba(8,10,8,.96)'; c.fillRect(0, 0, this.width, h); c.fillRect(0, 480 - h, this.width, h); }
       if (level.mode === 'explore') this.drawMinimap(level);
-      this.drawExitBeacon(level);
+      drawSceneExitBeacon(env, level, this.state.collected, this.state.total);
     }
   }
 

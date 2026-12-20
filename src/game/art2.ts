@@ -1,13 +1,14 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
 import { CAMO, INK, SPRITE_FACING, TAU, boot, drawPaintedCharacter, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
-import { HERO_HEAD_H, HERO_HEAD_W, HERO_MANIFEST, HERO_SHEET_HEIGHT } from './characterManifest';
+import { HERO_HEAD_H, HERO_HEAD_W, HERO_MANIFEST, HERO_SHEET_HEIGHT, type PropSprites } from './characterManifest';
 
 type C = CanvasRenderingContext2D;
 
 /* =====================================================================
    The hero pairs a customizable photographic portrait with hand-inked
-   illustrated 7-frame sprite sheets (civil hoodie/backpack + army camo/scarf)
-   matching the rest of the cast. Procedural vector body stays as fallback.
+   illustrated 8-frame sprite sheets (civil hoodie/backpack + army camo/scarf)
+   featuring a true alternating Richard Williams walk cycle (contact A,
+   passing, contact B, jump rise, fall, attack, hurt). Vector body stays fallback.
    ===================================================================== */
 export interface HeroPose {
   facing: number; walk: number; moving: number; crouch: boolean; air: boolean; vy: number; stretch: number; hurt: boolean; t: number;
@@ -62,17 +63,19 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk; const attack = Math.max(0, Math.min(1, p.attacking ?? 0));
   if (sheet?.complete && sheet.naturalWidth > 0 && sheet.naturalHeight > 0) {
     const meta = civil ? HERO_MANIFEST.civil : HERO_MANIFEST.army;
-    // 7-state animation selection: Hurt > Attack > Dash > Jump-Rise/Fall > Walk (Stride/Passing) > Idle
-    const frameIdx: 0 | 1 | 2 | 3 | 4 | 5 | 6 = p.hurt
-      ? 6
+    // 8-state animation selection with alternating Contact A → Passing → Contact B → Passing cycle.
+    const strideBeat = ((Math.floor(ph / (Math.PI * 0.5)) % 4) + 4) % 4;
+    const walkFrame: 1 | 2 | 3 = strideBeat === 0 ? 1 : strideBeat === 2 ? 3 : 2;
+    const frameIdx: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 = p.hurt
+      ? 7
       : attack > 0
-        ? 5
+        ? 6
         : p.dashing
-          ? 3
+          ? 4
           : p.air
-            ? (p.vy > 85 ? 4 : 3)
+            ? (p.vy > 85 ? 5 : 4)
             : m > 0.12
-              ? ((((Math.floor(ph / Math.PI) % 2) + 2) % 2) === 0 ? 1 : 2)
+              ? walkFrame
               : 0;
     const frameW = sheet.naturalWidth / meta.frameCount;
     const drawH = HERO_SHEET_HEIGHT;
@@ -523,11 +526,21 @@ export function drawCone(c: C, x: number, y: number, facing: number, range: numb
   c.fillStyle = `rgba(${r},${gch},${b},.38)`; c.beginPath(); c.ellipse(ax + f * (range * 0.5), GROUND + 4, range * 0.5, 7, 0, 0, TAU); c.fill();
 }
 
-export function drawHazard(c: C, h: Hazard, x: number, g: number, t: number) {
+export function drawHazard(c: C, h: Hazard, x: number, g: number, t: number, props?: PropSprites) {
   c.save();
   if (h.kind === 'spikes') {
-    rrect(c, x, g - 5, h.w, 9, 2); paint(c, '#7d8088', 2);
-    for (let i = 0; i < Math.floor(h.w / 16); i++) { const sx = x + i * 16 + 1; poly(c, [[sx, g - 5], [sx + 7, g - 26], [sx + 14, g - 5]]); paint(c, grad(c, g - 26, g - 5, '#e6e9ee', '#9ca0aa'), 1.8); }
+    const spImg = props?.spikes;
+    if (spImg?.complete && spImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      const sh = 30;
+      const naturalTileW = sh * spImg.naturalWidth / spImg.naturalHeight;
+      const tiles = Math.max(1, Math.round(h.w / Math.max(52, naturalTileW)));
+      const tw = h.w / tiles;
+      for (let i = 0; i < tiles; i++) c.drawImage(spImg, x + i * tw - 1, g - sh + 4, tw + 2, sh);
+    } else {
+      rrect(c, x, g - 5, h.w, 9, 2); paint(c, '#7d8088', 2);
+      for (let i = 0; i < Math.floor(h.w / 16); i++) { const sx = x + i * 16 + 1; poly(c, [[sx, g - 5], [sx + 7, g - 26], [sx + 14, g - 5]]); paint(c, grad(c, g - 26, g - 5, '#e6e9ee', '#9ca0aa'), 1.8); }
+    }
   } else if (h.kind === 'glass') {
     rrect(c, x, g - 8, h.w, 11, 2); paint(c, '#bba98a', 2);
     for (let i = 0; i < Math.floor(h.w / 13); i++) { const sx = x + 3 + i * 13; const hh = 16 + hash(x + i) * 12; poly(c, [[sx, g - 8], [sx + 3 + hash(i + x) * 5, g - 8 - hh], [sx + 11, g - 8]]); paint(c, i % 2 ? '#4aa56c' : '#79cf98', 1.6); line(c, [[sx + 4, g - 11], [sx + 6, g - 8 - hh + 5]], 1, 'rgba(255,255,255,.7)'); }

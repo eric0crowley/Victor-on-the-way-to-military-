@@ -38,8 +38,8 @@ export const SPRITE_FACING: Record<string, 1 | -1> = Object.fromEntries(
 );
 
 /**
- * 7-frame hero body sheets:
- * 0 = Idle, 1 = Run/Contact, 2 = Passing, 3 = Jump-Rise, 4 = Fall, 5 = Attack, 6 = Hurt.
+ * 8-frame hero body sheets (true Richard Williams alternating stride):
+ * 0 = Idle, 1 = Contact A, 2 = Passing, 3 = Contact B, 4 = Jump-Rise, 5 = Fall, 6 = Attack, 7 = Hurt.
  * Every neckX/neckY coordinate is measured from the cell's bottom-center pivot (480px tall).
  */
 export interface HeroFrameAnchor {
@@ -50,11 +50,11 @@ export interface HeroFrameAnchor {
 export interface HeroSheetSpec {
   cellW: number;
   cellH: number;
-  frameCount: 7;
+  frameCount: 8;
   headSink: number;
   frames: readonly [
     HeroFrameAnchor, HeroFrameAnchor, HeroFrameAnchor, HeroFrameAnchor,
-    HeroFrameAnchor, HeroFrameAnchor, HeroFrameAnchor,
+    HeroFrameAnchor, HeroFrameAnchor, HeroFrameAnchor, HeroFrameAnchor,
   ];
 }
 
@@ -66,34 +66,74 @@ export const HERO_MANIFEST: Record<'civil' | 'army', HeroSheetSpec> = {
   civil: {
     cellW: 360,
     cellH: 480,
-    frameCount: 7,
+    frameCount: 8,
     headSink: 12,
     frames: [
       { neckX: -3.2, neckY: -452 },   // 0: idle
-      { neckX: 25.6, neckY: -454 },   // 1: stride/contact
+      { neckX: 25.6, neckY: -454 },   // 1: contact A
       { neckX: 1.8, neckY: -452 },    // 2: passing
-      { neckX: 28.8, neckY: -442 },   // 3: jump rise
-      { neckX: -3.4, neckY: -453 },   // 4: fall
-      { neckX: -3.6, neckY: -449 },   // 5: attack/throw
-      { neckX: -49.9, neckY: -425 },  // 6: hurt/recoil (measured directly on neck stump)
+      { neckX: 35, neckY: -418 },     // 3: contact B (measured directly off coordinate grid)
+      { neckX: 28.8, neckY: -442 },   // 4: jump rise
+      { neckX: -3.4, neckY: -453 },   // 5: fall
+      { neckX: -3.6, neckY: -449 },   // 6: attack/throw
+      { neckX: -49.9, neckY: -425 },  // 7: hurt/recoil
     ],
   },
   army: {
     cellW: 420,
     cellH: 480,
-    frameCount: 7,
+    frameCount: 8,
     headSink: 14,
     frames: [
       { neckX: 49.4, neckY: -439 },   // 0: idle
-      { neckX: 56.5, neckY: -437 },   // 1: stride/contact
+      { neckX: 56.5, neckY: -437 },   // 1: contact A
       { neckX: 48.6, neckY: -439 },   // 2: passing
-      { neckX: 50.1, neckY: -440 },   // 3: jump rise (measured directly on neck stump)
-      { neckX: 38.3, neckY: -440 },   // 4: fall
-      { neckX: 54.7, neckY: -425 },   // 5: attack/punch
-      { neckX: 8.5, neckY: -409 },    // 6: hurt/recoil
+      { neckX: 43, neckY: -446 },     // 3: contact B (measured directly off coordinate grid)
+      { neckX: 50.1, neckY: -440 },   // 4: jump rise
+      { neckX: 38.3, neckY: -440 },   // 5: fall
+      { neckX: 54.7, neckY: -425 },   // 6: attack/punch
+      { neckX: 8, neckY: -418 },      // 7: hurt/recoil (dedicated AI knockback frame)
     ],
   },
 };
+
+export interface PropSprites {
+  crate?: HTMLImageElement | null;
+  barrel?: HTMLImageElement | null;
+  mud?: HTMLImageElement | null;
+  spikes?: HTMLImageElement | null;
+}
+
+export const WORLD_ASSET_ENTRIES: ReadonlyArray<readonly [string, string]> = [
+  ['character:mother', '/images/characters/mother-illustrated-sprite.webp'],
+  ['character:friend2', '/images/characters/friend-two-illustrated-sprite.webp'],
+  ['character:friend2-walk', '/images/characters/friend-two-walk-sheet.webp'],
+  ['character:cook-walk', '/images/characters/cook-walk-sheet.webp'],
+  ['character:officer-walk', '/images/characters/officer-walk-sheet.webp'],
+  ['character:clerk-walk', '/images/characters/clerk-walk-sheet.webp'],
+  ['character:shop', '/images/characters/shopkeeper-illustrated-sprite.webp'],
+  ['character:elder', '/images/characters/elder-illustrated-sprite.webp'],
+  ['character:barber', '/images/characters/barber-illustrated-sprite.webp'],
+  ['character:clerk', '/images/characters/clerk-illustrated-sprite.webp'],
+  ['character:cook', '/images/characters/cook-illustrated-sprite.webp'],
+  ['character:officer', '/images/characters/officer-illustrated-sprite.webp'],
+  ['character:mother-walk', '/images/characters/mother-walk-sheet.webp'],
+  ['character:friend', '/images/characters/friend-one-illustrated-sprite.webp'],
+  ['character:friend-walk', '/images/characters/friend-one-walk-sheet.webp'],
+  ['character:friend3', '/images/characters/friend-three-illustrated-sprite.webp'],
+  ['character:friend3-walk', '/images/characters/friend-three-walk-sheet.webp'],
+  ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
+  ['character:sergeant-walk', '/images/characters/sergeant-walk-sheet.webp'],
+  ['character:hero-civil', '/images/characters/hero-civil-sheet.webp'],
+  ['character:hero-army', '/images/characters/hero-army-sheet.webp'],
+  ['character:cat', '/images/characters/cat-illustrated-sprite.webp'],
+  ['character:goat', '/images/characters/goat-illustrated-sprite.webp'],
+  ['character:rat', '/images/characters/rat-illustrated-sprite.webp'],
+  ['prop:crate', '/images/props/crate.webp'],
+  ['prop:barrel', '/images/props/barrel.webp'],
+  ['prop:mud', '/images/props/mud.webp'],
+  ['prop:spikes', '/images/props/spikes.webp'],
+];
 
 export type StepSurface = 'dirt' | 'stone' | 'wood' | 'tile';
 

@@ -131,7 +131,7 @@ const engine = fs.readFileSync('src/game/engine.ts', 'utf8');
 const audio = fs.readFileSync('src/game/audio.ts', 'utf8');
 const cutscene = fs.readFileSync('src/game/cutscene.ts', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
-const css = fs.readFileSync('src/index.css', 'utf8');
+const css = fs.readFileSync('src/index.css', 'utf8') + '\n' + fs.readFileSync('src/styles/game-layers.css', 'utf8');
 
 pass(engine.includes('pr.x - this.camera') && engine.includes('s.x - this.camera'), 'Stage 13 night lighting uses screen-space projectile coords');
 pass(engine.includes('this.getMinimapBase(level)'), 'exploration minimap caches static world canvas');

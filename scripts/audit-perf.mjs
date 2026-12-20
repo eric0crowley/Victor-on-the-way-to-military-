@@ -13,7 +13,7 @@ const pass = (cond, msg) => {
 
 const art2 = fs.readFileSync('src/game/art2.ts', 'utf8');
 const engine = fs.readFileSync('src/game/engine.ts', 'utf8');
-const css = fs.readFileSync('src/index.css', 'utf8');
+const css = fs.readFileSync('src/index.css', 'utf8') + '\n' + fs.readFileSync('src/styles/game-layers.css', 'utf8');
 const app = fs.readFileSync('src/App.tsx', 'utf8');
 
 // 1. Portrait outline caching eliminates per-frame 4x CSS shadow filter cost.

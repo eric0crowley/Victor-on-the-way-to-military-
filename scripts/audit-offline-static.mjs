@@ -18,25 +18,37 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 34, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 7-frame hero sheets, illustrated alley cat and two hero portraits are embedded');
+assert.ok(embeddedImages >= 40, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, four painted environment props and two hero portraits are embedded');
 const heroSheets = ['hero-civil', 'hero-army'];
 for (const name of heroSheets) {
   const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
   assert.equal(sheet.pages ?? 1, 1, `${name} hero sheet is static`);
-  assert.equal(sheet.width % 7, 0, `${name} hero sheet contains seven equal-width frames`);
+  assert.equal(sheet.width % 8, 0, `${name} hero sheet contains eight equal-width frames`);
   assert.ok(sheet.width > 0 && sheet.height > 0, `${name} hero sheet has valid dimensions`);
 }
-const catSheet = await sharp('public/images/characters/cat-illustrated-sprite.webp').metadata();
-assert.ok(catSheet.width > 0 && catSheet.height > 0, 'illustrated alley cat sprite has valid dimensions');
+for (const rel of [
+  'public/images/characters/cat-illustrated-sprite.webp',
+  'public/images/characters/goat-illustrated-sprite.webp',
+  'public/images/characters/rat-illustrated-sprite.webp',
+  'public/images/props/crate.webp',
+  'public/images/props/barrel.webp',
+  'public/images/props/mud.webp',
+  'public/images/props/spikes.webp',
+]) {
+  const meta = await sharp(rel).metadata();
+  assert.ok(meta.width > 0 && meta.height > 0, `${rel} has valid dimensions`);
+}
 const [engineSrc, manifestSrc] = await Promise.all([
   readFile('src/game/engine.ts', 'utf8'),
   readFile('src/game/characterManifest.ts', 'utf8'),
 ]);
 assert.ok(!engineSrc.includes('b.raise < 0.1 ?'), 'drawBoss keeps illustrated sprite visible during attack wind-up');
 assert.ok(!engineSrc.includes('private boil('), 'dead boil() no-op wrapper is removed from engine.ts');
-assert.ok(engineSrc.includes("character:cat"), 'illustrated cat sprite is loaded in engine.ts');
+assert.ok(engineSrc.includes('WORLD_ASSET_ENTRIES'), 'engine loads sprites from centralized WORLD_ASSET_ENTRIES');
+assert.ok(engineSrc.includes("character:goat") && engineSrc.includes("character:rat"), 'engine passes illustrated goat & rat sprites');
+assert.ok(engineSrc.includes("prop:crate") && engineSrc.includes("prop:mud") && engineSrc.includes("prop:spikes"), 'engine passes painted prop sprites');
 assert.ok(engineSrc.includes("this.images.get('character:mother')"), 'Stage 4 chasing mother uses painted illustrated sprite');
-assert.ok(manifestSrc.includes('HERO_MANIFEST') && manifestSrc.includes('CHARACTER_MANIFEST'), 'characterManifest exports unified specs');
+assert.ok(manifestSrc.includes('HERO_MANIFEST') && manifestSrc.includes('CHARACTER_MANIFEST') && manifestSrc.includes('WORLD_ASSET_ENTRIES'), 'characterManifest exports unified specs and asset entries');
 const walkLoops = ['mother', 'friend-one', 'friend-two', 'friend-three', 'sergeant', 'cook', 'officer', 'clerk'];
 for (const name of walkLoops) {
   const sheet = await sharp(`public/images/characters/${name}-walk-sheet.webp`).metadata();

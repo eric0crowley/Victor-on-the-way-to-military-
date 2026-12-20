@@ -263,7 +263,25 @@ export function drawCat(c: C, x: number, feet: number, facing: number, walk: num
   if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 16, feet - 62 + Math.sin(a) * 4, 5, a); }
 }
 
-export function drawGoat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number) {
+export type { PropSprites } from './characterManifest';
+import type { PropSprites } from './characterManifest';
+
+export function drawGoat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
+  if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
+    const h = 92;
+    const w = h * sprite.naturalWidth / sprite.naturalHeight;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.7)) * 3.4;
+    const tilt = stunned ? -0.16 : Math.sin(walk * 0.7) * 0.05;
+    c.save();
+    c.translate(x, feet - bob);
+    c.scale(facing < 0 ? -1 : 1, 1);
+    c.rotate(tilt);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(sprite, -w / 2, -h, w, h);
+    c.restore();
+    if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 18, feet - 96 + Math.sin(a) * 4, 5, a); }
+    return;
+  }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
   const lg = (lx: number, off: number, col: string) => { const s = stunned ? 0 : Math.sin(walk + off) * 7; line(c, [[lx, -28], [lx + s, -3]], 6, INK); line(c, [[lx, -28], [lx + s, -3]], 3.8, col); rrect(c, lx + s - 3.5, -5, 8, 5, 2); paint(c, '#2e2923', 1.4); };
   lg(-19, Math.PI, '#d4cbb4'); lg(17, Math.PI, '#d4cbb4');
@@ -281,7 +299,22 @@ export function drawGoat(c: C, x: number, feet: number, facing: number, walk: nu
   if (stunned) for (let i = 0; i < 2; i++) { const a = t * 6 + i * Math.PI; star(c, x + Math.cos(a) * 18, feet - 88 + Math.sin(a) * 4, 5, a); }
 }
 
-export function drawRat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number) {
+export function drawRat(c: C, x: number, feet: number, facing: number, walk: number, stunned: boolean, t: number, sprite?: HTMLImageElement | null) {
+  if (sprite?.complete && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
+    const h = 42;
+    const w = h * sprite.naturalWidth / sprite.naturalHeight;
+    const bob = stunned ? 0 : Math.abs(Math.sin(walk * 0.9)) * 2.2;
+    const tilt = stunned ? -0.22 : Math.sin(walk * 0.9) * 0.055;
+    c.save();
+    c.translate(x, feet - bob);
+    c.scale(facing < 0 ? -1 : 1, 1);
+    c.rotate(tilt);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(sprite, -w / 2, -h, w, h);
+    c.restore();
+    if (stunned) star(c, x + Math.cos(t * 6) * 12, feet - 46, 4.5, t * 6);
+    return;
+  }
   c.save(); c.translate(x, feet); c.scale(facing < 0 ? -1 : 1, 1);
   const sw = Math.sin(t * 7 + walk) * 5;
   line(c, [[-11, -9], [-22, -4 + sw * 0.3], [-30, -10 + sw]], 4.4, INK); line(c, [[-11, -9], [-22, -4 + sw * 0.3], [-30, -10 + sw]], 2, '#e7a3a8');
@@ -351,7 +384,7 @@ export function drawItem(c: C, kind: CollectibleKind | 'sugar', x: number, y: nu
 }
 
 /* ---------- solid pieces ---------- */
-export function drawPlatform(c: C, p: Platform, x: number, y: number, t: number) {
+export function drawPlatform(c: C, p: Platform, x: number, y: number, t: number, props?: PropSprites) {
   const { w, h } = p;
   if (p.kind === 'sandbag') {
     for (let row = 0; row < Math.ceil(h / 18); row++) for (let col = -1; col < Math.ceil(w / 36) + 1; col++) {
@@ -359,6 +392,16 @@ export function drawPlatform(c: C, p: Platform, x: number, y: number, t: number)
       c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); rrect(c, bx + 1, by + 1, 34, 19, 9); paint(c, hgrad(c, bx, bx + 36, '#d8c595', '#b9a273'), 2); line(c, [[bx + 10, by + 10], [bx + 26, by + 10]], 1.3, 'rgba(110,90,50,.55)'); c.restore();
     }
   } else if (p.kind === 'crate') {
+    const crateImg = props?.crate;
+    if (crateImg?.complete && crateImg.naturalWidth > 0) {
+      c.save();
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      const tiles = Math.max(1, Math.round(w / Math.max(24, h)));
+      const tw = w / tiles;
+      for (let i = 0; i < tiles; i++) c.drawImage(crateImg, x + i * tw - 1, y - 1, tw + 2, h + 2);
+      c.restore();
+      return;
+    }
     rrect(c, x, y, w, h, 5); paint(c, grad(c, y, y + h, '#cf9d5c', '#a67a42'), 2.6);
     c.save(); rrect(c, x, y, w, h, 5); c.clip();
     for (let py = y + 17; py < y + h - 3; py += 17) line(c, [[x, py], [x + w, py]], 1.8, 'rgba(70,45,20,.5)');
@@ -405,10 +448,16 @@ export function drawCheckpoint(c: C, x: number, g: number, active: boolean, t: n
   ell(c, x, g - 64, 3.4, 3.4); paint(c, '#e8c55a', 1.4);
 }
 
-export function drawZone(c: C, z: Zone, x: number, g: number, t: number) {
+export function drawZone(c: C, z: Zone, x: number, g: number, t: number, props?: PropSprites) {
   const w = z.w; c.save();
   if (z.kind === 'mud') {
-    ell(c, x + w / 2, g + 4, w / 2 + 4, 12); paint(c, '#6a4a2f', 2.2); ell(c, x + w / 2, g + 3, w / 2 - 6, 8); c.fillStyle = '#85603d'; c.fill();
+    const mudImg = props?.mud;
+    if (mudImg?.complete && mudImg.naturalWidth > 0) {
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(mudImg, x - 8, g - 11, w + 16, 26);
+    } else {
+      ell(c, x + w / 2, g + 4, w / 2 + 4, 12); paint(c, '#6a4a2f', 2.2); ell(c, x + w / 2, g + 3, w / 2 - 6, 8); c.fillStyle = '#85603d'; c.fill();
+    }
     for (let i = 0; i < Math.floor(w / 28); i++) { const bx = x + 18 + i * 28 + Math.sin(t * 2 + i) * 3; const ph = (t * 0.8 + i * 0.37) % 1; ell(c, bx, g + 4 - ph * 10, 3 + (1 - ph) * 2, 3 + (1 - ph) * 2); c.fillStyle = `rgba(150,110,70,${0.9 - ph * 0.6})`; c.fill(); c.lineWidth = 1.3; c.strokeStyle = INK; c.stroke(); }
   } else if (z.kind === 'soap') {
     ell(c, x + w / 2, g + 4, w / 2 + 3, 12); paint(c, '#9ed6ea', 2); ell(c, x + w / 2, g + 3, w / 2 - 8, 8); c.fillStyle = '#e3f6fc'; c.fill();
@@ -422,7 +471,7 @@ export function drawZone(c: C, z: Zone, x: number, g: number, t: number) {
 }
 
 /* ---------- scenery props ---------- */
-export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night: boolean) {
+export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night: boolean, props?: PropSprites) {
   const s = d.s ?? 1; c.save(); c.translate(x, g); c.scale(s, s);
   switch (d.kind) {
     case 'palm': {
@@ -432,7 +481,16 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
         c.beginPath(); c.moveTo(cx, cy); c.quadraticCurveTo(cx + Math.cos(a) * len * 0.55, cy + Math.sin(a) * len - 8, ex, ey); c.quadraticCurveTo(cx + Math.cos(a) * len * 0.5, cy + Math.sin(a) * len * 0.3 + 12, cx, cy); paint(c, i % 2 ? '#4f8a43' : '#61a04d', 2); }
       ell(c, 12, -114, 5, 5); paint(c, '#7b5a35', 1.6); ell(c, 20, -112, 4.4, 4.4); paint(c, '#7b5a35', 1.6); break;
     }
-    case 'barrel': { rrect(c, -15, -36, 30, 36, 7); paint(c, hgrad(c, -15, 15, '#8a5d36', '#b88252'), 2.4); for (const by of [-28, -8]) line(c, [[-15, by], [15, by]], 3.2, '#3d3a37'); ell(c, 0, -36, 15, 4.4); paint(c, '#6f4a2a', 2); line(c, [[-9, -30], [-9, -6]], 1.6, 'rgba(255,255,255,.28)'); break; }
+    case 'barrel': {
+      const bImg = props?.barrel;
+      if (bImg?.complete && bImg.naturalWidth > 0) {
+        const bh = 44; const bw = bh * bImg.naturalWidth / bImg.naturalHeight;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(bImg, -bw / 2, -bh, bw, bh);
+        break;
+      }
+      rrect(c, -15, -36, 30, 36, 7); paint(c, hgrad(c, -15, 15, '#8a5d36', '#b88252'), 2.4); for (const by of [-28, -8]) line(c, [[-15, by], [15, by]], 3.2, '#3d3a37'); ell(c, 0, -36, 15, 4.4); paint(c, '#6f4a2a', 2); line(c, [[-9, -30], [-9, -6]], 1.6, 'rgba(255,255,255,.28)'); break;
+    }
     case 'tent': { poly(c, [[-52, 0], [0, -62], [52, 0]]); paint(c, hgrad(c, -52, 52, '#8a9760', '#6a7848'), 2.6); poly(c, [[-12, 0], [0, -32], [12, 0]]); paint(c, '#2c3322', 2); line(c, [[0, -62], [0, -32]], 2, INK); line(c, [[-52, 0], [-64, 4]], 1.6, INK); line(c, [[52, 0], [64, 4]], 1.6, INK); poly(c, [[0, -62], [14, -67], [0, -72]]); paint(c, '#d6453c', 1.6); break; }
     case 'lamp': { rrect(c, -2.4, -118, 4.8, 118, 2); paint(c, '#55544c', 1.8); line(c, [[0, -116], [14, -120]], 3, INK); poly(c, [[8, -119], [26, -119], [22, -110], [12, -110]]); paint(c, '#3c3b36', 1.8); ell(c, 17, -108, 7, 3); paint(c, night ? '#fff1a8' : '#e9e0b4', 1.4);
       const gl = c.createRadialGradient(17, -108, 2, 17, -90, night ? 80 : 40); gl.addColorStop(0, night ? 'rgba(255,230,140,.55)' : 'rgba(255,240,170,.22)'); gl.addColorStop(1, 'rgba(255,230,140,0)'); c.fillStyle = gl; c.beginPath(); c.arc(17, -90, night ? 80 : 40, 0, TAU); c.fill(); break; }
@@ -450,7 +508,7 @@ export function drawDecor(c: C, d: Decor, x: number, g: number, t: number, night
       ell(c, -22, -62, 11, 15); paint(c, hgrad(c, -33, -11, '#d9ad45', '#f2d27a'), 2.2); rrect(c, -26, -80, 8, 6, 2); paint(c, '#c28d2f', 1.6); for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(8 + k * 12, -50, 5, 0, TAU); paint(c, 'rgba(255,255,255,.8)', 1.6); ell(c, 8 + k * 12, -48.5, 3.4, 2.6); c.fillStyle = '#b5521f'; c.fill(); } break; }
     case 'pot': { rrect(c, -30, -22, 60, 22, 4); paint(c, '#575a62', 2.2); for (const bx of [-18, 0, 18]) { ell(c, bx, -22, 5, 3); paint(c, '#2d2f35', 1.2); } rrect(c, -22, -62, 44, 40, 8); paint(c, hgrad(c, -22, 22, '#aeb2bb', '#e3e6ea'), 2.4); rrect(c, -25, -66, 50, 9, 4); paint(c, '#9ea2ab', 2.2); for (const sx of [-26, 26]) { ell(c, sx, -44, 5, 7); paint(c, '#4f525a', 1.8); }
       c.globalAlpha = 0.65; for (let k = 0; k < 3; k++) { const o = (t * 0.7 + k / 3) % 1; c.beginPath(); c.moveTo(-10 + k * 10, -66); c.bezierCurveTo(-16 + k * 10 + Math.sin(t * 3 + k) * 6, -78 - o * 30, -4 + k * 10, -90 - o * 30, -10 + k * 10 + Math.cos(t * 3 + k) * 6, -108 - o * 24); c.lineWidth = 5; c.strokeStyle = `rgba(255,255,255,${0.8 - o * 0.7})`; c.stroke(); } c.globalAlpha = 1; break; }
-    case 'crates': { drawPlatform(c, { kind: 'crate', x: -34, y: -42, w: 42, h: 42 }, -34, -42, t); drawPlatform(c, { kind: 'crate', x: 8, y: -34, w: 34, h: 34 }, 8, -34, t); drawPlatform(c, { kind: 'crate', x: -22, y: -76, w: 34, h: 34 }, -22, -76, t); break; }
+    case 'crates': { drawPlatform(c, { kind: 'crate', x: -34, y: -42, w: 42, h: 42 }, -34, -42, t, props); drawPlatform(c, { kind: 'crate', x: 8, y: -34, w: 34, h: 34 }, 8, -34, t, props); drawPlatform(c, { kind: 'crate', x: -22, y: -76, w: 34, h: 34 }, -22, -76, t, props); break; }
     case 'fence': { for (let k = 0; k < 4; k++) { rrect(c, -70 + k * 46 - 2.5, -52, 5, 52, 2); paint(c, '#77796f', 1.6); }
       c.save(); c.beginPath(); c.rect(-70, -50, 138, 48); c.clip(); for (let k = -6; k < 22; k++) { line(c, [[-70 + k * 8, -50], [-70 + k * 8 + 48, -2]], 1, 'rgba(70,72,66,.75)'); line(c, [[-70 + k * 8 + 48, -50], [-70 + k * 8, -2]], 1, 'rgba(70,72,66,.75)'); } c.restore(); line(c, [[-70, -52], [68, -52]], 2.4, INK); break; }
     case 'shelf': { for (const sx of [-42, 42]) { rrect(c, sx - 3, -112, 6, 112, 2); paint(c, '#6d7078', 1.8); } for (const sy of [-4, -42, -80]) { rrect(c, -46, sy, 92, 5, 2); paint(c, '#8f939c', 1.8); }
