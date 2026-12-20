@@ -8,7 +8,7 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
 | `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
-| `DOC-QA-001` | `qa` | `SARBAZ-QA-001` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
+| `DOC-QA-001` | `qa` | `SARBAZ-QA-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; report verdict: WITHHOLD release) | `NOT_COMMITTED` (pending sync commit) | `docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md` |
 | `DOC-QA-SYNC-002` | `qa` | `SARBAZ-QA-SYNC-002` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
 | `DOC-TB-001` | `task-board` | `NO-TASK-ID` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
 | `DOC-DEC-001` | `decisions` | `NO-TASK-ID` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
@@ -19,9 +19,9 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-SYNC-002"
-run_id: "SYNC-RUN-20261220-01"
-generated_at: "2026-12-20T19:54:42Z"
+task_id: "SARBAZ-SYNC-004"
+run_id: "SYNC-RUN-20261220-02"
+generated_at: "2026-12-20T20:11:54Z"
 documents:
   - document_id: "DOC-ENG-001"
     category: "engineering"
@@ -51,29 +51,29 @@ documents:
 
   - document_id: "DOC-QA-001"
     category: "qa"
-    version_id: "NONE"
-    original_filename: "NOT_PROVIDED"
-    logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/ (expected: SARBAZ-QA-001)"
-    source_revision: "NOT_PROVIDED"
-    source_modified_at: "NOT_PROVIDED"
-    source_access_status: "NOT_IN_DRIVE"
-    search_scope: "My games/Sarbaz Sefr/** (all 9 leaf folders) + Drive-wide fullText query for SARBAZ-QA-001; 0 shared drives; trashed=false (2026-12-20T18:00:49Z & 2026-12-20T19:54:42Z)"
-    mirrored_at: "NOT_APPLICABLE"
-    mirror_path: "NOT_APPLICABLE"
-    source_sha256: "NOT_APPLICABLE"
-    mirror_sha256: "NOT_APPLICABLE"
-    hash_scope: "NOT_APPLICABLE"
+    version_id: "v01"
+    original_filename: "SARBAZ-QA-001-audit-report.md"
+    logical_source_ref: "My games/Sarbaz Sefr/Agent-Sync/SARBAZ-QA-001-audit-report.md"
+    source_revision: "2"
+    source_modified_at: "2026-12-20T20:09:28.363Z"
+    source_access_status: "PROVIDED"
+    search_scope: "My games/Sarbaz Sefr/** (all 9 leaf folders + new Agent-Sync/ subfolder created 2026-12-20T20:06:57.610Z); 0 shared drives; trashed=false (2026-12-20T20:11:54Z)"
+    mirrored_at: "2026-12-20T20:11:54Z"
+    mirror_path: "docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md"
+    source_sha256: "f7bf290e1cb5a94ff757213d85b7415f5af6fd63c7718fdb7f92e478b958d4bf"
+    mirror_sha256: "bdbcd1d793425189c3ee91b9906ea0bdd10ed7886122d94037faa758b72cc2a1"
+    hash_scope: "source=raw unmodified Drive bytes (13820 B); mirror=complete committed UTF-8 file including YAML provenance header (14929 B); body bytes verified identical to source"
     supersedes: "NONE"
-    sync_status: "BLOCKED"
-    verification_status: "NOT_TESTED"
+    sync_status: "SYNCED"
+    verification_status: "PASS"
     evidence_level: "E2"
-    verification_method: "Google Drive API read-only folder listing & fullText search"
+    verification_method: "Drive API raw download + SHA-256 comparison against Drive sha256Checksum + exact body byte comparison + regex security scan (0 matches)"
     mirror_commit_sha: "NOT_COMMITTED"
-    git_status: "NOT_APPLICABLE"
-    push_status: "NOT_APPLICABLE"
-    approval_ref: "CEO-CHAT-2026-12-20-FAST-DIRECT-CURRENT-BRANCH"
-    error_or_exclusion_reason: "Independent game QA report has not been uploaded to Drive yet."
-    notes: "QA agent should upload reports to My games/Sarbaz Sefr/02_QA_REPORTS/."
+    git_status: "NOT_COMMITTED"
+    push_status: "PENDING"
+    approval_ref: "CEO-CHAT-2026-12-20-SYNC-QA-REPORT"
+    error_or_exclusion_reason: "NONE"
+    notes: "Mirrored verbatim (redaction_status: NONE) from Agent-Sync/ subfolder where QA placed it (original Drive file left untouched). IMPORTANT: mirror verification PASS refers ONLY to byte-integrity/mirror sync; the QA report's own game verdict is WITHHOLD implementation/release acceptance due to UI-01 (Blocker), UI-02 (High), and UX-03 (Medium) on commit 4156fd8c6093688867ba2dc715b13e5ebfba0445. Actual commit SHA recorded in handover and next append-only SYNC-LOG run."
 
   - document_id: "DOC-QA-SYNC-002"
     category: "qa"
@@ -214,9 +214,9 @@ These items exist inside `My games/Sarbaz Sefr/` but are **intentionally exclude
 excluded_artifacts_and_references:
   - ref_id: "REF-CTRL-001"
     logical_source_ref: "My games/Sarbaz Sefr/00_PROJECT_CONTROL/CANONICAL-SOURCE.md"
-    source_modified_at: "2026-12-20T19:42:38.039Z"
-    source_sha256: "3a4c6485cc8e476e9bf42646274264de98206532578020e80b09f70f499b56b1"
-    size_bytes: 2528
+    source_modified_at: "2026-12-20T19:56:43.768Z"
+    source_sha256: "7d9a374dd30109621caf5989a239962fdc7c45b0a34bd29abfd7d1c8e75f7473"
+    size_bytes: 2834
     availability_status: "PROVIDED"
     sync_status: "EXCLUDED"
     reason: "Drive workspace pointer file created by SARBAZ-OPS-001; not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."

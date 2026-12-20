@@ -1,8 +1,8 @@
 # Sarbaz Sefr — Agent-Sync Index
 
 Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agent-sync/`).
-**Last Updated (UTC):** `2026-12-20T19:54:42Z`
-**Latest Sync Run:** `SYNC-RUN-20261220-01` (`overall_sync_status: BLOCKED` — infrastructure bootstrapped; 0 canonical report files in Drive yet)
+**Last Updated (UTC):** `2026-12-20T20:11:54Z`
+**Latest Sync Run:** `SYNC-RUN-20261220-02` (`overall_sync_status: BLOCKED` — `SARBAZ-QA-001` v01 `SYNCED`; 6 other expected records still `NOT_IN_DRIVE`)
 
 ## Core Mirror Records
 
@@ -15,7 +15,7 @@ Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agen
 | Category | Mirror Directory | Drive Drop Location | Latest Mirrored Version | Availability Status | Sync Status |
 |---|---|---|---|---|---|
 | Engineering | [`engineering/`](./engineering/) | `My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/` | `NONE` (`SARBAZ-ENG-001` chat-only) | `NOT_IN_DRIVE` | `BLOCKED` |
-| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` | `NONE` (`SARBAZ-QA-001` pending; `SARBAZ-QA-SYNC-002` chat-only) | `NOT_IN_DRIVE` | `BLOCKED` |
+| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` *(note: v01 mirrored from `Agent-Sync/`)* | [`SARBAZ-QA-001 v01`](./qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md) — **Verdict: WITHHOLD acceptance (`UI-01` Blocker, `UI-02` High, `UX-03` Medium)** | `PROVIDED` | `SYNCED` |
 | Task Board | [`task-board/`](./task-board/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 | Decisions | [`decisions/`](./decisions/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 | Discussions | [`discussions/`](./discussions/) | `My games/Sarbaz Sefr/01_DOCUMENTATION/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
