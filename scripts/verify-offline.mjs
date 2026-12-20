@@ -1,7 +1,13 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { stat, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
+
+const offlineHtmlPath = "public/sarbaz-sefr.html";
+const devUrl = process.env.BASE_URL || "http://localhost:5173";
+const expectedEmbeddedImages = 51;
+const expectedEmbeddedFonts = 3;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined, args: ["--no-sandbox"] });
 const context = await browser.newContext({
@@ -42,7 +48,7 @@ const decoded = await page.evaluate(() =>
     ),
   ),
 );
-assert.equal(decoded.length, 31, "ten backgrounds, eleven idle portraits, eight two-frame walk strips and two hero portraits are embedded");
+assert.equal(decoded.length, expectedEmbeddedImages, "thirteen backgrounds, eleven idle portraits, eight two-frame walk strips, two 8-frame hero sheets, three animal sprites, twelve painted props/hazards and two hero portraits are embedded");
 assert.ok(decoded.every((width) => width > 0), "every embedded image decodes");
 assert.equal(
   await page.evaluate(() => document.fonts.check("900 20px Vazirmatn")),
@@ -71,7 +77,7 @@ const landscape = await browser.newContext({
   hasTouch: true,
 });
 const mobile = await landscape.newPage();
-await mobile.goto("http://localhost:5173", { waitUntil: "networkidle" });
+await mobile.goto(devUrl, { waitUntil: "networkidle" });
 await mobile.getByRole("button", { name: "شروع ماجرا" }).click();
 await mobile.waitForSelector(".cutscene");
 await mobile.locator(".cut-skip").click();
@@ -90,13 +96,21 @@ assert.equal(
 );
 await mobile.evaluate(() => document.exitFullscreen());
 
+const rawHtml = await readFile(offlineHtmlPath);
+const sha256 = createHash("sha256").update(rawHtml).digest("hex");
+const embeddedFonts = (rawHtml.toString("utf8").match(/data:font\//g) ?? []).length;
+assert.equal(embeddedFonts, expectedEmbeddedFonts, "three Vazirmatn font weights are embedded");
+
 const report = {
   offline: "passed",
   embeddedFonts: "passed",
+  embeddedImageCount: decoded.length,
+  embeddedFontCount: embeddedFonts,
   gameMenuFlow: "passed",
   landscapeTouch: "passed",
   fullscreenTouch: "passed",
-  bytes: (await stat("public/sarbaz-sefr.html")).size,
+  bytes: (await stat(offlineHtmlPath)).size,
+  sha256,
   networkRequests: network.length,
   browserErrors: errors,
 };

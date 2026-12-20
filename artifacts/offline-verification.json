@@ -1,10 +1,13 @@
 {
   "offline": "passed",
   "embeddedFonts": "passed",
+  "embeddedImageCount": 51,
+  "embeddedFontCount": 3,
   "gameMenuFlow": "passed",
   "landscapeTouch": "passed",
   "fullscreenTouch": "passed",
-  "bytes": 7002394,
+  "bytes": 7011965,
+  "sha256": "9f8eb81b99563189364bc5a7abfce3e3f0460273b410e9cf3b867837d283a7a7",
   "networkRequests": 0,
   "browserErrors": []
 }

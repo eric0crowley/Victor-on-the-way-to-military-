@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const file = 'public/sarbaz-sefr.html';
-const [html, metadata] = await Promise.all([readFile(file, 'utf8'), stat(file)]);
+const [raw, metadata] = await Promise.all([readFile(file), stat(file)]);
+const html = raw.toString('utf8');
+const sha256 = createHash('sha256').update(raw).digest('hex');
 assert.match(html, /^<!doctype html>/i, 'offline export begins with a doctype');
 assert.match(html, /<html[^>]+lang="fa"[^>]+dir="rtl"/i, 'Persian RTL document metadata is present');
 assert.match(html, /<script\s+type="module"[^>]*>[\s\S]*?<\/script>/i, 'application module is inline');
@@ -18,7 +21,7 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 51, 'thirteen backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, twelve painted environment props/hazards and two hero portraits are embedded');
+assert.equal(embeddedImages, 51, 'thirteen backgrounds, eleven idle portraits, eight animated walk loops, two 8-frame hero sheets, cat/goat/rat sprites, twelve painted environment props/hazards and two hero portraits are embedded');
 const heroSheets = ['hero-civil', 'hero-army'];
 for (const name of heroSheets) {
   const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
@@ -72,4 +75,4 @@ for (const name of walkLoops) {
 }
 assert.ok(embeddedFonts >= 3, 'font files are embedded');
 assert.ok(metadata.size < 10 * 1024 * 1024, `offline file remains under 10 MB (${metadata.size} bytes)`);
-console.log(JSON.stringify({ file, bytes: metadata.size, embeddedImages, embeddedFonts, remoteResources: 0, standaloneReferences: 0, behaviorTested: false }, null, 2));
+console.log(JSON.stringify({ file, bytes: metadata.size, sha256, embeddedImages, embeddedFonts, remoteResources: 0, standaloneReferences: 0, behaviorTested: false }, null, 2));
