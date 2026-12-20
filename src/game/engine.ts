@@ -7,7 +7,9 @@ import {
 import { AudioEngine } from './audio';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
 import { overlapsGroundHazard } from './collision';
+import { defaultComfort, triggerHaptic, type ComfortPrefs } from './comfort';
 import { CutscenePlayer, type CutSnap } from './cutscene';
+import { GhostRecorder, isGhostMode, sampleGhostAt, type GhostStore } from './ghost';
 import { evaluateResults, nextRouteForLevel } from './progress';
 import {
   PHYSICS,
@@ -80,6 +82,11 @@ export class GameEngine {
   private lightCtx: CanvasRenderingContext2D | null;
   private fireflySprite: HTMLCanvasElement | null = null;
   private vignetteCache: { key: string; width: number; gradient: CanvasGradient } | null = null;
+  private minimapCache: { levelIndex: number; canvas: HTMLCanvasElement } | null = null;
+  private comfort: ComfortPrefs = defaultComfort(false);
+  private ghostRecorder = new GhostRecorder();
+  private ghosts: GhostStore = {};
+  private onGhostSave?: (levelIndex: number, elapsed: number, frames: readonly (readonly [number, number, 1 | -1])[]) => void;
   private observer: ResizeObserver;
   private width = 1280;
   private scale = 1;
@@ -137,8 +144,9 @@ export class GameEngine {
     onComplete: (level: number, score: number, stars: number, grade: string) => void,
     onCutEnd: (id: string, replay: boolean) => void,
     onNext?: (levelIndex: number) => void,
+    onGhostSave?: (levelIndex: number, elapsed: number, frames: readonly (readonly [number, number, 1 | -1])[]) => void,
   ) {
-    this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd; this.onNext = onNext;
+    this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd; this.onNext = onNext; this.onGhostSave = onGhostSave;
     this.light = document.createElement('canvas'); this.lightCtx = this.light.getContext('2d');
     this.initFireflySprite();
     if (typeof matchMedia === 'function') {
@@ -174,6 +182,7 @@ export class GameEngine {
       heads: this.heads, images: this.images,
       sfx: (name) => this.audio.sfx(name), music: (key) => this.audio.playTheme(key), stopMusic: () => this.audio.stopMusic(),
       kick: (n) => this.kick(n), flash: () => { this.flash = 0.5; this.flashColor = '255,244,214'; },
+      reduceMotion: () => this.reduceMotion || this.comfort.reduceFlash,
       onSnap: (snap) => { this.state.cut = snap; this.emit(); },
       onEnd: (id) => { const replay = this.cut.isReplay; this.state = { ...this.state, phase: 'menu', cut: null }; this.emit(); this.onCutEnd(id, replay); },
     });
@@ -285,6 +294,8 @@ export class GameEngine {
   setFaces(before: string, after: string, name: string) { this.heads.before.src = before; this.heads.after.src = after; this.friendName = name || 'رفیق'; }
   setSound(enabled: boolean) { this.audio.setEnabled(enabled); }
   setSeen(ids: string[]) { this.seen = new Set(ids); }
+  setComfort(prefs: ComfortPrefs) { this.comfort = prefs; this.pauseDrawn = false; }
+  setGhosts(store: GhostStore) { this.ghosts = store; }
 
   /* ---------------- flow ---------------- */
   startCutscene(id: string, replay = false) {
@@ -317,6 +328,8 @@ export class GameEngine {
     this.bossRng = (0x9e3779b9 ^ ((index + 1) * 0x85ebca6b)) >>> 0; this.bossPattern = 0;
     this.checkpointX = level.startX; this.messageTime = 6; this.invulnerable = 1; this.hurtTimer = 0; this.landSquash = 0; this.coyote = 0; this.jumpBuffer = 0;
     this.chaserX = level.startX - 560; this.chaseT = 0;
+    this.ghostRecorder.reset();
+    this.minimapCache = null;
     this.boss = level.boss ? { kind: level.boss.kind, hp: level.boss.hp, max: level.boss.hp, x: this.width - 190, atk: null, atkT: 0, atkEnd: 0, cool: 2.6, flash: 0, dead: false, deadT: 0, script: [], last: '', raise: 0, phase: 1, shift: 0 } : null;
     this.audio.unlock(); this.audio.pause(false); this.audio.playTheme(level.id);
     if (level.boss) { this.banner('ready', 1.9); this.audio.sfx('ready'); }
@@ -398,6 +411,11 @@ export class GameEngine {
     this.state.phase = 'complete'; this.state.message = level.ending; this.state.banner = '';
     this.pendingMessage = null;
     this.audio.stopMusic(); this.audio.sfx('win');
+    triggerHaptic('complete', this.comfort, this.reduceMotion);
+    if (isGhostMode(level.mode)) {
+      this.ghostRecorder.sample(0.1, this.player.x, this.player.y, this.player.facing);
+      this.onGhostSave?.(this.state.level, this.state.elapsed, this.ghostRecorder.frames);
+    }
     this.onComplete(this.state.level, this.state.score, this.state.stars, this.state.grade);
     this.burst(this.player.x, this.player.y - 70, 40); this.flash = 0.7; this.flashColor = '255,244,200'; addCameraZoom(this.cam, 0.03, this.reduceMotion); this.kick(4, 0, 0, -1);
     this.emit();
@@ -424,7 +442,7 @@ export class GameEngine {
     if (this.invulnerable > 0 && !fall) return;
     this.state.lives--; this.hitsTaken++; this.invulnerable = 2.2; this.hurtTimer = 1.2;
     this.audio.sfx('hurt'); this.kick(7, 0.09); this.flash = 0.5; this.flashColor = '224,60,50'; this.pop(this.player.x, this.player.y - 110, 'آخ!', '#ff7a66', 22);
-    try { navigator.vibrate?.(40); } catch { /* vibration is optional */ }
+    triggerHaptic('damage', this.comfort, this.reduceMotion);
     this.burst(this.player.x, this.player.y - 40, 12, '#ed7654');
     if (level.mode !== 'boss') this.say(['گروهبان: سرباز! با چشم باز هم می‌شه راه رفت!', 'یه چایی بخور، دوباره امتحان کن!', 'این یکی رو ندیدیم. ادامه بده، رفیق!'][this.state.lives % 3]);
     if (fall) {
@@ -483,7 +501,7 @@ export class GameEngine {
     if (this.abilities.dash && this.dashBuffer > 0 && this.dashCd <= 0 && !this.dashUsed && this.dashTime <= 0) {
       this.dashDir = right && !left ? 1 : left && !right ? -1 : p.facing || 1;
       this.dashTime = PHYSICS.dashDuration; this.dashUsed = true; this.dashBuffer = 0;
-      this.audio.sfx('dash'); this.burst(p.x, p.y - 40, 8, '#bff2ff'); this.kick(1.2, 0, this.dashDir, 0.2);
+      this.audio.sfx('dash'); triggerHaptic('dash', this.comfort, this.reduceMotion); this.burst(p.x, p.y - 40, 8, '#bff2ff'); this.kick(1.2, 0, this.dashDir, 0.2);
     }
     if (this.dashTime > 0) {
       this.dashTime -= dt; p.vx = this.dashDir * PHYSICS.dashSpeed; p.vy = 0; p.facing = this.dashDir;
@@ -504,7 +522,7 @@ export class GameEngine {
     if (this.jumpBuffer > 0 && !p.crouch && (this.dashTime <= 0 || canDashJump)) {
       if (this.coyote > 0) {
         if (canDashJump) { this.dashTime = 0; this.dashCd = mode === 'boss' ? PHYSICS.bossDashCooldown : PHYSICS.dashCooldown; p.vx = this.dashDir * Math.max(PHYSICS.walkSpeed, PHYSICS.dashExitSpeed); }
-        p.vy = PHYSICS.jumpVy; p.grounded = false; this.standingPlatform = -1; this.coyote = 0; this.jumpBuffer = 0; this.audio.sfx('jump'); this.dust(p.x, p.y, 5, 90);
+        p.vy = PHYSICS.jumpVy; p.grounded = false; this.standingPlatform = -1; this.coyote = 0; this.jumpBuffer = 0; this.audio.sfx('jump'); triggerHaptic('jump', this.comfort, this.reduceMotion); this.dust(p.x, p.y, 5, 90);
       } else if (this.airJumps > 0) {
         p.vy = PHYSICS.doubleJumpVy; this.airJumps--; this.jumpBuffer = 0; this.audio.sfx('double');
         for (let i = 0; i < 8; i++) this.particles.push({ x: p.x + (i - 3.5) * 5, y: p.y - 4, vx: (i - 3.5) * 24, vy: 40 + Math.random() * 40, life: 0.5, max: 0.5, color: '#d9f4ff', size: 3 });
@@ -699,6 +717,9 @@ export class GameEngine {
       reduceMotion: this.reduceMotion,
     }, dt);
     this.state.progress = mode === 'boss' ? 0 : Math.min(1, p.x / (level.width - 140));
+    if (isGhostMode(mode)) {
+      this.ghostRecorder.sample(dt, p.x, p.y, p.facing);
+    }
     if (!['boss', 'escape'].includes(mode) && p.x > level.width - 245 && !this.state.message) this.say(this.state.collected >= this.state.total ? 'رسیدی! برای پایان مأموریت E رو بزن.' : 'هنوز همه‌چیز رو جمع نکردی!');
     Object.assign(this.state, {
       detect: this.detect, deaths: this.deaths, double: this.abilities.double, dash: this.abilities.dash,
@@ -780,7 +801,7 @@ export class GameEngine {
       if (pr.pink && !p.grounded && this.jumpBuffer > 0 && pr.x + rw + 22 > hb.x0 && pr.x - rw - 22 < hb.x1 && pr.y + rh + 22 > hb.y0 && pr.y - rh - 22 < hb.y1) {
         this.jumpBuffer = 0; p.vy = PHYSICS.parryVy; this.dashUsed = false; this.airJumps = this.abilities.double ? 1 : 0;
         this.state.super = Math.min(5, this.state.super + 1); this.state.parries++; this.invulnerable = Math.max(this.invulnerable, 0.35);
-        this.audio.sfx('parry'); this.kick(2, 0.09, 0, -1); this.flash = 0.35; this.flashColor = '255,170,220'; this.burst(pr.x, pr.y, 16, '#ff9ccb'); this.pop(pr.x, pr.y - 30, 'پری!', '#ff9ccb', 22);
+        this.audio.sfx('parry'); triggerHaptic('parry', this.comfort, this.reduceMotion); this.kick(2, 0.09, 0, -1); this.flash = 0.35; this.flashColor = '255,170,220'; this.burst(pr.x, pr.y, 16, '#ff9ccb'); this.pop(pr.x, pr.y - 30, 'پری!', '#ff9ccb', 22);
         return false;
       }
       if (!b.dead && pr.x + rw > hb.x0 && pr.x - rw < hb.x1 && pr.y + rh > hb.y0 && pr.y - rh < hb.y1) { this.hurt(); if (pr.kind !== 'ring' && pr.kind !== 'wave' && pr.kind !== 'soup') return false; }
@@ -1195,15 +1216,58 @@ export class GameEngine {
     });
   }
 
+  private getMinimapBase(level: Level): HTMLCanvasElement | null {
+    if (this.minimapCache && this.minimapCache.levelIndex === this.state.level) return this.minimapCache.canvas;
+    if (typeof document === 'undefined') return null;
+    const w = 280; const pad = 4; const h = 22; const k = w / level.width;
+    const canvas = document.createElement('canvas');
+    canvas.width = (w + pad * 2) * 2;
+    canvas.height = (h + 4) * 2;
+    const mc = canvas.getContext('2d');
+    if (!mc) return null;
+    mc.scale(2, 2);
+    mc.fillStyle = 'rgba(22,30,22,.78)';
+    mc.beginPath(); mc.roundRect(0, 2, w + pad * 2, h, 6); mc.fill();
+    mc.strokeStyle = 'rgba(255,244,210,.55)'; mc.lineWidth = 1.4;
+    mc.beginPath(); mc.roundRect(0, 2, w + pad * 2, h, 6); mc.stroke();
+    // Ground line with carved gaps so the player reads topology at a glance.
+    mc.fillStyle = 'rgba(255,248,220,.45)';
+    mc.fillRect(pad, 13, w, 2);
+    mc.fillStyle = 'rgba(18,16,12,.92)';
+    level.gaps.forEach((g) => mc.fillRect(pad + g.x * k, 12, Math.max(2, g.w * k), 5));
+    // Elevated platforms & springs.
+    mc.fillStyle = 'rgba(220,210,180,.52)';
+    level.platforms.forEach((pl) => {
+      const py = 13 - Math.min(8, Math.max(0, (GROUND - pl.y) * 0.032));
+      mc.fillRect(pad + pl.x * k, py, Math.max(3, pl.w * k), 1.8);
+    });
+    mc.fillStyle = '#f6c35a';
+    level.springs.forEach((sx) => mc.fillRect(pad + sx * k - 1, 10, 2.2, 4));
+    // Checkpoints and exit gate.
+    mc.fillStyle = 'rgba(156,240,180,.7)';
+    level.checkpoints.forEach((cx) => mc.fillRect(pad + cx * k, 9, 1.6, 8));
+    mc.fillStyle = '#6bdc8a';
+    mc.fillRect(pad + (level.width - 150) * k - 1.5, 8, 3, 10);
+    this.minimapCache = { levelIndex: this.state.level, canvas };
+    return canvas;
+  }
+
   private drawMinimap(level: Level) {
-    const c = this.ctx; const w = 280; const x0 = this.width / 2 - w / 2; const y0 = 58; const k = w / level.width;
-    c.save(); c.fillStyle = 'rgba(40,52,40,.55)'; c.fillRect(x0 - 4, y0 - 6, w + 8, 22); c.strokeStyle = 'rgba(255,248,220,.5)'; c.lineWidth = 1.4; c.strokeRect(x0 - 4, y0 - 6, w + 8, 22);
-    c.fillStyle = 'rgba(255,248,220,.35)'; c.fillRect(x0, y0 + 4, w, 2);
-    level.checkpoints.forEach((cx) => { c.fillStyle = 'rgba(255,248,220,.5)'; c.fillRect(x0 + cx * k, y0 + 1, 1.6, 8); });
-    level.pickups.forEach((it, i) => { if (!this.collected.has(1000 + i)) { c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(x0 + it.x * k, y0 + 5, 3.2, 0, 7); c.fill(); } });
-    level.abilities.forEach((ab, i) => { if (!this.abilityGot.has(i)) { c.fillStyle = '#7fe3ff'; c.beginPath(); c.arc(x0 + ab.x * k, y0 + 5, 3.8, 0, 7); c.fill(); } });
-    c.fillStyle = '#6bdc8a'; c.fillRect(x0 + (level.width - 150) * k - 1.5, y0 + 1, 3, 8);
-    c.fillStyle = '#ff7a3d'; c.beginPath(); c.moveTo(x0 + this.player.x * k, y0 - 2); c.lineTo(x0 + this.player.x * k - 4, y0 - 8); c.lineTo(x0 + this.player.x * k + 4, y0 - 8); c.closePath(); c.fill();
+    const c = this.ctx; const w = 280; const pad = 4; const x0 = this.width / 2 - w / 2; const y0 = 58; const k = w / level.width;
+    const base = this.getMinimapBase(level);
+    c.save();
+    if (base) c.drawImage(base, x0 - pad, y0 - 8, w + pad * 2, 26);
+    else { c.fillStyle = 'rgba(22,30,22,.78)'; c.fillRect(x0 - pad, y0 - 6, w + pad * 2, 22); }
+    for (let i = 0; i < level.pickups.length; i++) {
+      if (this.collected.has(1000 + i)) continue;
+      const it = level.pickups[i]; c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(x0 + it.x * k, y0 + 5, 3.2, 0, Math.PI * 2); c.fill();
+    }
+    for (let i = 0; i < level.abilities.length; i++) {
+      if (this.abilityGot.has(i)) continue;
+      const ab = level.abilities[i]; c.fillStyle = '#7fe3ff'; c.beginPath(); c.arc(x0 + ab.x * k, y0 + 5, 3.8, 0, Math.PI * 2); c.fill();
+    }
+    const px = x0 + this.player.x * k;
+    c.fillStyle = '#ff7a3d'; c.beginPath(); c.moveTo(px, y0 - 1); c.lineTo(px - 4.2, y0 - 8); c.lineTo(px + 4.2, y0 - 8); c.closePath(); c.fill();
     c.restore();
   }
 
@@ -1237,7 +1301,7 @@ export class GameEngine {
       c.save(); c.translate(this.cam.shakeX, this.cam.shakeY);
       this.cut.draw(c, this.width);
       c.restore();
-      if (!this.reduceMotion && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
+      if (!this.reduceMotion && !this.comfort.reduceFlash && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
       return;
     }
     const menu = this.state.phase === 'menu'; const level = LEVELS[this.state.level]; const night = level.backdrop === 'night' || level.backdrop === 'rooftops';
@@ -1292,6 +1356,28 @@ export class GameEngine {
         else if (cx > -260) { this.shadow(cx, GROUND, 60); this.boil(cx, GROUND, 9, () => drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1 }, 2.15)); }
       }
       if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
+      // Personal-best Ghost Runner on precision / escape stages (skips expensive portrait filter).
+      if (this.comfort.showGhost && isGhostMode(mode)) {
+        const bestGhost = this.ghosts[String(this.state.level)];
+        const pose = bestGhost ? sampleGhostAt(bestGhost.frames, this.state.elapsed) : null;
+        if (pose) {
+          const gx = pose.x - this.camera;
+          if (gx > -80 && gx < this.width + 80) {
+            c.save();
+            c.globalAlpha = 0.36;
+            drawHero(c, head, gx, pose.y, { facing: pose.facing, walk: this.state.elapsed * 9, moving: 1, crouch: false, air: pose.y < GROUND - 2, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, ghost: true }, 1);
+            c.globalAlpha = 0.85;
+            c.font = '800 10px Vazirmatn, sans-serif';
+            c.textAlign = 'center';
+            c.fillStyle = '#8ef5f0';
+            c.strokeStyle = 'rgba(12,24,28,.9)';
+            c.lineWidth = 3;
+            c.strokeText('رکورد قبلی', gx, pose.y - 122);
+            c.fillText('رکورد قبلی', gx, pose.y - 122);
+            c.restore();
+          }
+        }
+      }
       this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true, ghost: true }, 1); c.globalAlpha = 1; });
       const px = p.x - this.camera;
       this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
@@ -1299,7 +1385,7 @@ export class GameEngine {
       this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0 }));
       c.globalAlpha = 1;
       lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
-      this.projs.forEach((pr) => lights.push({ x: pr.x, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x, y: s.y, r: 60, warm: 0.6 }));
+      this.projs.forEach((pr) => lights.push({ x: pr.x - this.camera, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x - this.camera, y: s.y, r: 60, warm: 0.6 }));
       if (mode === 'stealth') level.hides.forEach((h) => {
         const x = h.x - this.camera; if (x < -90 || x > this.width + 90) return; const near = Math.abs(p.x - h.x) < 60;
         if (this.hidden && Math.abs(p.x - h.x) < 46) { if (NEW_DECOR.has(h.kind as never)) drawDecor2(c, h as never, x, GROUND, this.time); else drawDecor(c, h as never, x, GROUND, this.time, night); }
@@ -1323,7 +1409,7 @@ export class GameEngine {
     this.drawAmbient(level, true);
     c.restore();
     this.drawVignette(level);
-    if (!this.reduceMotion && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
+    if (!this.reduceMotion && !this.comfort.reduceFlash && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
     if (!menu) {
       const intro = level.mode === 'boss' ? 2.2 : 1.2; const k = Math.max(0, Math.min(1, (intro - this.state.elapsed) / 0.5));
       if (k > 0) { const h = 54 * (k * k * (3 - 2 * k)); c.fillStyle = 'rgba(8,10,8,.96)'; c.fillRect(0, 0, this.width, h); c.fillRect(0, 480 - h, this.width, h); }

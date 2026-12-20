@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Expand, Eye, Flag, Gamepad2, Heart, HelpCircle, Home, Lock, Mail,
-  Moon, Pause, Play, RotateCcw, Shield, Skull, SkipForward, Sparkles, Star, Swords, Timer, Upload, UserRoundPen, Volume2, VolumeX, X, Zap,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronLeft, ChevronsUp, Clapperboard, Coffee, Copy, Download, Expand, Eye, Flag, Gamepad2, Ghost, Heart, HelpCircle, Home, Lock, Mail,
+  Moon, Pause, Play, RotateCcw, Shield, Skull, SkipForward, SlidersHorizontal, Sparkles, Star, Swords, Timer, Upload, UserRoundPen, Volume2, VolumeX, X, Zap,
 } from 'lucide-react';
 import { GameEngine, type GameSnapshot } from './game/engine';
+import { COMFORT_STORAGE_KEY, HUD_SCALE_MAX, HUD_SCALE_MIN, applyComfort, parseComfort, type ComfortPrefs } from './game/comfort';
+import { GHOST_STORAGE_KEY, parseGhostStore, saveGhostIfBest, type GhostSample, type GhostStore } from './game/ghost';
 import { CHAPTERS, LEVELS, MODE_LABEL, isHeart, persian, stripHeart } from './game/levels';
+import { resolveBackAction } from './game/navigation';
 import {
   STORAGE_KEYS,
+  decodeBackup,
+  encodeBackup,
+  mergeBackup,
   mergeCompletion,
   nextRouteForLevel,
   parseProfile,
@@ -19,7 +25,7 @@ import {
 } from './game/progress';
 import { SCENES } from './game/story';
 
-type Modal = 'help' | 'character' | 'story' | null;
+type Modal = 'help' | 'character' | 'story' | 'settings' | null;
 
 const FACE_BEFORE = '/images/head-smile.png';
 const FACE_AFTER = '/images/head-buzz.png';
@@ -47,6 +53,13 @@ function loadProgress(): Progress {
 function loadSeen(): string[] {
   return parseSeen(readStored(STORAGE_KEYS.seen), Object.keys(SCENES));
 }
+function loadComfort(): ComfortPrefs {
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return parseComfort(readStored(COMFORT_STORAGE_KEY), calm);
+}
+function loadGhosts(): GhostStore {
+  return parseGhostStore(readStored(GHOST_STORAGE_KEY), LEVELS.length);
+}
 
 function PixelHeart({ empty = false }: { empty?: boolean }) {
   return <svg viewBox="0 0 24 22" aria-hidden="true" className={`pixel-heart ${empty ? 'empty' : ''}`}>
@@ -73,10 +86,14 @@ export default function App() {
   const [draft, setDraft] = useState<Profile>(profile);
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [seen, setSeen] = useState<string[]>(loadSeen);
+  const [comfort, setComfort] = useState<ComfortPrefs>(loadComfort);
+  const [ghosts, setGhosts] = useState<GhostStore>(loadGhosts);
   const [modal, setModal] = useState<Modal>(null);
   const [levelSelect, setLevelSelect] = useState(false);
   const [toast, setToast] = useState('');
   const [uploadError, setUploadError] = useState('');
+  const [backupCode, setBackupCode] = useState('');
+  const [backupStatus, setBackupStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const level = LEVELS[game.level];
   const chapter = CHAPTERS[level.chapter - 1];
   const totalStars = Object.values(progress.stars ?? {}).reduce((a, b) => a + b, 0);
@@ -114,13 +131,32 @@ export default function App() {
     frameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
 
+  const handleGhostSave = useCallback((levelIndex: number, elapsed: number, frames: readonly GhostSample[]) => {
+    setGhosts((previous) => {
+      const result = saveGhostIfBest(previous, levelIndex, elapsed, frames);
+      if (!result.improved) return previous;
+      store(GHOST_STORAGE_KEY, result.store);
+      gameRef.current?.setGhosts(result.store);
+      return result.store;
+    });
+  }, []);
+
   useEffect(() => {
     if (!canvasRef.current) return;
-    const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded, handleNext);
-    gameRef.current = engine; engine.setSeen(loadSeen());
+    const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded, handleNext, handleGhostSave);
+    gameRef.current = engine;
+    engine.setSeen(loadSeen());
+    engine.setComfort(loadComfort());
+    engine.setGhosts(loadGhosts());
     return () => { engine.destroy(); gameRef.current = null; };
-  }, [completed, cutEnded, handleNext]);
+  }, [completed, cutEnded, handleNext, handleGhostSave]);
   useEffect(() => { gameRef.current?.setSound(sound); store(STORAGE_KEYS.sound, sound); }, [sound]);
+  useEffect(() => {
+    applyComfort(comfort);
+    gameRef.current?.setComfort(comfort);
+    store(COMFORT_STORAGE_KEY, comfort);
+  }, [comfort]);
+  useEffect(() => { gameRef.current?.setGhosts(ghosts); }, [ghosts]);
   useEffect(() => {
     gameRef.current?.setFaces(profile.before || FACE_BEFORE, profile.after || FACE_AFTER, profile.name);
     if (!store(STORAGE_KEYS.profile, profile)) {
@@ -130,25 +166,32 @@ export default function App() {
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 3500); return () => clearTimeout(timer); }, [toast]);
 
   useEffect(() => {
-    if (!modal) return;
+    const anyOverlay = Boolean(modal) || levelSelect;
+    if (!anyOverlay) return;
     const previous = document.activeElement as HTMLElement | null;
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     const timer = setTimeout(() => dialog?.querySelector<HTMLButtonElement>('button')?.focus(), 30);
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.stopImmediatePropagation(); setModal(null); }
+      if (event.key === 'Escape') {
+        const action = resolveBackAction({ modalOpen: Boolean(modal), levelSelectOpen: levelSelect, phase: game.phase });
+        if (action === 'close-modal') { event.stopImmediatePropagation(); setModal(null); }
+        else if (action === 'close-level-select') { event.stopImmediatePropagation(); setLevelSelect(false); }
+        return;
+      }
       if (event.key !== 'Tab' || !dialog) return;
-      const elements = [...dialog.querySelectorAll<HTMLElement>('button, input:not([hidden]), a[href]')].filter((element) => !element.hasAttribute('disabled'));
+      const elements = [...dialog.querySelectorAll<HTMLElement>('button, input:not([hidden]), textarea, a[href]')].filter((element) => !element.hasAttribute('disabled'));
       const first = elements[0]; const last = elements[elements.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     document.addEventListener('keydown', handleKey, true);
     const overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { clearTimeout(timer); document.removeEventListener('keydown', handleKey, true); document.body.style.overflow = overflow; previous?.focus(); };
-  }, [modal]);
+  }, [modal, levelSelect, game.phase]);
 
   function openModal(type: Modal) {
     gameRef.current?.pause();
     if (type === 'character') { setDraft(profile); setUploadError(''); }
+    if (type === 'settings') { setBackupCode(''); setBackupStatus(null); }
     setModal(type);
   }
   function scrollToGame() { setTimeout(() => frameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); }
@@ -184,7 +227,13 @@ export default function App() {
       const crop = Math.min(image.width, image.height * 0.75);
       ctx.drawImage(image, (image.width - crop) / 2, Math.max(0, (image.height - crop / 0.75) * 0.25), crop, crop / 0.75, PAD, PAD, W, H);
       ctx.restore(); ctx.filter = 'none'; ctx.beginPath(); ctx.ellipse(canvas.width / 2, canvas.height / 2, W / 2, H / 2, 0, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.strokeStyle = '#2d2a24'; ctx.stroke();
-      setDraft((previous) => ({ ...previous, [which]: canvas.toDataURL('image/png') })); URL.revokeObjectURL(url);
+      let encoded = canvas.toDataURL('image/png');
+      // Prefer WebP when PNG exceeds 300KB so custom portraits stay comfortably under localStorage quotas.
+      if (encoded.length > 300_000) {
+        const webp = canvas.toDataURL('image/webp', 0.84);
+        if (webp.startsWith('data:image/webp') && webp.length < encoded.length) encoded = webp;
+      }
+      setDraft((previous) => ({ ...previous, [which]: encoded })); URL.revokeObjectURL(url);
     };
     image.onerror = () => { setUploadError('این عکس باز نشد. یک عکس JPG یا PNG امتحان کن.'); URL.revokeObjectURL(url); };
     image.src = url;
@@ -229,6 +278,7 @@ export default function App() {
               <div className="console-caption"><span className="live-light" /><span>{chapter.face}</span><span className="toolbar-slash">/</span><span className="toolbar-level">{level.title}</span></div>
               <div className="console-tools">
                 <button title={sound ? 'خاموش کردن صدا' : 'روشن کردن صدا'} aria-label={sound ? 'خاموش کردن صدا' : 'روشن کردن صدا'} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
+                <button title="تنظیمات و پشتیبان‌گیری" aria-label="تنظیمات و پشتیبان‌گیری" onClick={() => openModal('settings')}><SlidersHorizontal size={16} /></button>
                 <span className="toolbar-divider" />
                 <button title={game.phase === 'playing' ? 'توقف بازی' : 'ادامه بازی'} aria-label={game.phase === 'playing' ? 'توقف بازی' : 'ادامه بازی'} onClick={() => game.phase === 'playing' ? gameRef.current?.pause() : game.phase === 'paused' ? gameRef.current?.resume() : game.phase === 'menu' ? begin() : undefined}>{game.phase === 'playing' ? <Pause size={16} /> : <Play size={16} />}</button>
                 <button title="شروع دوباره مرحله" aria-label="شروع دوباره مرحله" onClick={() => start()}><RotateCcw size={16} /></button>
@@ -437,6 +487,83 @@ export default function App() {
                     <span><b>{scene.title}</b><small>{open ? `${persian(scene.shots.length)} صحنه` : 'هنوز قفله'}</small></span>
                   </button>
                 ); })}
+              </div>
+              <button className="primary-button" onClick={() => setModal(null)}>بستن<Check size={19} /></button>
+            </>}
+
+            {modal === 'settings' && <>
+              <span className="modal-icon"><SlidersHorizontal size={25} /></span>
+              <span className="section-kicker">دسترسی‌پذیری و امنیت پیشرفت</span>
+              <h2 id="modal-title">تنظیمات و پشتیبان‌گیری</h2>
+              <div className="comfort-list">
+                <label className="comfort-slider" htmlFor="hud-scale-range">
+                  <span><b>اندازهٔ نشانگرهای بازی (HUD)</b><small>{persian(Math.round(comfort.hudScale * 100))}٪</small></span>
+                  <input
+                    id="hud-scale-range"
+                    type="range"
+                    min={Math.round(HUD_SCALE_MIN * 100)}
+                    max={Math.round(HUD_SCALE_MAX * 100)}
+                    step={5}
+                    value={Math.round(comfort.hudScale * 100)}
+                    onChange={(event) => setComfort((prev) => ({ ...prev, hudScale: Number(event.target.value) / 100 }))}
+                  />
+                </label>
+                <label className="comfort-row"><input type="checkbox" checked={comfort.highContrast} onChange={(e) => setComfort((p) => ({ ...p, highContrast: e.target.checked }))} /><span><b>کنتراست بالا</b><small>حاشیه و خوانایی قوی‌تر روی همهٔ پس‌زمینه‌ها</small></span></label>
+                <label className="comfort-row"><input type="checkbox" checked={comfort.reduceFlash} onChange={(e) => setComfort((p) => ({ ...p, reduceFlash: e.target.checked }))} /><span><b>کاهش چشمک صفحه</b><small>حذف فلش‌های تمام‌صفحه در برخورد و باس‌فایت</small></span></label>
+                <label className="comfort-row"><input type="checkbox" checked={comfort.haptics} onChange={(e) => setComfort((p) => ({ ...p, haptics: e.target.checked }))} /><span><b>لرزش لمسی (هپتیک)</b><small>روی دستگاه‌های پشتیبان، در پرش، دَش، پری و آسیب</small></span></label>
+                <label className="comfort-row"><input type="checkbox" checked={comfort.showGhost} onChange={(e) => setComfort((p) => ({ ...p, showGhost: e.target.checked }))} /><span><b><Ghost size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> شبح رکورد قبلی</b><small>نمایش سایهٔ سریع‌ترین دویدن در مراحل دقیق و فرار</small></span></label>
+              </div>
+              <div className="backup-box">
+                <h3>کد پشتیبان پیشرفت</h3>
+                <p>شامل مراحل تکمیل‌شده، ستاره‌ها، رتبه‌ها و کات‌سین‌های دیده شده (بدون عکس چهره برای کم‌حجم ماندن).</p>
+                <div className="backup-actions">
+                  <button type="button" className="face-upload" onClick={async () => {
+                    const code = encodeBackup(progress, seen);
+                    setBackupCode(code);
+                    try { await navigator.clipboard?.writeText(code); setBackupStatus({ kind: 'ok', text: 'کد پشتیبان ساخته و کپی شد.' }); }
+                    catch { setBackupStatus({ kind: 'ok', text: 'کد پشتیبان ساخته شد؛ آن را از کادر زیر کپی کن.' }); }
+                  }}><Copy size={14} />ساخت و کپی کد</button>
+                  <button type="button" className="face-upload" onClick={() => {
+                    const code = encodeBackup(progress, seen);
+                    const blob = new Blob([JSON.stringify({ format: 'sarbaz-sefr-backup-v1', code, savedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url; link.download = 'sarbaz-sefr-backup.json'; link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
+                    setBackupStatus({ kind: 'ok', text: 'فایل پشتیبان دانلود شد.' });
+                  }}><Download size={14} />دانلود فایل</button>
+                </div>
+                <textarea
+                  className="backup-code"
+                  dir="ltr"
+                  rows={3}
+                  placeholder="SS1...."
+                  aria-label="کد پشتیبان پیشرفت"
+                  value={backupCode}
+                  onChange={(e) => setBackupCode(e.target.value)}
+                />
+                <div className="backup-actions">
+                  <button type="button" className="primary-button backup-restore" onClick={() => {
+                    const raw = backupCode.trim();
+                    let candidate = raw;
+                    if (raw.startsWith('{')) {
+                      try { candidate = String((JSON.parse(raw) as { code?: unknown }).code ?? ''); } catch { candidate = ''; }
+                    }
+                    const decoded = decodeBackup(candidate, LEVELS.length, Object.keys(SCENES));
+                    if (!decoded.ok) { setBackupStatus({ kind: 'error', text: decoded.error }); return; }
+                    const merged = mergeBackup(progress, seen, decoded.data);
+                    setProgress(merged.progress);
+                    setSeen(merged.seen);
+                    gameRef.current?.setSeen(merged.seen);
+                    const okP = store(STORAGE_KEYS.progress, merged.progress);
+                    const okS = store(STORAGE_KEYS.seen, merged.seen);
+                    setBackupStatus({
+                      kind: okP && okS ? 'ok' : 'error',
+                      text: okP && okS ? 'پیشرفت با موفقیت ادغام و ذخیره شد (بهترین رکوردها حفظ شدند).' : 'پیشرفت فقط در این نشست ادغام شد؛ حافظهٔ مرورگر پر است.',
+                    });
+                  }}>بازیابی و ادغام پیشرفت</button>
+                </div>
+                {backupStatus && <p className={backupStatus.kind === 'error' ? 'upload-error' : 'backup-ok'} role="status">{backupStatus.text}</p>}
               </div>
               <button className="primary-button" onClick={() => setModal(null)}>بستن<Check size={19} /></button>
             </>}

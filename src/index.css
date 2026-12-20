@@ -80,7 +80,8 @@ button {
 }
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
   outline: 3px solid #ea8056;
   outline-offset: 5px;
 }
@@ -2981,3 +2982,49 @@ body { min-width:320px; }
 @media(prefers-reduced-motion:reduce) {
  .game-console>.touch-controls .touch-jump.parry-cue { animation:none; }
 }
+
+/* ===== Accessibility, Comfort Scaling, High Contrast, Settings & Backup ===== */
+.game-hud .level-hud { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+.game-hud .score-hud { transform: scale(var(--hud-scale, 1)); transform-origin: top left; }
+.mission-hud { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+.time-hud { transform: scale(var(--hud-scale, 1)); transform-origin: top left; }
+.ability-hud { transform: scale(var(--hud-scale, 1)); transform-origin: top right; }
+.boss-bar { transform: translateX(-50%) scale(var(--hud-scale, 1)); transform-origin: top center; }
+body[data-high-contrast="true"] .game-hud .level-hud,
+body[data-high-contrast="true"] .game-hud .score-hud,
+body[data-high-contrast="true"] .mission-hud,
+body[data-high-contrast="true"] .time-hud,
+body[data-high-contrast="true"] .boss-bar,
+body[data-high-contrast="true"] .super-hud .hp-card {
+  background: #0f110d !important;
+  border: 2px solid #ffe27a !important;
+  box-shadow: 0 0 0 2px #000;
+}
+body[data-high-contrast="true"] button:focus-visible,
+body[data-high-contrast="true"] input:focus-visible,
+body[data-high-contrast="true"] textarea:focus-visible {
+  outline: 3px solid #ffe27a;
+  outline-offset: 3px;
+}
+/* Ensure empty space in touch-control overlays never steals taps from the stage. */
+.touch-controls,
+.game-console>.touch-controls.touch-active:not(.fullscreen-touch-controls) {
+  pointer-events: none !important;
+}
+.touch-controls button { pointer-events: auto; }
+.comfort-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; text-align: right; }
+.comfort-slider { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: rgba(255,248,220,.55); border: 1px solid rgba(45,42,36,.2); border-radius: 10px; color: #2d2a24; }
+.comfort-slider > span { display: flex; justify-content: space-between; align-items: center; }
+.comfort-slider small { font-weight: 800; color: #8c4a16; }
+.comfort-slider input[type="range"] { width: 100%; accent-color: #d97706; }
+.comfort-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; background: rgba(255,248,220,.55); border: 1px solid rgba(45,42,36,.2); border-radius: 10px; cursor: pointer; color: #2d2a24; }
+.comfort-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: #2f5e3b; }
+.comfort-row b { display: block; font-size: 14px; }
+.comfort-row small { display: block; font-size: 11.5px; color: #545044; }
+.backup-box { margin: 0 0 16px; padding: 12px; border: 1px dashed rgba(45,42,36,.35); border-radius: 12px; background: rgba(245,238,215,.65); text-align: right; color: #2d2a24; }
+.backup-box h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.backup-box > p { margin: 0 0 10px; font-size: 12px; color: #545044; line-height: 1.6; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.backup-code { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1.5px solid rgba(45,42,36,.35); background: #fffdf6; color: #24211b; font: 600 12px/1.4 monospace; resize: vertical; }
+.backup-restore { width: 100%; margin-top: 4px; padding-block: 10px; font-size: 14px; }
+.backup-ok { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: #1f5e34; }

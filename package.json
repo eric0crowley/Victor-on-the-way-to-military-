@@ -10,7 +10,12 @@
     "audit:levels": "node --experimental-strip-types scripts/audit-levels.mjs",
     "audit:offline": "node scripts/audit-offline-static.mjs",
     "audit:physics": "node --experimental-strip-types scripts/audit-physics.mjs",
-    "verify:static": "npx tsc --noEmit && npm run build && node scripts/export-html.mjs && npm run audit:levels && npm run audit:physics && npm run audit:offline"
+    "audit:traversal": "node --experimental-strip-types scripts/audit-traversal.mjs",
+    "audit:camera": "node --experimental-strip-types scripts/audit-camera.mjs",
+    "audit:progression": "node --experimental-strip-types scripts/audit-progression.mjs",
+    "audit:perf": "node --experimental-strip-types scripts/audit-perf.mjs",
+    "audit:features": "node --experimental-strip-types scripts/audit-features.mjs",
+    "verify:static": "npx tsc --noEmit && npm run build && node scripts/export-html.mjs && npm run audit:levels && npm run audit:physics && npm run audit:traversal && npm run audit:camera && npm run audit:progression && npm run audit:perf && npm run audit:features && npm run audit:offline"
   },
   "dependencies": {
     "clsx": "2.1.1",

@@ -169,3 +169,142 @@ export function starCriteriaLabel(level: Pick<Level, 'mode' | 'bonuses' | 'par'>
     level.mode === 'precision' ? '≤۸ افتادن' : level.mode === 'boss' ? '≥۲ جان باقی‌مانده' : 'بدون ضربه';
   return `۳★: ${sugarPart} + ${cleanPart} · S: زمان هدف`;
 }
+
+export interface BackupPayload {
+  v: 1;
+  progress: Progress;
+  seen: string[];
+}
+
+const BACKUP_PREFIX = 'SS1';
+const BACKUP_MAX_LENGTH = 32_000;
+
+function fnv1aHex(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(input: string): Uint8Array {
+  const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Encodes progress and seen cutscenes (excluding large custom portrait images)
+ * into a portable, integrity-checked recovery code safe for copy/paste or JSON backup.
+ */
+export function encodeBackup(progress: Progress, seen: readonly string[]): string {
+  const bodyObj = {
+    v: 1,
+    p: {
+      completed: [...new Set(progress.completed)].sort((a, b) => a - b),
+      best: Math.max(0, Math.floor(progress.best || 0)),
+      stars: progress.stars ?? {},
+      scores: progress.scores ?? {},
+      grades: progress.grades ?? {},
+    },
+    s: [...new Set(seen)],
+  };
+  const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(bodyObj)));
+  return `${BACKUP_PREFIX}.${payload}.${fnv1aHex(payload)}`;
+}
+
+export function decodeBackup(
+  rawCode: string,
+  levelCount = LEVELS.length,
+  validSceneIds: readonly string[] = Object.keys(SCENES),
+): { ok: true; data: BackupPayload } | { ok: false; error: string } {
+  const trimmed = String(rawCode ?? '').trim();
+  if (!trimmed) return { ok: false, error: 'کد پشتیبان خالی است.' };
+  if (trimmed.length > BACKUP_MAX_LENGTH) return { ok: false, error: 'حجم کد پشتیبان بیش از حد مجاز است.' };
+  const parts = trimmed.split('.');
+  if (parts.length !== 3 || parts[0] !== BACKUP_PREFIX) {
+    return { ok: false, error: 'قالب کد پشتیبان معتبر نیست.' };
+  }
+  const [, payload, checksum] = parts;
+  if (!/^[A-Za-z0-9_-]+$/.test(payload) || !/^[0-9a-f]{8}$/i.test(checksum)) {
+    return { ok: false, error: 'کد پشتیبان ناقص است.' };
+  }
+  if (fnv1aHex(payload) !== checksum.toLowerCase()) {
+    return { ok: false, error: 'کد پشتیبان دست‌کاری شده یا آسیب دیده است.' };
+  }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as {
+      v?: unknown;
+      p?: unknown;
+      s?: unknown;
+    };
+    if (!parsed || typeof parsed !== 'object' || parsed.v !== 1) {
+      return { ok: false, error: 'نسخهٔ کد پشتیبان پشتیبانی نمی‌شود.' };
+    }
+    return {
+      ok: true,
+      data: {
+        v: 1,
+        progress: parseProgress(parsed.p, levelCount),
+        seen: parseSeen(parsed.s, validSceneIds),
+      },
+    };
+  } catch {
+    return { ok: false, error: 'خواندن کد پشتیبان ناموفق بود.' };
+  }
+}
+
+/** Monotonic merge: importing an older backup never lowers existing best scores, stars, or grades. */
+export function mergeBackup(
+  currentProgress: Progress,
+  currentSeen: readonly string[],
+  incoming: BackupPayload,
+): { progress: Progress; seen: string[] } {
+  let merged = parseProgress(currentProgress);
+  const completedSet = new Set([...merged.completed, ...incoming.progress.completed]);
+  const allKeys = new Set([
+    ...Object.keys(merged.stars ?? {}),
+    ...Object.keys(incoming.progress.stars ?? {}),
+    ...Object.keys(merged.scores ?? {}),
+    ...Object.keys(incoming.progress.scores ?? {}),
+    ...Object.keys(merged.grades ?? {}),
+    ...Object.keys(incoming.progress.grades ?? {}),
+  ]);
+  const stars: Record<string, number> = { ...merged.stars };
+  const scores: Record<string, number> = { ...merged.scores };
+  const grades: Record<string, string> = { ...merged.grades };
+  for (const key of allKeys) {
+    if (incoming.progress.stars?.[key] !== undefined) {
+      stars[key] = Math.max(stars[key] ?? 0, incoming.progress.stars[key]);
+    }
+    if (incoming.progress.scores?.[key] !== undefined) {
+      scores[key] = Math.max(scores[key] ?? 0, incoming.progress.scores[key]);
+    }
+    const gIn = incoming.progress.grades?.[key] as Grade | undefined;
+    const gCur = grades[key] as Grade | undefined;
+    if (gIn && (!gCur || GRADE_ORDER.indexOf(gIn) > GRADE_ORDER.indexOf(gCur))) {
+      grades[key] = gIn;
+    }
+  }
+  merged = {
+    completed: [...completedSet].sort((a, b) => a - b),
+    best: Math.max(merged.best, incoming.progress.best),
+    stars,
+    scores,
+    grades,
+  };
+  return {
+    progress: merged,
+    seen: [...new Set([...currentSeen, ...incoming.seen])],
+  };
+}

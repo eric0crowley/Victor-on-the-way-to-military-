@@ -14,6 +14,7 @@ export interface CutHost {
   stopMusic: () => void;
   kick: (n: number) => void;
   flash: () => void;
+  reduceMotion?: () => boolean;
   onSnap: (snap: CutSnap | null) => void;
   onEnd: (id: string) => void;
 }
@@ -66,7 +67,8 @@ export class CutscenePlayer {
     const sh = this.scene.shots[this.shot];
     const h = this.hero(sh);
     const frac = this.t / sh.dur;
-    if (sh.fx?.includes('hair') && h && frac < (sh.swapAt ?? 1)) {
+    const calm = Boolean(this.host.reduceMotion?.());
+    if (!calm && sh.fx?.includes('hair') && h && frac < (sh.swapAt ?? 1)) {
       this.spawnAcc += dt * 46;
       while (this.spawnAcc >= 1) {
         this.spawnAcc -= 1;
@@ -74,17 +76,24 @@ export class CutscenePlayer {
         this.bits.push({ x: hx + (Math.random() - 0.5) * 50, y: hy + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 70, vy: -20 - Math.random() * 40, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, life: 1.8, kind: 'hair', col: '#2b211a', size: 5 + Math.random() * 4 });
       }
     }
-    if (sh.fx?.includes('confetti')) {
+    if (!calm && sh.fx?.includes('confetti')) {
       this.spawnAcc += dt * 55;
       while (this.spawnAcc >= 1) { this.spawnAcc -= 1; this.bits.push({ x: Math.random() * this.w, y: -10, vx: (Math.random() - 0.5) * 50, vy: 70 + Math.random() * 90, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, life: 5, kind: 'confetti', col: CONFETTI[Math.floor(Math.random() * CONFETTI.length)], size: 5 + Math.random() * 4 }); }
     }
     if (sh.swapAt !== undefined && h && !this.swapped && frac >= sh.swapAt) {
       this.swapped = true; this.host.sfx('poof'); this.host.kick(4); this.host.flash();
       const hx = this.w / 2 + h.a.x; const hy = GROUND + (h.a.y ?? 0) - 100;
-      for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28; this.bits.push({ x: hx, y: hy, vx: Math.cos(a) * (60 + Math.random() * 120), vy: Math.sin(a) * (60 + Math.random() * 120) - 30, rot: 0, vr: 0, life: 0.9, kind: 'poof', col: '#f2ead8', size: 7 + Math.random() * 9 }); }
+      const count = calm ? 8 : 26;
+      for (let i = 0; i < count; i++) { const a = Math.random() * 6.28; this.bits.push({ x: hx, y: hy, vx: Math.cos(a) * (60 + Math.random() * 120), vy: Math.sin(a) * (60 + Math.random() * 120) - 30, rot: 0, vr: 0, life: 0.9, kind: 'poof', col: '#f2ead8', size: 7 + Math.random() * 9 }); }
     }
-    this.bits.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'hair' ? 170 : b.kind === 'poof' ? 0 : 40) * dt; b.rot += b.vr * dt; b.life -= dt; if (b.kind === 'confetti') b.vx += Math.sin(this.t * 4 + b.rot) * 30 * dt; });
-    this.bits = this.bits.filter((b) => b.life > 0 && b.y < 520);
+    let write = 0;
+    for (let i = 0; i < this.bits.length; i++) {
+      const b = this.bits[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'hair' ? 170 : b.kind === 'poof' ? 0 : 40) * dt; b.rot += b.vr * dt; b.life -= dt;
+      if (b.kind === 'confetti') b.vx += Math.sin(this.t * 4 + b.rot) * 30 * dt;
+      if (b.life > 0 && b.y < 520) this.bits[write++] = b;
+    }
+    this.bits.length = write;
     if (this.t >= sh.dur) this.go(this.shot + 1);
   }
 
@@ -140,13 +149,13 @@ export class CutscenePlayer {
     const zoom = Math.max(0.9, Math.min(1.3, w / 760));
     c.save(); c.translate(w / 2, GROUND); c.scale(zoom, zoom); c.translate(-w / 2, -GROUND);
     const prop = (p: NonNullable<Shot['props']>[number]) => drawProp(c, p.k, w / 2 + p.x + (p.vx ?? 0) * this.t, GROUND + (p.y ?? 0), this.t, { s: p.s, text: p.text, open: p.open, head: p.head ? heads[p.head] : null });
-    sh.props?.filter((p) => !p.front).forEach(prop);
+    if (sh.props) for (let i = 0; i < sh.props.length; i++) if (!sh.props[i].front) prop(sh.props[i]);
     sh.actors?.forEach((a, i) => {
       const px = w / 2 + a.x + (a.vx ?? 0) * Math.min(this.t, a.stopAt ?? 1e9);
       c.fillStyle = 'rgba(30,25,15,.28)'; c.beginPath(); c.ellipse(px, GROUND + (a.k === 'hero' && a.anim === 'sit' ? 0 : (a.y ?? 0)) + 1, 34 * (a.s ?? 1), 6, 0, 0, Math.PI * 2); c.fill();
       this.actor(c, w, a, i, sh);
     });
-    sh.props?.filter((p) => p.front).forEach(prop);
+    if (sh.props) for (let i = 0; i < sh.props.length; i++) if (sh.props[i].front) prop(sh.props[i]);
     c.restore();
     this.bits.forEach((b) => {
       c.save(); c.translate(b.x, b.y); c.rotate(b.rot); c.globalAlpha = Math.min(1, b.life * 1.6);

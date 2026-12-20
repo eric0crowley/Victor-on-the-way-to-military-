@@ -103,7 +103,12 @@ export class AudioEngine {
   setEnabled(on: boolean) {
     this.enabled = on;
     if (this.ctx) this.master.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.03);
-    if (on) this.unlock();
+    if (on) {
+      this.unlock();
+      if (this.theme && !this.amb) this.startAmbience(this.theme);
+    } else {
+      this.stopAmbience();
+    }
   }
 
   pause(on: boolean) {
@@ -277,7 +282,12 @@ export class AudioEngine {
     const g = ctx.createGain(); g.gain.value = 0.0001; src.connect(f); f.connect(g); g.connect(this.sfxBus); src.start();
     this.amb = { src, gain: g };
   }
-  private stopAmbience() { try { this.amb?.src.stop(); } catch { /* already stopped */ } this.amb = null; }
+  private stopAmbience() {
+    if (!this.amb) return;
+    try { this.amb.src.stop(); } catch { /* already stopped */ }
+    try { this.amb.src.disconnect(); this.amb.gain.disconnect(); } catch { /* ignore */ }
+    this.amb = null;
+  }
   private ambTick(now: number) {
     const th = this.theme!;
     if (this.amb) this.amb.gain.gain.setTargetAtTime((th.ambience === 'wind' ? 0.05 : 0.02) * (0.6 + 0.4 * Math.sin(now * 0.35) + 0.2 * this.smooth), now, 0.3);
