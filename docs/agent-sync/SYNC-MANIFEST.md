@@ -7,7 +7,8 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
-| `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `NOT_COMMITTED` (pending sync commit) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
+| `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `NOT_COMMITTED` (pending sync commit) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
+| `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `PUSHED` (`7afb49bc303c245e74e0123d5628f45d491b6f55`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
 | `DOC-QA-001` | `qa` | `SARBAZ-QA-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; report verdict: WITHHOLD release) | `PUSHED` (`9552cbb0f2dda301b0c846c228abe54f09fd0882`) | `docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md` |
 | `DOC-QA-SYNC-002` | `qa` | `SARBAZ-QA-SYNC-002` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
 | `DOC-TB-001` | `task-board` | `NO-TASK-ID` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
@@ -19,10 +20,36 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-SYNC-005"
-run_id: "SYNC-RUN-20261220-03"
-generated_at: "2026-12-20T20:26:51Z"
+task_id: "SARBAZ-ENG-002"
+run_id: "SYNC-RUN-20261220-04"
+generated_at: "2026-12-20T21:20:45Z"
 documents:
+  - document_id: "DOC-ENG-002"
+    category: "engineering"
+    version_id: "v01"
+    original_filename: "SARBAZ-ENG-002-ui-blockers-and-offline-verification.md"
+    logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-ENG-002-ui-blockers-and-offline-verification.md"
+    source_revision: "1"
+    source_modified_at: "2026-12-20T21:20:30.185Z"
+    source_access_status: "PROVIDED"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (uploaded 2026-12-20T21:20:30.185Z)"
+    mirrored_at: "2026-12-20T21:20:45Z"
+    mirror_path: "docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md"
+    source_sha256: "80d8640f9686581cda09f839c832e7a8db7a2be0e9d8d1e83cedbf0f425dcd16"
+    mirror_sha256: "48e0fe79384cd6c64dc704c6252b0a511e035a40f6223a7033441d71e6df5a13"
+    hash_scope: "source=raw unmodified Drive bytes (17271 B); mirror=complete committed UTF-8 file including YAML provenance header (18654 B); body bytes verified identical to source"
+    supersedes: "NONE"
+    sync_status: "SYNCED"
+    verification_status: "PASS"
+    evidence_level: "E2"
+    verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan (0 real matches)"
+    mirror_commit_sha: "NOT_COMMITTED"
+    git_status: "NOT_COMMITTED"
+    push_status: "PENDING"
+    approval_ref: "CEO-CHAT-2026-12-20-ENG-002-AUTHORIZED"
+    error_or_exclusion_reason: "NONE"
+    notes: "Implementation report anchored on code commit 02c0acc4b1bdab596c90a3736b41fe648df710da (UI-01 112/112 PASS, UI-02 Menu 24/24 PASS, Cutscenes 32/32 PASS, offline 51 images / 3 fonts reproducible SHA-256 9f8eb81b...). Ready for Independent QA; PR #1 NOT merged and Drive 04_CURRENT_RELEASE/ NOT updated yet."
+
   - document_id: "DOC-ENG-001"
     category: "engineering"
     version_id: "v01"
@@ -42,12 +69,12 @@ documents:
     verification_status: "PASS"
     evidence_level: "E2"
     verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan (0 matches)"
-    mirror_commit_sha: "NOT_COMMITTED"
-    git_status: "NOT_COMMITTED"
-    push_status: "PENDING"
+    mirror_commit_sha: "7afb49bc303c245e74e0123d5628f45d491b6f55"
+    git_status: "PUSHED"
+    push_status: "PUSHED"
     approval_ref: "CEO-CHAT-2026-12-20-COLLAB-PROTOCOL-FINAL"
     error_or_exclusion_reason: "NONE"
-    notes: "Live-reverified baseline copy of SARBAZ-ENG-001 anchored on commit 4156fd8c6093688867ba2dc715b13e5ebfba0445. Original inline chat text was condensed before archiving and is NOT claimed to be verbatim; untested items are explicitly marked NOT_TESTED. Actual mirror commit SHA will be recorded in handover and next append-only SYNC-LOG run."
+    notes: "Live-reverified baseline copy of SARBAZ-ENG-001 anchored on commit 4156fd8c6093688867ba2dc715b13e5ebfba0445. Original inline chat text was condensed before archiving and is NOT claimed to be verbatim; untested items are explicitly marked NOT_TESTED. Pushed at 7afb49bc303c245e74e0123d5628f45d491b6f55."
 
   - document_id: "DOC-QA-001"
     category: "qa"
