@@ -6,7 +6,7 @@ import {
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { COMFORT_STORAGE_KEY, HUD_SCALE_MAX, HUD_SCALE_MIN, applyComfort, parseComfort, type ComfortPrefs } from './game/comfort';
 import { GHOST_STORAGE_KEY, parseGhostStore, saveGhostIfBest, type GhostSample, type GhostStore } from './game/ghost';
-import { CHAPTERS, LEVELS, MODE_LABEL, isHeart, persian, stripHeart } from './game/levels';
+import { CHAPTERS, LEVELS, MODE_LABEL, persian } from './game/levels';
 import { resolveBackAction } from './game/navigation';
 import {
   STORAGE_KEYS,
@@ -262,7 +262,6 @@ export default function App() {
   const lastLevel = game.level === LEVELS.length - 1;
   const interlude = game.level === 4 ? 'مهمانی خداحافظی' : game.level === 5 ? 'سینمای اعزام' : lastLevel ? 'پایان داستان' : 'بریم مرحلهٔ بعد';
   const cut = game.cut;
-  const heartMessage = isHeart(game.message);
   const storyList = Object.values(SCENES);
   const storyUnlocked = (id: string) => seen.includes(id) || (id === 'party' && progress.completed.includes(4)) || (id === 'chapter' && progress.completed.includes(5)) || (id === 'ending' && progress.completed.includes(LEVELS.length - 1));
   const firstTime = game.level === 0 && !seen.includes('prologue');
@@ -333,7 +332,6 @@ export default function App() {
                     {[0, 1, 2, 3, 4].map((n) => { const fill = Math.max(0, Math.min(1, game.super - n)); return <span key={n} className={`super-card ${fill >= 1 ? 'full' : ''}`}><i style={{ height: `${fill * 100}%` }} />{fill >= 1 && <b>EX</b>}</span>; })}
                   </div>}
                   {game.gap >= 0 && <div className={`chase-bar ${game.gap < 220 ? 'danger' : ''}`}><span>{level.chase?.kind === 'storm' ? 'طوفان' : 'مامان'}</span><div><span style={{ width: `${Math.max(4, Math.min(100, 100 - game.gap / 6))}%` }} /></div></div>}
-                  {game.message && <div className={`dialogue ${heartMessage ? 'heart' : ''}`} key={game.message}><span className="dialogue-icon">{heartMessage ? <Heart size={19} fill="currentColor" /> : <Gamepad2 size={19} />}</span><p>{stripHeart(game.message)}</p></div>}
                   {level.mode !== 'boss' && <div className="level-progress"><span style={{ width: `${game.progress * 100}%` }} /></div>}
                   {game.banner && BANNERS[game.banner] && <div className={`banner-pop banner-${game.banner}`} key={game.banner} role="status"><span>{BANNERS[game.banner]}</span></div>}
                   {game.elapsed < 2.8 && level.mode !== 'boss' && (

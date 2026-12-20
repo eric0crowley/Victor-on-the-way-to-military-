@@ -69,9 +69,10 @@ assert.equal(await page.locator('.level-card').count(), 1, 'level title card app
 await page.keyboard.down('ArrowRight'); await page.waitForTimeout(1200); await page.keyboard.up('ArrowRight');
 await page.evaluate(() => { const g = window.__game; g.player.x = 1200; g.camera = 800; });
 await page.keyboard.press('e'); await page.waitForTimeout(200);
-assert.ok((await page.locator('.dialogue p').textContent()).includes('سرویس'), 'friend teases first');
+assert.equal(await page.locator('.dialogue').count(), 0, 'in-game dialogue box is removed');
+assert.ok((await page.evaluate(() => window.__game.state.message)).includes('سرویس'), 'friend teases first');
 await page.keyboard.press('e'); await page.keyboard.press('e'); await page.waitForTimeout(250);
-assert.equal(await page.locator('.dialogue.heart').count(), 1, 'the last line is the sincere one');
+assert.ok((await page.evaluate(() => window.__game.state.message)).startsWith('♥'), 'the last line is the sincere one');
 await page.screenshot({ path: 'artifacts/gameplay.png' });
 await page.keyboard.press('Escape');
 assert.equal(await page.locator('.phase-paused').count(), 1);

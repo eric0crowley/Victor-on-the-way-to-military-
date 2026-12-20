@@ -675,32 +675,6 @@ svg {
   color: #3b503d;
   text-shadow: 1px 1px #f3e9c7;
 }
-.dialogue {
-  position: absolute;
-  bottom: 23px;
-  max-width: 80%;
-  right: 50%;
-  transform: translateX(50%);
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  background: #fff5d9f5;
-  border: 2px solid #5e6e4f;
-  padding: 9px 16px;
-  color: #48543c;
-  box-shadow: 3px 3px #354b3930;
-  animation: dialogue-in 0.2s ease;
-  z-index: 4;
-}
-.dialogue p {
-  font-size: 12px;
-  margin: 0;
-  line-height: 1.8;
-}
-.dialogue-icon {
-  display: flex;
-  color: #a4744b;
-}
 .level-progress {
   position: absolute;
   bottom: 0;
@@ -1483,16 +1457,6 @@ svg {
     transform: translate(50%, 0);
   }
 }
-@keyframes dialogue-in {
-  from {
-    opacity: 0;
-    transform: translate(50%, 5px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(50%, 0);
-  }
-}
 @media (min-width: 1600px) {
   .page-width {
     max-width: 1340px;
@@ -1870,15 +1834,6 @@ svg {
     top: 75px;
     left: 20px;
     font-size: 12px;
-  }
-  .dialogue {
-    bottom: 16px;
-    padding: 6px 11px;
-    max-width: 85%;
-    gap: 6px;
-  }
-  .dialogue p {
-    font-size: 10px;
   }
   .state-content h2 {
     font-size: 29px;
@@ -2432,19 +2387,6 @@ svg {
     left: 16px;
     top: 73px;
     font-size: 11px;
-  }
-  .dialogue {
-    width: calc(100% - 28px);
-    max-width: none;
-    bottom: 15px;
-    padding: 7px 9px;
-    gap: 6px;
-  }
-  .dialogue p {
-    font-size: 9px;
-  }
-  .dialogue-icon svg {
-    width: 17px;
   }
   .state-content h2 {
     font-size: 28px;

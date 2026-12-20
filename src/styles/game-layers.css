@@ -131,7 +131,6 @@
 .letter>svg{margin-top:4px;color:#ffcf72!important}.letter b{display:block;color:#ffd98a;font-size:11px}.letter p{margin:0!important;font-size:11px!important;max-width:none!important;color:#f6e9c6!important}.letter .ps{color:#ffb3c6!important;margin-top:2px!important}
 .ko-progress{position:relative;width:min(340px,82%);height:20px;border:2.5px solid #2d2a24;background:#4a3b33;border-radius:99px;overflow:hidden;margin:0 0 18px}
 .ko-progress span{display:block;height:100%;background:linear-gradient(#ffd23f,#eb7549)}.ko-progress b{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#fff4d3;text-shadow:0 1px 0 #2d2a24}
-.dialogue.heart{border-color:#d36b8c;background:#fff0f3f5}.dialogue.heart .dialogue-icon{color:#d36b8c}.dialogue.heart p{color:#7a2a44}
 /* level tiles: rank badge, boss tint */
 .tile-grade{position:absolute;top:9px;left:38px;width:24px;height:24px;border-radius:50%;background:#fff3d4;color:#c4442f;font:900 13px Georgia,serif;display:grid;place-items:center;border:2px solid #2d2a24}
 .tile-boss .mode-chip{background:#a8312a}.tile-boss{border-color:#d9a79d}
@@ -220,7 +219,6 @@
 .ability-hud span { color: #e8fbff; background: rgba(18,56,66,.86); border: 1px solid rgba(130,224,240,.65); box-shadow: 0 2px 8px rgba(0,0,0,.28); }
 .result-criteria { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #e4d8b6; text-align: center; max-width: 240px; opacity: .92; }
 @media(max-width:680px) { .result-criteria { display: none; } }
-.dialogue { background: rgba(255,250,238,.96); border: 2px solid #2d2a24; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
 /* === PLAYABLE GAME SHELL: title screen is the product, not a landing page === */
 :root { background:#171a17; color:#f7efd8; }
