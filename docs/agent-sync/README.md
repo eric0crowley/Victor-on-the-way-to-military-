@@ -34,6 +34,7 @@ Organized under `My games/Sarbaz Sefr/` (completed in `SARBAZ-OPS-001`):
 | `03_ENGINEERING_REPORTS/` | **Engineering reports, visual review sheets & handovers** | **Engineering Agent** |
 | `04_CURRENT_RELEASE/` | Approved playable HTML build only (`sarbaz-sefr.html`, NOT editable source) | Engineering (approved builds only) |
 | `05_ARCHIVE/` | `legacy-source/`, `old-builds/`, `old-reports/`, `duplicates/` | Archive only (never delete history) |
+| `06_AGENT_SYNC/` | **Coordination notes, sync index & protocol pointers** (CEO decision `2026-12-20`) | Engineering / Coordinator |
 
 For **game source code** inspection, QA reads GitHub directly (public read-only access, no push required):
 `https://github.com/eric0crowley/Victor-on-the-way-to-military-` (PR #1 / exact commit SHA recorded in `00_PROJECT_CONTROL/CANONICAL-SOURCE.md`).

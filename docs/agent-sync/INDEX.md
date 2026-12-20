@@ -1,8 +1,8 @@
 # Sarbaz Sefr — Agent-Sync Index
 
 Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agent-sync/`).
-**Last Updated (UTC):** `2026-12-20T20:11:54Z`
-**Latest Sync Run:** `SYNC-RUN-20261220-02` (`overall_sync_status: BLOCKED` — `SARBAZ-QA-001` v01 `SYNCED`; 6 other expected records still `NOT_IN_DRIVE`)
+**Last Updated (UTC):** `2026-12-20T20:26:51Z`
+**Latest Sync Run:** `SYNC-RUN-20261220-03` (`overall_sync_status: BLOCKED` — `SARBAZ-ENG-001` v01 & `SARBAZ-QA-001` v01 `SYNCED`; 5 other expected records still `NOT_IN_DRIVE`)
 
 ## Core Mirror Records
 
@@ -14,12 +14,12 @@ Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agen
 
 | Category | Mirror Directory | Drive Drop Location | Latest Mirrored Version | Availability Status | Sync Status |
 |---|---|---|---|---|---|
-| Engineering | [`engineering/`](./engineering/) | `My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/` | `NONE` (`SARBAZ-ENG-001` chat-only) | `NOT_IN_DRIVE` | `BLOCKED` |
-| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` *(note: v01 mirrored from `Agent-Sync/`)* | [`SARBAZ-QA-001 v01`](./qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md) — **Verdict: WITHHOLD acceptance (`UI-01` Blocker, `UI-02` High, `UX-03` Medium)** | `PROVIDED` | `SYNCED` |
+| Engineering | [`engineering/`](./engineering/) | `My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/` | [`SARBAZ-ENG-001 v01`](./engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md) — **Live-reverified baseline copy (`4156fd8`); HOLD release** | `PROVIDED` | `SYNCED` |
+| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` *(relocated from `Agent-Sync/`, old empty folder archived)* | [`SARBAZ-QA-001 v01`](./qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md) — **Verdict: WITHHOLD acceptance (`UI-01` Blocker, `UI-02` High, `UX-03` Medium)** | `PROVIDED` | `SYNCED` |
 | Task Board | [`task-board/`](./task-board/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 | Decisions | [`decisions/`](./decisions/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 | Discussions | [`discussions/`](./discussions/) | `My games/Sarbaz Sefr/01_DOCUMENTATION/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
-| Handovers | [`handovers/`](./handovers/) | `My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
+| Handovers | [`handovers/`](./handovers/) | `My games/Sarbaz Sefr/06_AGENT_SYNC/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 
 ## Canonical Code & Release References
 
