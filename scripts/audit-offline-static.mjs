@@ -18,12 +18,21 @@ const assetTable = html.match(/window\.__A=(\{.*?\})<\/script>/s);
 assert.ok(assetTable, 'shared embedded-image table is present');
 const embeddedImages = Object.values(JSON.parse(assetTable[1])).filter((value) => value.startsWith('data:image/')).length;
 const embeddedFonts = (html.match(/data:font\//g) ?? []).length;
-assert.ok(embeddedImages >= 31, 'ten backgrounds, eleven idle portraits, eight animated walk loops and two hero portraits are embedded');
+assert.ok(embeddedImages >= 33, 'ten backgrounds, eleven idle portraits, eight animated walk loops, two 4-frame hero sheets and two hero portraits are embedded');
+const heroSheets = ['hero-civil', 'hero-army'];
+for (const name of heroSheets) {
+  const sheet = await sharp(`public/images/characters/${name}-sheet.webp`).metadata();
+  assert.equal(sheet.pages ?? 1, 1, `${name} hero sheet is static`);
+  assert.equal(sheet.width % 4, 0, `${name} hero sheet contains four equal-width frames`);
+  assert.ok(sheet.width > 0 && sheet.height > 0, `${name} hero sheet has valid dimensions`);
+}
 const walkLoops = ['mother', 'friend-one', 'friend-two', 'friend-three', 'sergeant', 'cook', 'officer', 'clerk'];
 for (const name of walkLoops) {
   const sheet = await sharp(`public/images/characters/${name}-walk-sheet.webp`).metadata();
   assert.equal(sheet.pages ?? 1, 1, `${name} walk strip is a deterministic static sprite sheet`);
   assert.equal(sheet.width % 2, 0, `${name} walk strip contains two equal-width frames`);
+  const frameRatio = (sheet.width / 2) / sheet.height;
+  assert.ok(frameRatio < 0.78, `${name} walk strip frame aspect ratio (${frameRatio.toFixed(2)}) must represent full-body frames, not a sliced torso/legs sheet`);
   assert.ok(sheet.width > 0 && sheet.height > 0, `${name} walk strip has valid dimensions`);
 }
 assert.ok(embeddedFonts >= 3, 'font files are embedded');

@@ -1,17 +1,40 @@
 import { GROUND, type DecorKind, type Hazard } from './levels';
-import { CAMO, INK, TAU, boot, drawPaintedCharacter, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
+import { CAMO, INK, SPRITE_FACING, TAU, boot, drawPaintedCharacter, ell, grad, hash, hgrad, ik, limb, line, paint, pieEye, poly, rrect, skin, skinHand, star, tunic } from './art';
 
 type C = CanvasRenderingContext2D;
 
 /* =====================================================================
-   The hero combines a customizable photographic portrait with an original,
-   pose-driven rubber-hose body; keep the portrait's natural color intact.
-   Chapter 1 = civilian (hoodie, jeans, sneakers, backpack). Chapter 2 = army camo.
+   The hero pairs a customizable photographic portrait with hand-inked
+   illustrated 4-frame sprite sheets (civil hoodie/backpack + army camo/scarf)
+   matching the rest of the cast. Procedural vector body stays as fallback.
    ===================================================================== */
 export interface HeroPose {
   facing: number; walk: number; moving: number; crouch: boolean; air: boolean; vy: number; stretch: number; hurt: boolean; t: number;
   outfit: 'army' | 'civil'; dashing: boolean; attacking?: number; up?: boolean; bounce?: number; ghost?: boolean;
+  bodySheet?: HTMLImageElement | null;
 }
+
+/** Exact per-frame neck-stump anchors measured from the 4-frame 480px-tall sheets (0=idle, 1=stride, 2=passing, 3=jump). */
+const HERO_SHEET_HEIGHT = 148;
+const HERO_SHEET_FRAMES = 4;
+const HERO_HEAD_W = 31;
+const HERO_HEAD_H = 40.5;
+const HERO_METRICS = {
+  civil: {
+    cellW: 300, cellH: 480, headSink: 12,
+    frames: [
+      { neckX: -4.4, neckY: -452 }, { neckX: 28.8, neckY: -454 },
+      { neckX: 3.2, neckY: -450 }, { neckX: 18.5, neckY: -430 },
+    ],
+  },
+  army: {
+    cellW: 380, cellH: 480, headSink: 14,
+    frames: [
+      { neckX: 45.4, neckY: -439 }, { neckX: 41.4, neckY: -436 },
+      { neckX: 46.4, neckY: -438 }, { neckX: 67.5, neckY: -431 },
+    ],
+  },
+} as const;
 
 const OUTLINED_HEAD_CACHE = new WeakMap<HTMLImageElement, { key: string; canvas: HTMLCanvasElement }>();
 const HEAD_DRAW_W = 60;
@@ -56,9 +79,77 @@ function sneaker(c: C, x: number, y: number) {
 
 export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: number, p: HeroPose, scale = 1) {
   const civil = p.outfit === 'civil';
+  const sheet = p.bodySheet;
+  const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk; const attack = Math.max(0, Math.min(1, p.attacking ?? 0));
+  if (sheet?.complete && sheet.naturalWidth > 0 && sheet.naturalHeight > 0) {
+    const meta = civil ? HERO_METRICS.civil : HERO_METRICS.army;
+    const frameIdx: 0 | 1 | 2 | 3 = p.air || p.dashing
+      ? 3
+      : m > 0.12
+        ? ((((Math.floor(ph / Math.PI) % 2) + 2) % 2) === 0 ? 1 : 2)
+        : 0;
+    const frameW = sheet.naturalWidth / HERO_SHEET_FRAMES;
+    const drawH = HERO_SHEET_HEIGHT;
+    const drawW = drawH * frameW / sheet.naturalHeight;
+    const unit = drawH / meta.cellH;
+    const anchor = meta.frames[frameIdx];
+    const bob = p.air ? 0 : m > 0.12 ? (frameIdx === 2 ? -2.2 : 0.4) : Math.sin(p.t * 2.6) * 0.7 + (p.bounce ?? 0);
+    c.save();
+    c.translate(x, feet + bob * scale);
+    const sx = scale * (1 - p.stretch * 0.45) * (p.crouch ? 1.07 : 1);
+    const sy = scale * (1 + p.stretch) * (p.crouch ? 0.79 : 1);
+    c.scale(sx, sy);
+    if (p.dashing) { c.translate(0, -48); c.rotate(f * 0.24); c.translate(0, 48); }
+    else if (p.hurt) { c.translate(-f * 3, -1); c.rotate(-f * 0.06); }
+    else if (attack > 0) { c.translate(f * attack * 3, 0); c.rotate(f * attack * 0.05); }
+    else if (p.air) { c.rotate(f * Math.max(-0.08, Math.min(0.1, p.vy * 0.00018))); }
+    c.save();
+    c.scale(f, 1);
+    // Draw the hand-inked illustrated body frame baseline-locked to the ground plane.
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, -drawW / 2, -drawH, drawW, drawH);
+    // Seat the player portrait cleanly on top of the painted neck stump with matching comic ink outline.
+    const hx = anchor.neckX * unit;
+    const hy = anchor.neckY * unit + meta.headSink;
+    const headTilt = p.hurt ? Math.sin(p.t * 34) * 0.12 : p.air ? -0.04 : m * 0.04 + Math.sin(ph * 2) * 0.015 * m;
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(headTilt);
+    // Un-mirror horizontal orientation when facing left only for subtle natural asymmetry? Keep consistent facing with body.
+    if (head && head.complete && head.naturalWidth) {
+      if (p.ghost) {
+        c.drawImage(head, -HERO_HEAD_W / 2, -HERO_HEAD_H, HERO_HEAD_W, HERO_HEAD_H);
+      } else {
+        const prepared = getOutlinedHead(head);
+        const padX = HEAD_PAD * (HERO_HEAD_W / HEAD_DRAW_W);
+        const padY = HEAD_PAD * (HERO_HEAD_H / HEAD_DRAW_H);
+        if (prepared !== head) {
+          c.drawImage(prepared, -HERO_HEAD_W / 2 - padX, -HERO_HEAD_H - padY, HERO_HEAD_W + padX * 2, HERO_HEAD_H + padY * 2);
+        } else {
+          c.drawImage(head, -HERO_HEAD_W / 2, -HERO_HEAD_H, HERO_HEAD_W, HERO_HEAD_H);
+        }
+      }
+    } else {
+      ell(c, 0, -HERO_HEAD_H * 0.45, 11, 14); paint(c, '#d3a17d', 2);
+    }
+    c.restore();
+    // Crisp swoosh / pillow throw arc when attacking
+    if (attack > 0) {
+      const arcX = hx + 26 + attack * 18;
+      const arcY = hy + 34 - attack * 6;
+      c.save(); c.translate(arcX, arcY); c.rotate(-0.3 + attack * 0.5);
+      ell(c, 0, 0, 12, 8); paint(c, grad(c, -8, 8, '#fffdf4', '#d9e7e4'), 2);
+      line(c, [[-5, -1], [5, -1]], 1.2, 'rgba(90,115,115,.55)');
+      for (let i = 0; i < 3; i++) line(c, [[-17 - i * 5, -6 + i * 5], [-10 - i * 5, -6 + i * 5]], 1.8, '#fff3cd');
+      c.restore();
+    }
+    if (p.hurt) for (let i = 0; i < 3; i++) { const a = p.t * 7 + (i * TAU) / 3; star(c, hx + Math.cos(a) * 18, hy - HERO_HEAD_H - 4 + Math.sin(a) * 5, 5.5, a); }
+    c.restore();
+    c.restore();
+    return;
+  }
   c.save(); c.translate(x, feet); c.scale(scale, scale);
   c.scale(1 - p.stretch * 0.5, 1 + p.stretch);
-  const f = p.facing < 0 ? -1 : 1; const m = p.moving; const ph = p.walk; const attack = Math.max(0, Math.min(1, p.attacking ?? 0));
   if (attack > 0 && !p.dashing) { c.translate(f * attack * 2.5, 0); c.rotate(-f * attack * 0.045); }
   if (p.hurt && !p.dashing) { c.translate(-f * 3, -1); c.rotate(-f * 0.055); }
   if (p.dashing) { c.translate(0, -40); c.rotate(f * 0.3); c.translate(0, 40); }
@@ -210,9 +301,10 @@ const FOLK_PROPORTIONS: Record<FolkKind, { torso: number; headX: number; headY: 
 
 export function drawFolk(c: C, kind: FolkKind, x: number, feet: number, p: FolkPose, extra = 1) {
   const st = FOLK[kind]; const proportions = FOLK_PROPORTIONS[kind]; const isF = kind === 'friend' || kind === 'friend2' || kind === 'friend3';
-  const walking = p.moving > 0.15; const painted = walking ? p.walkSprite : p.sprite;
+  const walking = p.moving > 0.15; const painted = walking && p.walkSprite ? p.walkSprite : p.sprite;
   const frame = ((Math.floor(p.walk / Math.PI) % 2) + 2) % 2 as 0 | 1;
-  if (!p.stunned && drawPaintedCharacter(c, painted, x, feet, 148 * st.scale * extra, p.facing, p.spriteFacing ?? 1, p.t, walking ? frame : undefined)) return;
+  const sf = p.spriteFacing ?? SPRITE_FACING[kind] ?? 1;
+  if (!p.stunned && drawPaintedCharacter(c, painted, x, feet, 148 * st.scale * extra, p.facing, sf, p.t, painted === p.walkSprite ? frame : undefined)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extra, st.scale * extra);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;

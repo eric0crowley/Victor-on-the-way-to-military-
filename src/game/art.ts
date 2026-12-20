@@ -109,10 +109,15 @@ export const CAMO: [number, number, number, number, number, string][] = [
 /* ---------- supporting cast ---------- */
 export interface PersonPose { facing: number; walk: number; moving: number; t: number; stunned: boolean; alert: boolean; raise?: number; sprite?: HTMLImageElement | null; walkSprite?: HTMLImageElement | null; spriteFacing?: 1 | -1 }
 
-/** Draws an animated production GIF sprite; the procedural rig remains the fallback when unavailable or stunned. */
-export function drawPaintedCharacter(c: C, image: HTMLImageElement | null | undefined, x: number, feet: number, height: number, facing: number, spriteFacing: 1 | -1 = 1, t = 0, walkFrame?: 0 | 1): boolean {
+export const SPRITE_FACING: Record<string, 1 | -1> = {
+  sergeant: -1, cook: -1, officer: -1, clerk: -1, shop: -1,
+  mother: 1, friend: 1, friend2: 1, friend3: 1, elder: 1, barber: 1,
+};
+
+/** Draws a baseline-anchored character sprite or frame from a horizontal strip. */
+export function drawPaintedCharacter(c: C, image: HTMLImageElement | null | undefined, x: number, feet: number, height: number, facing: number, spriteFacing: 1 | -1 = 1, t = 0, walkFrame?: 0 | 1, frameCount = 2): boolean {
   if (!image?.complete || !image.naturalWidth || !image.naturalHeight) return false;
-  const frameWidth = walkFrame === undefined ? image.naturalWidth : image.naturalWidth / 2;
+  const frameWidth = walkFrame === undefined ? image.naturalWidth : image.naturalWidth / frameCount;
   const w = height * frameWidth / image.naturalHeight;
   c.save(); c.translate(x, feet + Math.sin(t * 2.2) * 0.65); c.scale((facing < 0 ? -1 : 1) * spriteFacing, 1);
   if (walkFrame === undefined) c.drawImage(image, -w / 2, -height, w, height);
@@ -133,9 +138,10 @@ const PERSON_PROPORTIONS = {
 
 export function drawPerson(c: C, kind: 'sergeant' | 'cook' | 'officer', x: number, feet: number, p: PersonPose, extraScale = 1) {
   const st = PEOPLE[kind]; const proportions = PERSON_PROPORTIONS[kind];
-  const walking = p.moving > 0.15; const painted = walking ? p.walkSprite : p.sprite;
+  const walking = p.moving > 0.15; const painted = walking && p.walkSprite ? p.walkSprite : p.sprite;
   const frame = ((Math.floor(p.walk / Math.PI) % 2) + 2) % 2 as 0 | 1;
-  if (!p.stunned && drawPaintedCharacter(c, painted, x, feet, 138 * st.scale * extraScale, p.facing, p.spriteFacing ?? 1, p.t, walking ? frame : undefined)) return;
+  const sf = p.spriteFacing ?? SPRITE_FACING[kind] ?? 1;
+  if (!p.stunned && drawPaintedCharacter(c, painted, x, feet, 138 * st.scale * extraScale, p.facing, sf, p.t, painted === p.walkSprite ? frame : undefined)) return;
   c.save(); c.translate(x, feet); c.scale(st.scale * extraScale, st.scale * extraScale);
   const f = p.facing < 0 ? -1 : 1; const m = p.stunned ? 0 : p.moving; const ph = p.walk;
   const hipY = p.stunned ? -22 : -33 - Math.abs(Math.sin(ph)) * 2 * m;

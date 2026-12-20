@@ -176,6 +176,8 @@ export class GameEngine {
       ['character:friend3-walk', '/images/characters/friend-three-walk-sheet.webp'],
       ['character:sergeant', '/images/characters/sergeant-illustrated-sprite.webp'],
       ['character:sergeant-walk', '/images/characters/sergeant-walk-sheet.webp'],
+      ['character:hero-civil', '/images/characters/hero-civil-sheet.webp'],
+      ['character:hero-army', '/images/characters/hero-army-sheet.webp'],
     ];
     characterAssets.forEach(([key, source]) => { const image = new Image(); image.src = source; this.images.set(key, image); });
     this.cut = new CutscenePlayer({
@@ -1315,7 +1317,8 @@ export class GameEngine {
       [0.05, 0.66, 0.96].forEach((fraction, i) => { const d = props[i]; if (d) this.drawDecorItem(d, this.width * fraction, night); });
       const hx = this.width * 0.2, sx = this.width * 0.8; const big = this.width < 800;
       this.shadow(hx, GROUND, 46);
-      this.boil(hx, GROUND, 1, () => drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false }, big ? 1.25 : 1.55));
+      const bodySheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
+      this.boil(hx, GROUND, 1, () => drawHero(c, head, hx, GROUND, { facing: 1, walk: 0, moving: 0, crouch: false, air: false, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, bodySheet }, big ? 1.25 : 1.55));
       this.shadow(sx, GROUND, 38);
       if (level.chapter === 1) { this.boil(sx, GROUND, 2, () => drawFolk(c, 'mother', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, talk: true, sprite: this.images.get('character:mother'), walkSprite: this.images.get('character:mother-walk') }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'پسرم! ساکت رو بستی؟'); }
       else { this.boil(sx, GROUND, 2, () => drawPerson(c, 'sergeant', sx, GROUND, { facing: -1, walk: this.time * 2, moving: 0.35, t: this.time, stunned: false, alert: false, sprite: this.images.get('character:sergeant'), walkSprite: this.images.get('character:sergeant-walk'), spriteFacing: -1 }, big ? 0.95 : 1.2)); this.drawSpeech(sx, 190, 'سرباز! چایی من کو؟'); }
@@ -1356,6 +1359,7 @@ export class GameEngine {
         else if (cx > -260) { this.shadow(cx, GROUND, 60); this.boil(cx, GROUND, 9, () => drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1 }, 2.15)); }
       }
       if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
+      const heroSheet = this.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army');
       // Personal-best Ghost Runner on precision / escape stages (skips expensive portrait filter).
       if (this.comfort.showGhost && isGhostMode(mode)) {
         const bestGhost = this.ghosts[String(this.state.level)];
@@ -1365,7 +1369,7 @@ export class GameEngine {
           if (gx > -80 && gx < this.width + 80) {
             c.save();
             c.globalAlpha = 0.36;
-            drawHero(c, head, gx, pose.y, { facing: pose.facing, walk: this.state.elapsed * 9, moving: 1, crouch: false, air: pose.y < GROUND - 2, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, ghost: true }, 1);
+            drawHero(c, head, gx, pose.y, { facing: pose.facing, walk: this.state.elapsed * 9, moving: 1, crouch: false, air: pose.y < GROUND - 2, vy: 0, stretch: 0, hurt: false, t: this.time, outfit, dashing: false, ghost: true, bodySheet: heroSheet }, 1);
             c.globalAlpha = 0.85;
             c.font = '800 10px Vazirmatn, sans-serif';
             c.textAlign = 'center';
@@ -1378,11 +1382,11 @@ export class GameEngine {
           }
         }
       }
-      this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true, ghost: true }, 1); c.globalAlpha = 1; });
+      this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true, ghost: true, bodySheet: heroSheet }, 1); c.globalAlpha = 1; });
       const px = p.x - this.camera;
       this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
       if (this.hidden || this.immune()) c.globalAlpha = 0.5;
-      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0 }));
+      this.boil(px, p.y, 5, () => drawHero(c, head, px, p.y, { facing: p.facing, walk: this.walkPhase, moving: p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0, crouch: p.crouch, air: !p.grounded, vy: p.vy, stretch, hurt: this.hurtTimer > 0, t: this.time, outfit, dashing: this.dashTime > 0, attacking: this.attackPose > 0 ? 1 - this.attackPose / this.attackDuration : 0, bodySheet: heroSheet }));
       c.globalAlpha = 1;
       lights.push({ x: px, y: p.y - 50, r: 215, warm: 0.5 });
       this.projs.forEach((pr) => lights.push({ x: pr.x - this.camera, y: pr.y, r: 80, warm: 0.7 })); this.shots.forEach((s) => lights.push({ x: s.x - this.camera, y: s.y, r: 60, warm: 0.6 }));

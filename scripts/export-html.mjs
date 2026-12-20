@@ -16,6 +16,7 @@ const images = [
   ['characters/friend-one-illustrated-sprite.webp', 'image/webp'], ['characters/friend-one-walk-sheet.webp', 'image/webp'],
   ['characters/friend-three-illustrated-sprite.webp', 'image/webp'], ['characters/friend-three-walk-sheet.webp', 'image/webp'],
   ['characters/sergeant-illustrated-sprite.webp', 'image/webp'], ['characters/sergeant-walk-sheet.webp', 'image/webp'],
+  ['characters/hero-civil-sheet.webp', 'image/webp'], ['characters/hero-army-sheet.webp', 'image/webp'],
   ['head-buzz.png', 'image/png'], ['head-smile.png', 'image/png'],
 ];
 const small = [

@@ -122,7 +122,8 @@ export class CutscenePlayer {
       const f = this.host.heads;
       const head = a.head === 'after' ? f.after : a.head === 'swap' ? (t / sh.dur >= (sh.swapAt ?? 0.5) ? f.after : f.before) : f.before;
       const shock = anim === 'shock' ? Math.sin(t * 24) * 0.09 * Math.max(0, 1 - t / 1.4) + 0.05 : 0;
-      drawHero(c, head, px, y, { facing: face, walk: walkPh, moving, crouch: anim === 'sit', air: false, vy: 0, stretch: shock, hurt: false, t, outfit: a.outfit ?? 'civil', dashing: false, up: anim === 'cheer', bounce: anim === 'talk' ? Math.abs(Math.sin(t * 9)) * 1.4 : 0 }, s);
+      const outfit = a.outfit ?? 'civil';
+      drawHero(c, head, px, y, { facing: face, walk: walkPh, moving, crouch: anim === 'sit', air: false, vy: 0, stretch: shock, hurt: false, t, outfit, dashing: false, up: anim === 'cheer', bounce: anim === 'talk' ? Math.abs(Math.sin(t * 9)) * 1.4 : 0, bodySheet: this.host.images.get(outfit === 'civil' ? 'character:hero-civil' : 'character:hero-army') }, s);
       if (anim === 'shock' && t < 1.8) drawPop(c, 'shock', px, y - 170 * s, t);
     } else if (FOLK_KINDS.has(a.k)) {
       drawFolk(c, a.k as FolkKind, px, y, { facing: face, walk: walkPh, moving, t: t + i, stunned: false, alert: false, talk: anim === 'talk' || speaking, laugh: anim === 'laugh', raise: anim === 'cheer' ? 1 : 0, reach: a.reach, sprite: this.host.images.get(`character:${a.k}`), walkSprite: this.host.images.get(`character:${a.k}-walk`) }, s);
