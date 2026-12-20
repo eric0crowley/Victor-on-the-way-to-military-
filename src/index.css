@@ -2823,17 +2823,36 @@ svg {
 .game-menu .press-start kbd { background: #fff7e0; color: #2a1602; border-radius: 5px; padding: 1px 8px; font-family: inherit; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
 .game-menu .menu-copy { margin-top: 10px; font-size: 11.5px; color: rgba(255,247,224,.65); }
 
-/* ===== HUD polish: cleaner, Cuphead-like, less clutter ===== */
-.game-hud { text-shadow: 0 2px 3px rgba(0,0,0,.55); }
-.game-hud .level-hud, .game-hud .score-hud { background: rgba(24,20,12,.55); border: 1px solid rgba(255,214,110,.28); border-radius: 10px; padding: 5px 10px; backdrop-filter: blur(2px); }
-.boss-bar { background: rgba(24,20,12,.6); border: 1px solid rgba(255,214,110,.35); border-radius: 999px; padding: 4px 12px; }
-.boss-bar > div { background: rgba(0,0,0,.5); border-radius: 999px; overflow: hidden; }
+/* ===== HUD polish: high-contrast warm cream ink on dark translucent plates ===== */
+.game-hud { text-shadow: 0 2px 3px rgba(0,0,0,.78); }
+.game-hud .level-hud, .game-hud .score-hud {
+  background: rgba(20,17,11,.74); border: 1px solid rgba(255,214,110,.38); border-radius: 10px; padding: 5px 11px;
+  backdrop-filter: blur(4px); box-shadow: 0 3px 10px rgba(0,0,0,.28); color: #fff4d8;
+}
+.game-hud .level-hud strong { color: #fff6dc; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.game-hud .level-hud > div > span { color: #e8dbb9; text-shadow: 0 1px 2px rgba(0,0,0,.85); }
+.game-hud .score-hud > span { color: #fff4cf; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.game-hud .score-hud small { color: #dfd0a8; text-shadow: 0 1px 2px rgba(0,0,0,.85); }
+.game-hud .death-chip { color: #fff0e6; background: rgba(128,42,30,.72); border: 1px solid rgba(255,170,150,.45); text-shadow: none; }
+.boss-bar { background: rgba(20,17,11,.74); border: 1px solid rgba(255,214,110,.4); border-radius: 999px; padding: 4px 12px; }
+.boss-bar > div { background: rgba(0,0,0,.55); border-radius: 999px; overflow: hidden; }
 .boss-bar > div > span { background: linear-gradient(90deg, #f97316, #ef4444); box-shadow: 0 0 8px rgba(239,68,68,.6); transition: width .25s ease; }
 .super-hud .super-card { background: linear-gradient(180deg, #fff8e6, #f3e2b8); border: 2px solid #2d2a24; border-radius: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
 .super-hud .super-card.full { background: linear-gradient(180deg, #ffe08a, #f5b301); box-shadow: 0 0 10px rgba(245,179,1,.75), 0 2px 0 rgba(0,0,0,.4); }
-.super-hud .hp-card { background: rgba(24,20,12,.55); border: 1px solid rgba(255,214,110,.28); border-radius: 10px; padding: 4px 8px; }
-.pixel-heart { filter: drop-shadow(0 2px 1px rgba(0,0,0,.5)); }
-.mission-hud, .ability-hud, .time-hud { background: rgba(24,20,12,.55); border: 1px solid rgba(255,214,110,.25); border-radius: 999px; padding: 4px 12px; }
+.super-hud .hp-card { background: rgba(20,17,11,.74); border: 1px solid rgba(255,214,110,.38); border-radius: 10px; padding: 4px 8px; }
+.pixel-heart { filter: drop-shadow(0 2px 1px rgba(0,0,0,.55)); }
+.mission-hud, .time-hud {
+  background: rgba(20,17,11,.74); border: 1px solid rgba(255,214,110,.36); border-radius: 999px; padding: 4px 12px;
+  color: #fff4d8; text-shadow: 0 1px 2px rgba(0,0,0,.85); backdrop-filter: blur(4px); box-shadow: 0 2px 8px rgba(0,0,0,.28);
+}
+.mission-hud > span { color: #f4dfae; }
+.mission-hud strong { color: #fff8e4; }
+.mission-hud small { color: #dfd0a8; }
+.mission-hud .sugar-chip { color: #ffe899; border-right-color: rgba(255,226,138,.42); }
+.ability-hud { background: transparent; border: 0; padding: 0; }
+.ability-hud span { color: #e8fbff; background: rgba(18,56,66,.86); border: 1px solid rgba(130,224,240,.65); box-shadow: 0 2px 8px rgba(0,0,0,.28); }
+.result-criteria { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #e4d8b6; text-align: center; max-width: 240px; opacity: .92; }
+@media(max-width:680px) { .result-criteria { display: none; } }
 .dialogue { background: rgba(255,250,238,.96); border: 2px solid #2d2a24; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
 /* === PLAYABLE GAME SHELL: title screen is the product, not a landing page === */

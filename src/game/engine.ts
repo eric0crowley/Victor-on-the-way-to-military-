@@ -5,8 +5,21 @@ import {
   type FolkKind,
 } from './art2';
 import { AudioEngine } from './audio';
+import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
 import { overlapsGroundHazard } from './collision';
 import { CutscenePlayer, type CutSnap } from './cutscene';
+import { evaluateResults, nextRouteForLevel } from './progress';
+import {
+  PHYSICS,
+  canLandOnSurface,
+  damp,
+  gravityForVerticalStep,
+  isDropThroughPlatform,
+  movementSubSteps,
+  recoveryChaserX,
+  shouldTriggerCheckpoint,
+  stepHorizontalVelocity,
+} from './traversal';
 
 export type Phase = 'menu' | 'playing' | 'paused' | 'complete' | 'gameover' | 'cutscene';
 export interface GameSnapshot {
@@ -51,26 +64,48 @@ const SHOOT_MODES = new Set(['boss', 'gun', 'run']);
 const BOSS_SCALE: Record<BossKind, number> = { clerk: 1.9, chef: 1.85, sergeant: 1.8 };
 const PROJ_BOX: Record<ProjKind, [number, number]> = { plane: [24, 11], boot: [16, 16], ring: [18, 34], wave: [32, 14], pot: [18, 14], folder: [18, 14], ladle: [30, 9], soup: [32, 14] };
 
+function compactInPlace<T>(items: T[], keep: (item: T) => boolean): void {
+  let write = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (keep(item)) items[write++] = item;
+  }
+  items.length = write;
+}
+
 export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private light: HTMLCanvasElement;
   private lightCtx: CanvasRenderingContext2D | null;
+  private fireflySprite: HTMLCanvasElement | null = null;
+  private vignetteCache: { key: string; width: number; gradient: CanvasGradient } | null = null;
   private observer: ResizeObserver;
   private width = 1280;
   private scale = 1;
   private frame = 0;
   private previousTime = 0;
+  private accumulator = 0;
+  private pauseDrawn = false;
   private time = 0;
   private lastEmit = 0;
   private seen = new Set<string>();
   private pressed = new Set<string>();
   private jumpBuffer = 0; private coyote = 0; private dashBuffer = 0; private dashTime = 0; private dashCd = 0; private dashUsed = false; private dashDir = 1; private airJumps = 0; private shotCd = 0; private attackPose = 0; private attackDuration = 0.16; private jumpCut = false;
-  private camera = 0; private anchor = 0.35; private messageTime = 0; private invulnerable = 0; private hurtTimer = 0; private landSquash = 0; private walkPhase = 0; private checkpointX = 120; private stepAcc = 0; private hitsTaken = 0;
-  private shake = 0; private shakeX = 0; private shakeY = 0; private freeze = 0; private slow = 0; private zoom = 0; private flash = 0; private flashColor = '255,255,255'; private bannerT = 0;
+  private dropThroughTimer = 0; private standingPlatform = -1; private standingPlatformY = 0;
+  private pendingMessage: { text: string; delay: number; secs: number } | null = null;
+  private cam = createCameraState(0);
+  private get camera() { return this.cam.x; }
+  private set camera(value: number) { this.cam.x = value; }
+  private get shake() { return this.cam.shake; }
+  private set shake(value: number) { this.cam.shake = value; }
+  private get zoom() { return this.cam.zoom; }
+  private set zoom(value: number) { this.cam.zoom = value; }
+  private messageTime = 0; private invulnerable = 0; private hurtTimer = 0; private landSquash = 0; private walkPhase = 0; private checkpointX = 120; private stepAcc = 0; private hitsTaken = 0;
+  private freeze = 0; private slow = 0; private flash = 0; private flashColor = '255,255,255'; private bannerT = 0;
   private reduceMotion = false;
   private motionQuery: MediaQueryList | null = null;
-  private motionChange = (event: MediaQueryListEvent) => { this.reduceMotion = event.matches; };
+  private motionChange = (event: MediaQueryListEvent) => { this.reduceMotion = event.matches; if (this.reduceMotion) stepCameraJuice(this.cam, 1, true); this.pauseDrawn = false; };
   private collected = new Set<number>(); private sugarGot = new Set<number>(); private reached = new Set<number>(); private abilityGot = new Set<number>();
   private stunned = new Map<number, number>(); private springPulse = new Map<number, number>(); private ehp = new Map<number, number>(); private eflash = new Map<number, number>(); private dead = new Set<number>();
   private npcState = new Map<number, { line: number; done: boolean }>();
@@ -90,14 +125,22 @@ export class GameEngine {
   private onChange: (snapshot: GameSnapshot) => void;
   private onComplete: (level: number, score: number, stars: number, grade: string) => void;
   private onCutEnd: (id: string, replay: boolean) => void;
+  private onNext?: (levelIndex: number) => void;
   state: GameSnapshot = {
     phase: 'menu', level: 0, lives: 3, score: 0, collected: 0, total: 4, sugar: 0, sugarTotal: 0, elapsed: 0, message: '', progress: 0, deaths: 0, detect: 0, boss: -1, gap: -1, double: false, dash: false,
     stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: '', jumpReady: true, dashReady: false, throwReady: false, exReady: false, parryCue: false, dashCooldown: 0, throwCooldown: 0,
   };
 
-  constructor(canvas: HTMLCanvasElement, onChange: (snapshot: GameSnapshot) => void, onComplete: (level: number, score: number, stars: number, grade: string) => void, onCutEnd: (id: string, replay: boolean) => void) {
-    this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd;
+  constructor(
+    canvas: HTMLCanvasElement,
+    onChange: (snapshot: GameSnapshot) => void,
+    onComplete: (level: number, score: number, stars: number, grade: string) => void,
+    onCutEnd: (id: string, replay: boolean) => void,
+    onNext?: (levelIndex: number) => void,
+  ) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d')!; this.onChange = onChange; this.onComplete = onComplete; this.onCutEnd = onCutEnd; this.onNext = onNext;
     this.light = document.createElement('canvas'); this.lightCtx = this.light.getContext('2d');
+    this.initFireflySprite();
     if (typeof matchMedia === 'function') {
       this.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
       this.reduceMotion = this.motionQuery.matches;
@@ -142,13 +185,34 @@ export class GameEngine {
     this.frame = requestAnimationFrame(this.loop);
   }
 
+  private initFireflySprite() {
+    try {
+      const sprite = document.createElement('canvas');
+      sprite.width = 24; sprite.height = 24;
+      const ctx = sprite.getContext('2d');
+      if (!ctx) return;
+      const gl = ctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+      gl.addColorStop(0, 'rgba(255,243,150,1)');
+      gl.addColorStop(1, 'rgba(255,243,150,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(12, 12, 12, 0, Math.PI * 2); ctx.fill();
+      this.fireflySprite = sprite;
+    } catch {
+      this.fireflySprite = null;
+    }
+  }
+
   private resize = () => {
     const bounds = this.canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(bounds.width * dpr); this.canvas.height = Math.round(bounds.height * dpr);
-    this.light.width = this.canvas.width; this.light.height = this.canvas.height;
+    // Half-resolution lighting mask slashes night-stage fill-rate cost by ~4x while keeping soft lamp falloff.
+    this.light.width = Math.max(1, Math.round(this.canvas.width * 0.5));
+    this.light.height = Math.max(1, Math.round(this.canvas.height * 0.5));
     this.width = bounds.width / bounds.height * 480; this.scale = bounds.height / 480 * dpr;
+    this.vignetteCache = null;
+    this.pauseDrawn = false;
   };
 
   private pointer = () => {
@@ -177,7 +241,13 @@ export class GameEngine {
       return;
     }
     if (key === 'enter' && this.state.phase === 'menu') { if (this.state.level === 0 && !this.seen.has('prologue')) this.startCutscene('prologue'); else this.start(this.state.level); return; }
-    if (key === 'enter' && this.state.phase === 'complete') { this.start((this.state.level + 1) % LEVELS.length); return; }
+    if (key === 'enter' && this.state.phase === 'complete') {
+      if (this.onNext) { this.onNext(this.state.level); return; }
+      const route = nextRouteForLevel(this.state.level);
+      if (route.kind === 'cutscene') this.startCutscene(route.id);
+      else this.start(route.index);
+      return;
+    }
     this.setKey(key, true);
   };
   private keyUp = (event: KeyboardEvent) => this.setKey(this.inputKey(event), false);
@@ -186,11 +256,29 @@ export class GameEngine {
   setKey(key: string, down: boolean) {
     if (down) {
       this.audio.unlock(); this.pressed.add(key);
-      if (JUMP_KEYS.includes(key)) this.jumpBuffer = 0.15;
-      if (['shift', 'k', 'x'].includes(key)) this.dashBuffer = 0.13;
+      if (JUMP_KEYS.includes(key)) {
+        const crouching = this.pressed.has('s') || this.pressed.has('arrowdown') || this.pressed.has('س');
+        if (crouching && this.standingPlatform >= 0 && this.state.phase === 'playing' && !this.hidden) {
+          const standing = LEVELS[this.state.level].platforms[this.standingPlatform];
+          if (standing && isDropThroughPlatform(standing, GROUND)) {
+            this.dropThroughTimer = 0.24;
+            this.player.grounded = false;
+            this.player.y += 4;
+            this.player.vy = 95;
+            this.standingPlatform = -1;
+            this.coyote = 0;
+            this.jumpBuffer = 0;
+            return;
+          }
+        }
+        this.jumpBuffer = PHYSICS.jumpBufferTime;
+      }
+      if (['shift', 'k', 'x'].includes(key)) this.dashBuffer = PHYSICS.dashBufferTime;
       if (key === 'e' || key === 'ث') this.interact();
     } else {
-      if (this.pressed.delete(key) && JUMP_KEYS.includes(key)) this.jumpCut = true;
+      if (this.pressed.delete(key) && JUMP_KEYS.includes(key) && !JUMP_KEYS.some((k) => this.pressed.has(k))) {
+        if (!this.player.grounded && this.player.vy < 0) this.jumpCut = true;
+      }
     }
   }
 
@@ -200,7 +288,8 @@ export class GameEngine {
 
   /* ---------------- flow ---------------- */
   startCutscene(id: string, replay = false) {
-    this.pressed.clear(); this.boss = null; this.particles = []; this.popups = []; this.projs = []; this.shots = []; this.warns = [];
+    this.pressed.clear(); this.boss = null; this.particles.length = 0; this.popups.length = 0; this.projs.length = 0; this.shots.length = 0; this.warns.length = 0;
+    this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false;
     this.state = { ...this.state, phase: 'cutscene', message: '', banner: '' };
     this.audio.unlock(); this.audio.pause(false);
     this.cut.start(id, replay); this.emit();
@@ -217,13 +306,14 @@ export class GameEngine {
       stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '', bossName: level.boss?.name ?? '', jumpReady: true, dashReady: level.grants.includes('dash'), throwReady: SHOOT_MODES.has(level.mode), exReady: false, parryCue: false, dashCooldown: 0, throwCooldown: 0,
     };
     this.player = { x: level.startX, y: GROUND, vx: 0, vy: 0, facing: 1, crouch: false, grounded: true };
-    this.anchor = 0.35; this.camera = level.mode === 'boss' ? 0 : Math.max(0, Math.min(level.width - this.width, level.startX - this.width * this.anchor));
+    snapCamera(this.cam, level.mode === 'boss' ? 0 : Math.max(0, Math.min(level.width - this.width, level.startX - this.width * 0.35)));
     this.collected.clear(); this.sugarGot.clear(); this.reached.clear(); this.abilityGot.clear(); this.stunned.clear(); this.springPulse.clear(); this.npcState.clear(); this.crumble.clear();
     this.ehp.clear(); this.eflash.clear(); this.dead.clear();
     this.abilities = { double: level.grants.includes('double'), dash: level.grants.includes('dash') };
     this.airJumps = this.abilities.double ? 1 : 0; this.dashUsed = false; this.dashTime = 0; this.dashCd = 0; this.dashBuffer = 0; this.shotCd = 0; this.attackPose = 0; this.attackDuration = 0.16; this.jumpCut = false;
-    this.detect = 0; this.hidden = false; this.deaths = 0; this.hitsTaken = 0; this.trail = []; this.pressed.clear(); this.particles = []; this.popups = []; this.projs = []; this.shots = []; this.warns = [];
-    this.shake = 0; this.freeze = 0; this.slow = 0; this.zoom = 0; this.flash = 0; this.stepAcc = 0; this.bannerT = 0;
+    this.dropThroughTimer = 0; this.standingPlatform = -1; this.standingPlatformY = 0; this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false;
+    this.detect = 0; this.hidden = false; this.deaths = 0; this.hitsTaken = 0; this.trail.length = 0; this.pressed.clear(); this.particles.length = 0; this.popups.length = 0; this.projs.length = 0; this.shots.length = 0; this.warns.length = 0;
+    this.freeze = 0; this.slow = 0; this.flash = 0; this.stepAcc = 0; this.bannerT = 0;
     this.bossRng = (0x9e3779b9 ^ ((index + 1) * 0x85ebca6b)) >>> 0; this.bossPattern = 0;
     this.checkpointX = level.startX; this.messageTime = 6; this.invulnerable = 1; this.hurtTimer = 0; this.landSquash = 0; this.coyote = 0; this.jumpBuffer = 0;
     this.chaserX = level.startX - 560; this.chaseT = 0;
@@ -235,13 +325,13 @@ export class GameEngine {
 
   select(levelIndex: number) {
     const level = LEVELS[levelIndex];
-    this.state.level = levelIndex; this.state.total = level.pickups.length + level.npcs.length; this.state.sugarTotal = level.bonuses.length; this.state.bossName = level.boss?.name ?? ''; this.camera = 0; this.emit();
+    this.state.level = levelIndex; this.state.total = level.pickups.length + level.npcs.length; this.state.sugarTotal = level.bonuses.length; this.state.bossName = level.boss?.name ?? ''; snapCamera(this.cam, 0); this.pauseDrawn = false; this.emit();
   }
-  pause() { if (this.state.phase !== 'playing') return; this.state.phase = 'paused'; this.pressed.clear(); this.audio.pause(true); this.emit(); }
-  resume() { if (this.state.phase !== 'paused') return; this.state.phase = 'playing'; this.audio.unlock(); this.audio.pause(false); this.emit(); }
+  pause() { if (this.state.phase !== 'playing') return; this.state.phase = 'paused'; this.pressed.clear(); this.pauseDrawn = false; this.audio.pause(true); this.emit(); }
+  resume() { if (this.state.phase !== 'paused') return; this.state.phase = 'playing'; this.pauseDrawn = false; this.previousTime = 0; this.accumulator = 0; this.audio.unlock(); this.audio.pause(false); this.emit(); }
   menu() {
     this.state = { ...this.state, phase: 'menu', lives: 3, score: 0, collected: 0, sugar: 0, elapsed: 0, progress: 0, message: '', deaths: 0, detect: 0, boss: -1, gap: -1, stars: 0, hits: 0, super: 0, parries: 0, banner: '', cut: null, grade: '' };
-    this.pressed.clear(); this.camera = 0; this.boss = null; this.audio.stopMusic(); this.audio.pause(false);
+    this.pressed.clear(); snapCamera(this.cam, 0); this.boss = null; this.pendingMessage = null; this.accumulator = 0; this.pauseDrawn = false; this.audio.stopMusic(); this.audio.pause(false);
     if (this.audio.enabled) this.audio.playTheme('title');
     this.emit();
   }
@@ -250,7 +340,7 @@ export class GameEngine {
   private emit() { this.onChange({ ...this.state }); }
   private banner(kind: string, secs: number) { this.state.banner = kind; this.bannerT = secs; this.emit(); }
   private pop(x: number, y: number, text: string, color = '#ffe27a', size = 18) { this.popups.push({ x, y, text, life: 1.05, max: 1.05, color, size }); if (this.popups.length > 40) this.popups.shift(); }
-  private kick(shake: number, freeze = 0) { if (!this.reduceMotion) this.shake = Math.max(this.shake, shake); this.freeze = Math.max(this.freeze, freeze); }
+  private kick(shake: number, freeze = 0, dirX = 1, dirY = 0.55) { addCameraShake(this.cam, shake, this.reduceMotion, dirX, dirY); this.freeze = Math.max(this.freeze, freeze); }
 
   /* ---------------- interaction, quests, finishing ---------------- */
   interact() {
@@ -284,30 +374,32 @@ export class GameEngine {
       if (st.line >= npc.lines.length - 1) {
         st.done = true; this.collected.add(index); this.state.collected = this.collected.size; this.state.score += 200;
         this.burst(npc.x, GROUND - 90, 16, '#ff8fa8'); this.audio.sfx('npcDone'); this.pop(npc.x, GROUND - 170, `♥ +${persian(200)}`, '#ff9db4', 20);
-        if (this.state.collected >= this.state.total) setTimeout(() => { if (this.state.phase === 'playing') this.say('همه رو دیدی! برو سمت ایستگاه و E رو بزن.'); }, 3200);
+        if (this.state.collected >= this.state.total) {
+          this.pendingMessage = { text: 'همه رو دیدی! برو سمت ایستگاه و E رو بزن.', delay: 3.2, secs: 5 };
+        }
       } else st.line++;
     } else st.line = (st.line + 1) % npc.lines.length;
     this.npcState.set(index, st);
   }
 
-  private gradeOf(level: Level) {
-    const timeF = Math.max(0, Math.min(1, level.par / Math.max(1, this.state.elapsed)));
-    const sugarR = this.state.sugarTotal ? this.state.sugar / this.state.sugarTotal : 1;
-    const hitF = level.mode === 'precision' ? 1 - Math.min(1, this.deaths / 20) : 1 - Math.min(1, this.hitsTaken / 3);
-    const pts = 0.3 * sugarR + 0.4 * hitF + 0.3 * timeF + (this.state.parries > 0 ? 0.05 : 0);
-    return pts >= 0.93 ? 'S' : pts >= 0.8 ? 'A' : pts >= 0.65 ? 'B' : pts >= 0.5 ? 'C' : 'D';
-  }
-
   private finish() {
     const level = LEVELS[this.state.level];
-    this.state.score += 500 + this.state.lives * 100 + Math.max(0, 180 - Math.floor(this.state.elapsed)) * 5 - (level.mode === 'precision' ? Math.min(400, this.deaths * 15) : 0);
-    const ratio = this.state.sugarTotal ? this.state.sugar / this.state.sugarTotal : 1;
-    const clean = level.mode === 'precision' ? this.deaths <= 8 : level.mode === 'boss' ? this.state.lives >= 2 : this.hitsTaken === 0;
-    this.state.stars = 1 + (ratio >= 0.7 ? 1 : 0) + (clean && ratio >= 0.9 ? 1 : 0); this.state.hits = this.hitsTaken; this.state.grade = this.gradeOf(level);
+    const evalResult = evaluateResults(level, {
+      elapsed: this.state.elapsed,
+      sugar: this.state.sugar,
+      sugarTotal: this.state.sugarTotal,
+      lives: this.state.lives,
+      hits: this.hitsTaken,
+      deaths: this.deaths,
+      parries: this.state.parries,
+    });
+    this.state.score += evalResult.bonusScore;
+    this.state.stars = evalResult.stars; this.state.hits = this.hitsTaken; this.state.grade = evalResult.grade;
     this.state.phase = 'complete'; this.state.message = level.ending; this.state.banner = '';
+    this.pendingMessage = null;
     this.audio.stopMusic(); this.audio.sfx('win');
     this.onComplete(this.state.level, this.state.score, this.state.stars, this.state.grade);
-    this.burst(this.player.x, this.player.y - 70, 40); this.flash = 0.7; this.flashColor = '255,244,200'; this.zoom = 0.03; this.kick(4);
+    this.burst(this.player.x, this.player.y - 70, 40); this.flash = 0.7; this.flashColor = '255,244,200'; addCameraZoom(this.cam, 0.03, this.reduceMotion); this.kick(4, 0, 0, -1);
     this.emit();
   }
 
@@ -335,7 +427,11 @@ export class GameEngine {
     try { navigator.vibrate?.(40); } catch { /* vibration is optional */ }
     this.burst(this.player.x, this.player.y - 40, 12, '#ed7654');
     if (level.mode !== 'boss') this.say(['گروهبان: سرباز! با چشم باز هم می‌شه راه رفت!', 'یه چایی بخور، دوباره امتحان کن!', 'این یکی رو ندیدیم. ادامه بده، رفیق!'][this.state.lives % 3]);
-    if (fall) { this.player.x = this.checkpointX; this.player.y = GROUND - 30; this.player.vy = 0; this.player.vx = 0; }
+    if (fall) {
+      this.player.x = this.checkpointX; this.player.y = GROUND - 30; this.player.vy = 0; this.player.vx = 0;
+      this.standingPlatform = -1;
+      if (level.chase) this.chaserX = recoveryChaserX(this.chaserX, this.checkpointX);
+    }
     else { this.player.vy = -290; this.player.vx = -this.player.facing * 160; }
     if (this.state.lives <= 0) this.gameOver();
     this.emit();
@@ -361,71 +457,125 @@ export class GameEngine {
     const locked = mode === 'boss' && this.state.elapsed < 1.7;
     this.invulnerable = Math.max(0, this.invulnerable - dt); this.hurtTimer = Math.max(0, this.hurtTimer - dt); this.landSquash = Math.max(0, this.landSquash - dt * 0.9);
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt); this.dashBuffer = Math.max(0, this.dashBuffer - dt); this.dashCd = Math.max(0, this.dashCd - dt); this.shotCd = Math.max(0, this.shotCd - dt); this.attackPose = Math.max(0, this.attackPose - dt);
+    this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
     if (locked) { this.jumpBuffer = 0; this.dashBuffer = 0; }
+    if (this.pendingMessage) {
+      this.pendingMessage.delay -= dt;
+      if (this.pendingMessage.delay <= 0) {
+        const next = this.pendingMessage;
+        this.pendingMessage = null;
+        this.say(next.text, next.secs);
+      }
+    }
     this.messageTime -= dt;
     this.springPulse.forEach((value, key) => this.springPulse.set(key, Math.max(0, value - dt)));
     if (this.messageTime <= 0) this.state.message = '';
     p.crouch = this.pressed.has('s') || this.pressed.has('arrowdown') || this.pressed.has('س');
     const left = !locked && (this.pressed.has('arrowleft') || this.pressed.has('a') || this.pressed.has('ش'));
     const right = !locked && (this.pressed.has('arrowright') || this.pressed.has('d') || this.pressed.has('ی'));
+    const holdingJump = JUMP_KEYS.some((k) => this.pressed.has(k));
     const onGround = p.grounded && p.y >= GROUND - 4;
     const inZone = (kinds: string[]) => onGround && level.zones.some((z) => kinds.includes(z.kind) && p.x > z.x + 6 && p.x < z.x + z.w - 6);
     const mud = inZone(['mud']); const slick = inZone(['soap', 'oil']);
-    let speed = p.crouch ? 125 : 280; if (mud) speed *= 0.45;
+    let speed = p.crouch ? PHYSICS.crouchSpeed : PHYSICS.walkSpeed; if (mud) speed *= PHYSICS.mudMultiplier;
     const target = (Number(right) - Number(left)) * speed;
 
     if (this.abilities.dash && this.dashBuffer > 0 && this.dashCd <= 0 && !this.dashUsed && this.dashTime <= 0) {
       this.dashDir = right && !left ? 1 : left && !right ? -1 : p.facing || 1;
-      this.dashTime = 0.19; this.dashUsed = true; this.dashBuffer = 0;
-      this.audio.sfx('dash'); this.burst(p.x, p.y - 40, 8, '#bff2ff'); this.kick(1.2);
+      this.dashTime = PHYSICS.dashDuration; this.dashUsed = true; this.dashBuffer = 0;
+      this.audio.sfx('dash'); this.burst(p.x, p.y - 40, 8, '#bff2ff'); this.kick(1.2, 0, this.dashDir, 0.2);
     }
     if (this.dashTime > 0) {
-      this.dashTime -= dt; p.vx = this.dashDir * 700; p.vy = 0; p.facing = this.dashDir;
+      this.dashTime -= dt; p.vx = this.dashDir * PHYSICS.dashSpeed; p.vy = 0; p.facing = this.dashDir;
       this.trail.push({ x: p.x, y: p.y, life: 0.3, facing: p.facing });
+      if (this.trail.length > 14) this.trail.shift();
       this.particles.push({ x: p.x - this.dashDir * 20, y: p.y - 20 - Math.random() * 46, vx: -this.dashDir * 80, vy: 0, life: 0.3, max: 0.3, color: '#e6fbff', size: 2, g: 0, grow: 0, a: 0.8 });
-      if (this.dashTime <= 0) { p.vx = this.dashDir * 320; this.dashCd = mode === 'boss' ? 0.45 : 0.12; }
-    } else p.vx += (target - p.vx) * Math.min(1, dt * (slick ? 1.6 : 14));
-    this.trail.forEach((t) => (t.life -= dt)); this.trail = this.trail.filter((t) => t.life > 0);
+      if (this.dashTime <= 0) { p.vx = this.dashDir * PHYSICS.dashExitSpeed; this.dashCd = mode === 'boss' ? PHYSICS.bossDashCooldown : PHYSICS.dashCooldown; }
+    } else {
+      p.vx = stepHorizontalVelocity(p.vx, target, dt, { grounded: p.grounded, slick });
+    }
+    compactInPlace(this.trail, (t) => { t.life -= dt; return t.life > 0; });
     if (Math.abs(p.vx) > 10) p.facing = Math.sign(p.vx);
     this.walkPhase += Math.abs(p.vx) * dt / 22;
-    if (p.grounded) { this.coyote = 0.12; this.airJumps = this.abilities.double ? 1 : 0; if (this.dashTime <= 0) this.dashUsed = false; } else this.coyote -= dt;
-    if (this.jumpBuffer > 0 && !p.crouch && this.dashTime <= 0) {
+    if (p.grounded) { this.coyote = PHYSICS.coyoteTime; this.airJumps = this.abilities.double ? 1 : 0; if (this.dashTime <= 0) this.dashUsed = false; } else this.coyote -= dt;
+
+    // Allow responsive jump cancel near the end of a ground dash so dash-jumps over wide gaps feel crisp.
+    const canDashJump = this.dashTime > 0 && this.dashTime <= PHYSICS.dashDuration - PHYSICS.dashJumpCancelAfter && this.coyote > 0;
+    if (this.jumpBuffer > 0 && !p.crouch && (this.dashTime <= 0 || canDashJump)) {
       if (this.coyote > 0) {
-        p.vy = -650; p.grounded = false; this.coyote = 0; this.jumpBuffer = 0; this.audio.sfx('jump'); this.dust(p.x, p.y, 5, 90);
+        if (canDashJump) { this.dashTime = 0; this.dashCd = mode === 'boss' ? PHYSICS.bossDashCooldown : PHYSICS.dashCooldown; p.vx = this.dashDir * Math.max(PHYSICS.walkSpeed, PHYSICS.dashExitSpeed); }
+        p.vy = PHYSICS.jumpVy; p.grounded = false; this.standingPlatform = -1; this.coyote = 0; this.jumpBuffer = 0; this.audio.sfx('jump'); this.dust(p.x, p.y, 5, 90);
       } else if (this.airJumps > 0) {
-        p.vy = -610; this.airJumps--; this.jumpBuffer = 0; this.audio.sfx('double');
+        p.vy = PHYSICS.doubleJumpVy; this.airJumps--; this.jumpBuffer = 0; this.audio.sfx('double');
         for (let i = 0; i < 8; i++) this.particles.push({ x: p.x + (i - 3.5) * 5, y: p.y - 4, vx: (i - 3.5) * 24, vy: 40 + Math.random() * 40, life: 0.5, max: 0.5, color: '#d9f4ff', size: 3 });
       }
     }
-    if (this.jumpCut) { if (p.vy < -280 && this.dashTime <= 0) p.vy *= 0.5; this.jumpCut = false; }
-    const oldY = p.y; const wasGrounded = p.grounded;
+    if (this.jumpCut) {
+      if (p.vy < PHYSICS.jumpCutThreshold && this.dashTime <= 0) p.vy *= PHYSICS.jumpCutMultiplier;
+      this.jumpCut = false;
+    }
+
+    // Carry the player vertically with moving platforms before gravity/collision runs.
+    if (p.grounded && this.standingPlatform >= 0) {
+      const carried = level.platforms[this.standingPlatform];
+      if (carried && carried.kind === 'moving') {
+        const nextPy = this.platformY(carried);
+        p.y += nextPy - this.standingPlatformY;
+        this.standingPlatformY = nextPy;
+      }
+    }
+
+    const wasGrounded = p.grounded;
+    const prevFrameY = p.y;
     const maxX = mode === 'boss' && this.boss ? this.boss.x - 80 : arenaW - 70;
-    p.x = Math.max(30, Math.min(maxX, p.x + p.vx * dt));
-    if (this.dashTime <= 0) p.vy += 1470 * dt;
-    const impact = p.vy; p.y += p.vy * dt; p.grounded = false;
-    const overGap = level.gaps.some((gap) => p.x > gap.x + 8 && p.x < gap.x + gap.w - 8);
-    if (p.y >= GROUND && !overGap && oldY <= GROUND + 12 && p.vy >= 0) { p.y = GROUND; p.vy = 0; p.grounded = true; }
-    for (let pi = 0; pi < level.platforms.length; pi++) {
-      const platform = level.platforms[pi]; const cr = platform.kind === 'crumble' ? this.crumble.get(pi) : undefined;
-      if (cr && cr.fall > 0) continue;
-      const py = this.platformY(platform);
-      if (p.x + 14 > platform.x && p.x - 14 < platform.x + platform.w) {
-        if (oldY <= py + 13 && p.y >= py && p.vy >= 0) {
-          p.y = py; p.vy = 0; p.grounded = true;
-          if (platform.kind === 'crumble' && !cr) this.crumble.set(pi, { touch: 0.001, fall: 0 });
-        } else if (platform.kind !== 'moving' && platform.kind !== 'crumble' && p.y > py + 15 && p.y - 65 < py + platform.h && p.y <= GROUND + 8) {
-          if (p.vx > 0 && p.x < platform.x + platform.w / 2) p.x = platform.x - 14; else if (p.vx < 0 && p.x > platform.x + platform.w / 2) p.x = platform.x + platform.w + 14;
-          p.vx = 0;
+    const subSteps = movementSubSteps(p.vx, p.vy, dt);
+    const subDt = dt / subSteps;
+    let impact = 0;
+    let groundedNow = false;
+    let nextStandingPlatform = -1;
+    let nextStandingPlatformY = 0;
+    for (let s = 0; s < subSteps; s++) {
+      const oldY = p.y;
+      p.x = Math.max(30, Math.min(maxX, p.x + p.vx * subDt));
+      if (this.dashTime <= 0) {
+        p.vy = Math.min(PHYSICS.maxFallVy, p.vy + gravityForVerticalStep(p.vy, holdingJump) * subDt);
+      }
+      impact = Math.max(impact, p.vy);
+      p.y += p.vy * subDt;
+      groundedNow = false;
+      nextStandingPlatform = -1;
+      const overGap = level.gaps.some((gap) => p.x > gap.x + 8 && p.x < gap.x + gap.w - 8);
+      if (!overGap && canLandOnSurface(oldY, p.y, GROUND, p.vy, this.dashTime > 0)) {
+        p.y = GROUND; p.vy = 0; groundedNow = true;
+      }
+      for (let pi = 0; pi < level.platforms.length; pi++) {
+        const platform = level.platforms[pi]; const cr = platform.kind === 'crumble' ? this.crumble.get(pi) : undefined;
+        if (cr && cr.fall > 0) continue;
+        if (this.dropThroughTimer > 0 && isDropThroughPlatform(platform, GROUND)) continue;
+        const py = this.platformY(platform);
+        if (p.x + PHYSICS.playerHalfWidth > platform.x && p.x - PHYSICS.playerHalfWidth < platform.x + platform.w) {
+          if (canLandOnSurface(oldY, p.y, py, p.vy, this.dashTime > 0)) {
+            p.y = py; p.vy = 0; groundedNow = true; nextStandingPlatform = pi; nextStandingPlatformY = py;
+            if (platform.kind === 'crumble' && !cr) this.crumble.set(pi, { touch: 0.001, fall: 0 });
+          } else if (platform.kind !== 'moving' && platform.kind !== 'crumble' && p.y > py + 15 && p.y - 65 < py + platform.h && p.y <= GROUND + 8) {
+            if (p.vx > 0 && p.x < platform.x + platform.w / 2) p.x = platform.x - PHYSICS.playerHalfWidth;
+            else if (p.vx < 0 && p.x > platform.x + platform.w / 2) p.x = platform.x + platform.w + PHYSICS.playerHalfWidth;
+            p.vx = 0;
+          }
         }
       }
     }
+    p.grounded = groundedNow;
+    this.standingPlatform = nextStandingPlatform;
+    this.standingPlatformY = nextStandingPlatformY;
+
     this.crumble.forEach((st, key) => {
       if (st.fall > 0) { st.fall -= dt; if (st.fall <= 0) this.crumble.delete(key); }
-      else if (st.touch > 0) { st.touch += dt; if (st.touch > 0.5) { st.touch = 0; st.fall = 2.6; this.audio.sfx('land'); this.kick(1.5); } }
+      else if (st.touch > 0) { st.touch += dt; if (st.touch > 0.5) { st.touch = 0; st.fall = 2.6; this.audio.sfx('land'); this.kick(1.5, 0, 0, 1); } }
     });
     if (p.grounded && !wasGrounded && impact > 260) {
       this.landSquash = Math.min(0.2, impact / 3600); this.audio.sfx('land'); this.dust(p.x, p.y, impact > 700 ? 10 : 6, impact > 700 ? 190 : 120);
-      if (impact > 760) this.kick(2.2);
+      if (impact > 760) this.kick(2.2, 0, 0, 1);
     }
     if (p.grounded && Math.abs(p.vx) > 170 && !p.crouch) {
       this.stepAcc += Math.abs(p.vx) * dt;
@@ -433,7 +583,8 @@ export class GameEngine {
     }
     level.springs.forEach((sx, index) => {
       if (p.grounded && p.y >= GROUND - 1 && p.y <= GROUND + 2 && Math.abs(p.x - sx) < 26 && !p.crouch) {
-        p.vy = -930; p.grounded = false; this.springPulse.set(index, 0.35); this.audio.sfx('spring'); this.burst(sx, GROUND - 10, 8, '#f6c35a'); this.kick(2);
+        p.vy = PHYSICS.springVy; p.grounded = false; this.dashUsed = false; this.airJumps = this.abilities.double ? 1 : 0; this.standingPlatform = -1;
+        this.springPulse.set(index, 0.35); this.audio.sfx('spring'); this.burst(sx, GROUND - 10, 8, '#f6c35a'); this.kick(2, 0, 0, -1);
       }
     });
     if (p.y > 560) { if (mode === 'precision') this.die(); else this.damage(true); }
@@ -463,7 +614,7 @@ export class GameEngine {
     level.abilities.forEach((ab, index) => {
       if (this.abilityGot.has(index)) return;
       if (Math.abs(p.x - ab.x) < 36 && Math.abs(p.y - 46 - ab.y) < 58) {
-        this.abilityGot.add(index); this.abilities[ab.kind] = true; this.burst(ab.x, ab.y, 22, '#bff2ff'); this.audio.sfx('ability'); this.flash = 0.4; this.flashColor = '150,230,255'; this.zoom = 0.025;
+        this.abilityGot.add(index); this.abilities[ab.kind] = true; this.burst(ab.x, ab.y, 22, '#bff2ff'); this.audio.sfx('ability'); this.flash = 0.4; this.flashColor = '150,230,255'; addCameraZoom(this.cam, 0.025, this.reduceMotion);
         this.pop(ab.x, ab.y - 40, ab.kind === 'double' ? 'پرش دوم!' : 'دَش!', '#9be8ff', 24);
         this.say(ab.kind === 'double' ? 'کفش پرنده! حالا توی هوا یه بار دیگه Space بزن.' : 'انرژی‌زا! حالا با Shift یا K دَش کن (هر بار پرش، یک دَش).', 6);
       }
@@ -476,7 +627,7 @@ export class GameEngine {
       }
     });
     level.checkpoints.forEach((cx) => {
-      if (p.x > cx && !this.reached.has(cx) && p.y >= GROUND - 60) {
+      if (!this.reached.has(cx) && shouldTriggerCheckpoint(level.startX, p.x, p.y, GROUND, cx)) {
         this.reached.add(cx); this.checkpointX = cx; if (mode !== 'escape') this.say('ایست بازرسی ثبت شد!', 2.4); this.audio.sfx('checkpoint'); this.pop(cx, GROUND - 120, 'ایست بازرسی ✓', '#9cf0b4', 16);
       }
     });
@@ -487,8 +638,8 @@ export class GameEngine {
       const box = ENEMY_BOX[enemy.kind]; if (mode === 'stealth' && box.sees) return;
       const ex = patrolX(enemy, index, this.time);
       if (Math.abs(p.x - ex) < box.w && p.y > GROUND - box.h + 8 && p.y < GROUND + 20) {
-        if (p.vy > 60 && oldY <= GROUND - box.h + 28) {
-          this.stunned.set(index, this.time + 4); p.vy = -390; this.state.score += 75;
+        if (p.vy > 60 && prevFrameY <= GROUND - box.h + 28) {
+          this.stunned.set(index, this.time + 4); p.vy = -390; this.dashUsed = false; this.airJumps = this.abilities.double ? 1 : 0; this.state.score += 75;
           this.say(enemy.kind === 'cat' ? 'پیشی: میو! مسیر منو بستی!' : enemy.kind === 'goat' ? 'بز: بع‌ع‌ع! کی گفت اینجا جاده‌ست؟' : enemy.kind === 'rat' ? 'موش: جیک! من فقط دنبال نون بودم!' : 'گروهبان: کی چراغ رو خاموش کرد؟!');
           this.audio.sfx('stomp'); this.burst(ex, GROUND - box.h, 8, '#ffd84d'); this.kick(3, 0.05); this.pop(ex, GROUND - box.h - 14, `+${persian(75)}`, '#ffd06a', 17);
         } else this.hurt();
@@ -524,8 +675,29 @@ export class GameEngine {
 
     if (mode === 'boss') this.bossUpdate(dt);
 
-    this.anchor += ((p.facing > 0 ? 0.33 : 0.6) - this.anchor) * Math.min(1, dt * 2.4);
-    this.camera += ((mode === 'boss' ? 0 : Math.max(0, Math.min(level.width - this.width, p.x - this.width * this.anchor))) - this.camera) * Math.min(1, dt * 7);
+    let nearNpcX: number | null = null;
+    if (mode === 'npc' && level.npcs.length) {
+      let bestDist = 135;
+      for (const npc of level.npcs) {
+        const d = Math.abs(p.x - npc.x);
+        if (d < bestDist) { bestDist = d; nearNpcX = npc.x; }
+      }
+    }
+    stepCamera(this.cam, {
+      mode,
+      levelWidth: level.width,
+      viewWidth: this.width,
+      groundY: GROUND,
+      playerX: p.x,
+      playerY: p.y,
+      playerVx: p.vx,
+      playerFacing: p.facing,
+      dashing: this.dashTime > 0,
+      escapeActive: Boolean(level.chase),
+      bossX: this.boss ? this.boss.x : null,
+      nearNpcX,
+      reduceMotion: this.reduceMotion,
+    }, dt);
     this.state.progress = mode === 'boss' ? 0 : Math.min(1, p.x / (level.width - 140));
     if (!['boss', 'escape'].includes(mode) && p.x > level.width - 245 && !this.state.message) this.say(this.state.collected >= this.state.total ? 'رسیدی! برای پایان مأموریت E رو بزن.' : 'هنوز همه‌چیز رو جمع نکردی!');
     Object.assign(this.state, {
@@ -544,7 +716,9 @@ export class GameEngine {
   /* ---------------- thrown pillows: hit enemies and bosses ---------------- */
   private updateShots(dt: number, level: Level) {
     const b = this.boss;
-    this.shots = this.shots.filter((s) => {
+    const maxDist = level.mode === 'boss' ? 1600 : 640;
+    const maxWorld = level.mode === 'boss' ? this.width + 80 : level.width + 80;
+    compactInPlace(this.shots, (s) => {
       s.x += s.vx * dt;
       if (b && !b.dead && Math.abs(s.x - b.x) < (s.big ? 96 : 62) && s.y > GROUND - 215 && s.y < GROUND + 6) {
         if (s.big) { if (!s.hit) { s.hit = true; this.damageBoss(8); } return true; }
@@ -561,7 +735,7 @@ export class GameEngine {
           }
         }
       }
-      return Math.abs(s.x - s.x0) < (level.mode === 'boss' ? 1600 : 640) && s.x > -80 && s.x < (level.mode === 'boss' ? this.width + 80 : level.width + 80);
+      return Math.abs(s.x - s.x0) < maxDist && s.x > -80 && s.x < maxWorld;
     });
   }
 
@@ -590,7 +764,7 @@ export class GameEngine {
   private bossUpdate(dt: number) {
     const b = this.boss; const p = this.player; if (!b) return;
     b.x = this.width - 190; b.flash = Math.max(0, b.flash - dt); b.shift = Math.max(0, b.shift - dt);
-    b.raise += ((b.atk && !b.dead ? 1 : 0) - b.raise) * Math.min(1, dt * 9);
+    b.raise = damp(b.raise, b.atk && !b.dead ? 1 : 0, 9, dt);
     if (b.dead) { b.deadT += dt; if (b.deadT > 2.0 && this.state.phase === 'playing') this.finish(); }
     else if (b.shift > 0) { /* transforming: no attacks */ }
     else if (this.state.elapsed >= 1.7 && !b.atk) { b.cool -= dt; if (b.cool <= 0) this.bossAttack(b.phase); }
@@ -600,25 +774,26 @@ export class GameEngine {
       if (!b.script.length && b.atkT > b.atkEnd) { b.atk = null; b.cool = [0, 1.7, 1.35, 1.0][b.phase]; }
     }
     const hb = { x0: p.x - 16, x1: p.x + 16, y0: p.y - (p.crouch ? 46 : 84), y1: p.y };
-    this.projs.forEach((pr) => { pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.vy += pr.g * dt; });
-    this.projs = this.projs.filter((pr) => {
+    compactInPlace(this.projs, (pr) => {
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.vy += pr.g * dt;
       const [rw, rh] = PROJ_BOX[pr.kind];
       if (pr.pink && !p.grounded && this.jumpBuffer > 0 && pr.x + rw + 22 > hb.x0 && pr.x - rw - 22 < hb.x1 && pr.y + rh + 22 > hb.y0 && pr.y - rh - 22 < hb.y1) {
-        this.jumpBuffer = 0; p.vy = -520; this.state.super = Math.min(5, this.state.super + 1); this.state.parries++; this.invulnerable = Math.max(this.invulnerable, 0.35);
-        this.audio.sfx('parry'); this.kick(2, 0.09); this.flash = 0.35; this.flashColor = '255,170,220'; this.burst(pr.x, pr.y, 16, '#ff9ccb'); this.pop(pr.x, pr.y - 30, 'پری!', '#ff9ccb', 22);
+        this.jumpBuffer = 0; p.vy = PHYSICS.parryVy; this.dashUsed = false; this.airJumps = this.abilities.double ? 1 : 0;
+        this.state.super = Math.min(5, this.state.super + 1); this.state.parries++; this.invulnerable = Math.max(this.invulnerable, 0.35);
+        this.audio.sfx('parry'); this.kick(2, 0.09, 0, -1); this.flash = 0.35; this.flashColor = '255,170,220'; this.burst(pr.x, pr.y, 16, '#ff9ccb'); this.pop(pr.x, pr.y - 30, 'پری!', '#ff9ccb', 22);
         return false;
       }
       if (!b.dead && pr.x + rw > hb.x0 && pr.x - rw < hb.x1 && pr.y + rh > hb.y0 && pr.y - rh < hb.y1) { this.hurt(); if (pr.kind !== 'ring' && pr.kind !== 'wave' && pr.kind !== 'soup') return false; }
       return pr.x > -80 && pr.y < GROUND + 24;
     });
-    this.warns.forEach((w) => {
+    compactInPlace(this.warns, (w) => {
       w.t += dt;
       if (!w.fired && w.t >= w.dur) {
-        w.fired = true; this.audio.sfx(w.kind === 'stamp' ? 'stamp' : 'stomp'); this.kick(w.kind === 'stamp' ? 6 : 3); this.burst(w.x, GROUND - 10, 8, w.kind === 'tomato' ? '#e0452f' : '#c9b38a');
+        w.fired = true; this.audio.sfx(w.kind === 'stamp' ? 'stamp' : 'stomp'); this.kick(w.kind === 'stamp' ? 6 : 3, 0, 0, 1); this.burst(w.x, GROUND - 10, 8, w.kind === 'tomato' ? '#e0452f' : '#c9b38a');
         if (!b.dead && Math.abs(p.x - w.x) < (w.kind === 'stamp' ? 52 : 34) && p.y > GROUND - (w.kind === 'stamp' ? 70 : 110)) this.hurt();
       }
+      return w.t < w.dur + 0.35;
     });
-    this.warns = this.warns.filter((w) => w.t < w.dur + 0.35);
     if (!b.dead && Math.abs(p.x - b.x) < 72 && p.y > GROUND - 150) this.hurt();
   }
 
@@ -679,8 +854,8 @@ export class GameEngine {
 
   private bossDefeat() {
     const b = this.boss!; const level = LEVELS[this.state.level];
-    b.dead = true; b.atk = null; this.projs = []; this.warns = []; this.invulnerable = 99; this.audio.stopMusic();
-    this.burst(b.x, GROUND - 120, 60, '#ffe27a'); this.audio.sfx('bossDie'); this.audio.sfx('ko'); this.kick(14, 0.35); this.slow = 1.4; this.zoom = 0.05; this.flash = 0.8; this.flashColor = '255,244,200';
+    b.dead = true; b.atk = null; this.projs.length = 0; this.warns.length = 0; this.invulnerable = 99; this.audio.stopMusic();
+    this.burst(b.x, GROUND - 120, 60, '#ffe27a'); this.audio.sfx('bossDie'); this.audio.sfx('ko'); this.kick(14, 0.35, 1, 0.7); this.slow = 1.4; addCameraZoom(this.cam, 0.05, this.reduceMotion); this.flash = 0.8; this.flashColor = '255,244,200';
     this.banner('ko', 2.6); this.say(level.ending, 6);
   }
 
@@ -700,24 +875,52 @@ export class GameEngine {
   }
 
   private loop = (timestamp: number) => {
-    const real = Math.min((timestamp - (this.previousTime || timestamp)) / 1000, 0.035);
+    const real = Math.min(Math.max(0, (timestamp - (this.previousTime || timestamp)) / 1000), PHYSICS.maxFrameDt);
     this.previousTime = timestamp;
-    let dt = real;
-    if (this.slow > 0) { this.slow -= real; dt = real * 0.35; }
-    if (this.freeze > 0) { this.freeze -= real; dt = 0; }
+    let simReal = real;
+    if (this.slow > 0) { this.slow -= real; simReal = real * 0.35; }
+    let frozen = false;
+    if (this.freeze > 0) { this.freeze -= real; simReal = 0; frozen = true; }
     const ph = this.state.phase;
-    if (dt > 0 && (ph === 'playing' || ph === 'menu' || ph === 'cutscene')) this.time += dt;
-    if (dt > 0 && ph === 'playing') this.update(dt);
+    if (ph === 'playing') {
+      if (!frozen) {
+        this.accumulator = Math.min(this.accumulator + simReal, PHYSICS.maxFrameDt);
+        while (this.accumulator >= PHYSICS.fixedDt) {
+          this.time += PHYSICS.fixedDt;
+          this.update(PHYSICS.fixedDt);
+          this.accumulator -= PHYSICS.fixedDt;
+          if (this.state.phase !== 'playing') { this.accumulator = 0; break; }
+        }
+      }
+    } else if (simReal > 0 && (ph === 'menu' || ph === 'cutscene')) {
+      this.time += simReal;
+    }
     if (ph === 'cutscene') this.cut.update(real);
     if (this.state.phase !== 'paused') {
-      const pd = dt || real * 0.2;
-      this.particles.forEach((particle) => { particle.x += particle.vx * pd; particle.y += particle.vy * pd; particle.vy += 260 * (particle.g ?? 1) * pd; particle.life -= pd; });
-      this.particles = this.particles.filter((particle) => particle.life > 0);
-      this.popups.forEach((pp) => (pp.life -= real)); this.popups = this.popups.filter((pp) => pp.life > 0);
+      const pd = frozen ? real * 0.2 : simReal;
+      compactInPlace(this.particles, (particle) => {
+        particle.x += particle.vx * pd;
+        particle.y += particle.vy * pd;
+        particle.vy += 260 * (particle.g ?? 1) * pd;
+        particle.life -= pd;
+        return particle.life > 0;
+      });
+      compactInPlace(this.popups, (pp) => {
+        pp.life -= real;
+        return pp.life > 0;
+      });
     }
     if (this.bannerT > 0) { this.bannerT -= real; if (this.bannerT <= 0) { this.state.banner = ''; this.emit(); } }
-    this.shake *= Math.exp(-real * 9); this.zoom *= Math.exp(-real * 5); this.flash = Math.max(0, this.flash - real * 1.8);
-    this.draw();
+    stepCameraJuice(this.cam, real, this.reduceMotion);
+    if (ph !== 'playing') this.zoom *= Math.exp(-real * 5);
+    this.flash = Math.max(0, this.flash - real * 1.8);
+    // Avoid redundant 60/120fps canvas redraws while paused (redraw once on pause entry or resize).
+    if (this.state.phase === 'paused') {
+      if (!this.pauseDrawn) { this.draw(); this.pauseDrawn = true; }
+    } else {
+      this.pauseDrawn = false;
+      this.draw();
+    }
     if (timestamp - this.lastEmit > 130 && this.state.phase === 'playing') { this.lastEmit = timestamp; this.emit(); }
     this.frame = requestAnimationFrame(this.loop);
   };
@@ -800,7 +1003,13 @@ export class GameEngine {
         c.strokeStyle = `rgba(250,225,170,${0.18 + gust * 0.3})`; c.lineWidth = 1.2 + sp; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26 + sp * 30, y + 2); c.stroke();
       } else if (level.ambient === 'fireflies') {
         const x = (hash(i * 3.1) * w + Math.sin(t * 0.6 + i) * 30) % w - 30, y = 190 + hash(i * 5.3) * 210 + Math.cos(t * 0.8 + i * 2) * 14; const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 + i * 1.7));
-        const gl = c.createRadialGradient(x, y, 0, x, y, 9); gl.addColorStop(0, `rgba(255,243,150,${a})`); gl.addColorStop(1, 'rgba(255,243,150,0)'); c.fillStyle = gl; c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill();
+        if (this.fireflySprite) {
+          c.globalAlpha = a;
+          c.drawImage(this.fireflySprite, x - 9, y - 9, 18, 18);
+          c.globalAlpha = 1;
+        } else {
+          c.fillStyle = `rgba(255,243,150,${a})`; c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill();
+        }
       } else if (level.ambient === 'leaves' || level.ambient === 'petals') {
         const x = ((hash(i * 3.1) * w - t * (30 + sp * 30)) % w + w) % w - 30, y = (hash(i * 5.3) * 380 + t * (14 + sp * 16)) % 420;
         c.save(); c.translate(x, y); c.rotate(t * sp + i); c.fillStyle = level.ambient === 'petals' ? (i % 2 ? '#f6b4c4' : '#ffe0a8') : i % 2 ? '#b97d3f' : '#8aa04e'; c.beginPath(); c.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2); c.fill(); c.restore();
@@ -852,14 +1061,16 @@ export class GameEngine {
 
   private drawLighting(level: Level, lights: Light[]) {
     const lc = this.lightCtx; if (!lc || level.backdrop !== 'night') return;
+    const lx = this.light.width / Math.max(1, this.canvas.width);
+    const ly = this.light.height / Math.max(1, this.canvas.height);
     lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, this.light.width, this.light.height);
     lc.fillStyle = 'rgba(6,10,34,0.56)'; lc.fillRect(0, 0, this.light.width, this.light.height);
-    lc.setTransform(this.scale, 0, 0, this.scale, this.shakeX * this.scale, this.shakeY * this.scale); lc.globalCompositeOperation = 'destination-out';
+    lc.setTransform(this.scale * lx, 0, 0, this.scale * ly, this.cam.shakeX * this.scale * lx, (this.cam.shakeY - this.cam.y) * this.scale * ly); lc.globalCompositeOperation = 'destination-out';
     for (const l of lights) {
       const g = lc.createRadialGradient(l.x, l.y, 6, l.x, l.y, l.r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,.62)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       lc.fillStyle = g; lc.beginPath(); lc.arc(l.x, l.y, l.r, 0, Math.PI * 2); lc.fill();
     }
-    const c = this.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.light, 0, 0); c.restore();
+    const c = this.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.light, 0, 0, this.canvas.width, this.canvas.height); c.restore();
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const l of lights) { const g = c.createRadialGradient(l.x, l.y, 4, l.x, l.y, l.r * 0.8); g.addColorStop(0, `rgba(255,196,120,${0.2 * l.warm})`); g.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, l.r * 0.8, 0, Math.PI * 2); c.fill(); }
     c.restore();
@@ -867,8 +1078,14 @@ export class GameEngine {
 
   private drawVignette(level: Level) {
     const c = this.ctx; const dark = level.backdrop === 'night' || level.backdrop === 'rooftops';
-    const g = c.createRadialGradient(this.width / 2, 250, 160, this.width / 2, 250, this.width * 0.68);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, dark ? 'rgba(5,10,30,.30)' : 'rgba(50,30,10,.12)'); c.fillStyle = g; c.fillRect(0, 0, this.width, 480);
+    const key = dark ? 'dark' : 'warm';
+    if (!this.vignetteCache || this.vignetteCache.key !== key || this.vignetteCache.width !== this.width) {
+      const gradient = c.createRadialGradient(this.width / 2, 250, 160, this.width / 2, 250, this.width * 0.68);
+      gradient.addColorStop(0, 'rgba(0,0,0,0)');
+      gradient.addColorStop(1, dark ? 'rgba(5,10,30,.30)' : 'rgba(50,30,10,.12)');
+      this.vignetteCache = { key, width: this.width, gradient };
+    }
+    c.fillStyle = this.vignetteCache.gradient; c.fillRect(0, 0, this.width, 480);
   }
 
   private surfaceBelow(x: number, y: number) {
@@ -897,9 +1114,48 @@ export class GameEngine {
     for (let k = 0; k < 5; k++) { c.fillStyle = '#d6372f'; c.fillRect(k * 21 + 4, -5, 10, 10); }
     c.lineWidth = 2.2; c.strokeStyle = INK; c.strokeRect(0, -5, 104, 10); c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fillStyle = '#7a7d86'; c.fill(); c.stroke(); c.restore();
     if (this.player.x > level.width - 250 && level.mode !== 'escape') {
-      const bob = Math.sin(this.time * 6) * 2; c.beginPath(); c.rect(x + 54, GROUND - 205 + bob, 32, 30); c.fillStyle = '#fff3cf'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
-      c.fillStyle = '#425344'; c.font = '900 19px monospace'; c.fillText('E', x + 70, GROUND - 184 + bob);
+      const bob = Math.sin(this.time * 6) * 2;
+      if (open) {
+        c.beginPath(); c.rect(x + 54, GROUND - 205 + bob, 32, 30); c.fillStyle = '#dff9e6'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke();
+        c.fillStyle = '#1f5e34'; c.font = '900 19px monospace'; c.fillText('E', x + 70, GROUND - 184 + bob);
+      } else {
+        const remaining = this.state.total - this.state.collected;
+        const label = `${persian(remaining)} باقی`;
+        c.font = '800 13px Vazirmatn, sans-serif';
+        const bw = Math.max(58, c.measureText(label).width + 18);
+        c.beginPath(); c.rect(x + 69 - bw / 2, GROUND - 206 + bob, bw, 28); c.fillStyle = '#ffe5df'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
+        c.fillStyle = '#9c2c20'; c.fillText(label, x + 69, GROUND - 187 + bob);
+      }
     }
+  }
+
+  /** Edge-of-screen beacon when all stage objectives are collected and the gate is off-screen. */
+  private drawExitBeacon(level: Level) {
+    if (['boss', 'escape'].includes(level.mode) || this.state.collected < this.state.total) return;
+    const gateScreenX = level.width - 80 - this.camera;
+    if (gateScreenX <= this.width - 10) return;
+    const c = this.ctx;
+    const pulse = Math.sin(this.time * 5.5) * 3;
+    const label = level.exitLabel || 'خروج';
+    c.save();
+    c.font = '800 12px Vazirmatn, sans-serif';
+    const w = Math.max(74, Math.ceil(c.measureText(label).width) + 34);
+    const right = this.width - 14 + pulse * 0.5;
+    const left = right - w;
+    const y = 225;
+    c.fillStyle = 'rgba(20, 32, 22, 0.88)';
+    c.strokeStyle = '#7be29c';
+    c.lineWidth = 2.2;
+    c.beginPath(); c.roundRect(left, y - 16, w, 32, 99); c.fill(); c.stroke();
+    c.fillStyle = '#e7ffed';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(label, left + (w - 14) / 2, y + 1);
+    // Geometric right-pointing chevron avoids bidi flipping across Canvas2D engines.
+    const ax = right - 12;
+    c.beginPath(); c.moveTo(ax - 5, y - 5); c.lineTo(ax + 1, y); c.lineTo(ax - 5, y + 5);
+    c.strokeStyle = '#7be29c'; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+    c.restore();
   }
 
   private drawSpeech(x: number, y: number, text: string) {
@@ -977,9 +1233,8 @@ export class GameEngine {
     const c = this.ctx;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, this.width, 480);
 
-    if (this.shake > 0.05 && !this.reduceMotion) { this.shakeX = (Math.random() - 0.5) * this.shake * 2; this.shakeY = (Math.random() - 0.5) * this.shake * 2; } else { this.shakeX = 0; this.shakeY = 0; }
     if (this.state.phase === 'cutscene') {
-      c.save(); c.translate(this.shakeX, this.shakeY);
+      c.save(); c.translate(this.cam.shakeX, this.cam.shakeY);
       this.cut.draw(c, this.width);
       c.restore();
       if (!this.reduceMotion && this.flash > 0.01) { c.fillStyle = `rgba(${this.flashColor},${Math.min(0.3, this.flash * 0.32)})`; c.fillRect(0, 0, this.width, 480); }
@@ -987,8 +1242,8 @@ export class GameEngine {
     }
     const menu = this.state.phase === 'menu'; const level = LEVELS[this.state.level]; const night = level.backdrop === 'night' || level.backdrop === 'rooftops';
     const outfit = level.chapter === 1 ? 'civil' : 'army'; const head = level.chapter === 1 ? this.heads.before : this.heads.after;
-    c.save(); c.translate(this.shakeX, this.shakeY);
-    if (this.zoom > 0.001) { c.translate(this.width / 2, 240); c.scale(1 + this.zoom, 1 + this.zoom); c.translate(-this.width / 2, -240); }
+    c.save(); c.translate(this.cam.shakeX, this.cam.shakeY - (menu ? 0 : this.cam.y));
+    if (!this.reduceMotion && this.zoom > 0.001) { c.translate(this.width / 2, 240); c.scale(1 + this.zoom, 1 + this.zoom); c.translate(-this.width / 2, -240); }
     this.drawBackground(level); this.drawAmbient(level, false); this.drawGround(level, menu);
     const lights: Light[] = [];
     if (menu) {
@@ -1037,7 +1292,7 @@ export class GameEngine {
         else if (cx > -260) { this.shadow(cx, GROUND, 60); this.boil(cx, GROUND, 9, () => drawFolk(c, 'mother', cx, GROUND, { facing: 1, walk: this.time * 16, moving: 1, t: this.time, stunned: false, alert: true, raise: 1 }, 2.15)); }
       }
       if (mode === 'boss') this.drawBoss(); else this.drawGate(level);
-      this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true }, 1); c.globalAlpha = 1; });
+      this.trail.forEach((t) => { c.globalAlpha = Math.max(0, t.life / 0.3) * 0.4; drawHero(c, head, t.x - this.camera, t.y, { facing: t.facing, walk: 0, moving: 0, crouch: false, air: true, vy: 0, stretch: 0, hurt: false, t: 0, outfit, dashing: true, ghost: true }, 1); c.globalAlpha = 1; });
       const px = p.x - this.camera;
       this.shadow(px, p.y, 25); const stretch = p.grounded ? -this.landSquash : Math.min(0.14, Math.abs(p.vy) / 4200);
       if (this.hidden || this.immune()) c.globalAlpha = 0.5;
@@ -1058,8 +1313,10 @@ export class GameEngine {
     this.drawRays(level); this.drawFog(level);
     this.drawLighting(level, lights);
     this.particles.forEach((particle) => {
+      const px = particle.x - this.camera;
+      if (px < -40 || px > this.width + 40 || particle.y < -40 || particle.y > 540) return;
       c.globalAlpha = Math.max(0, Math.min(1, (particle.life / particle.max) * 1.6)) * (particle.a ?? 1); c.fillStyle = particle.color; c.beginPath();
-      c.arc(particle.x - this.camera, particle.y, particle.size + (particle.grow ?? 0) * (1 - particle.life / particle.max), 0, Math.PI * 2); c.fill();
+      c.arc(px, particle.y, particle.size + (particle.grow ?? 0) * (1 - particle.life / particle.max), 0, Math.PI * 2); c.fill();
     });
     c.globalAlpha = 1;
     this.drawPopups();
@@ -1071,6 +1328,7 @@ export class GameEngine {
       const intro = level.mode === 'boss' ? 2.2 : 1.2; const k = Math.max(0, Math.min(1, (intro - this.state.elapsed) / 0.5));
       if (k > 0) { const h = 54 * (k * k * (3 - 2 * k)); c.fillStyle = 'rgba(8,10,8,.96)'; c.fillRect(0, 0, this.width, h); c.fillRect(0, 480 - h, this.width, h); }
       if (level.mode === 'explore') this.drawMinimap(level);
+      this.drawExitBeacon(level);
     }
   }
 

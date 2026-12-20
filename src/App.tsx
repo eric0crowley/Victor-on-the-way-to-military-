@@ -5,55 +5,47 @@ import {
 } from 'lucide-react';
 import { GameEngine, type GameSnapshot } from './game/engine';
 import { CHAPTERS, LEVELS, MODE_LABEL, isHeart, persian, stripHeart } from './game/levels';
+import {
+  STORAGE_KEYS,
+  mergeCompletion,
+  nextRouteForLevel,
+  parseProfile,
+  parseProgress,
+  parseSeen,
+  parseSound,
+  starCriteriaLabel,
+  type Profile,
+  type Progress,
+} from './game/progress';
 import { SCENES } from './game/story';
 
 type Modal = 'help' | 'character' | 'story' | null;
-type Profile = { name: string; before?: string; after?: string };
-type Progress = { completed: number[]; best: number; stars?: Record<string, number>; scores?: Record<string, number>; grades?: Record<string, string> };
 
 const FACE_BEFORE = '/images/head-smile.png';
 const FACE_AFTER = '/images/head-buzz.png';
-const GRADE_ORDER = ['D', 'C', 'B', 'A', 'S'];
 
-function readStored<T,>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; }
+function readStored(key: string): unknown {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
 }
-function store(key: string, value: unknown) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The game also works with browser storage disabled. */ }
+function store(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 }
-function loadSound() {
-  const value = readStored<unknown>('sarbaz-sound', true);
-  return typeof value === 'boolean' ? value : true;
+function loadSound(): boolean {
+  return parseSound(readStored(STORAGE_KEYS.sound));
 }
 function loadProfile(): Profile {
-  const value = readStored<unknown>('sarbaz-profile-v3', null);
-  if (!value || typeof value !== 'object') return { name: 'ویکتور' };
-  const saved = value as Partial<Profile>;
-  const safeFace = (face: unknown) => typeof face === 'string' && face.length < 1_500_000 && (face.startsWith('data:image/')) ? face : undefined;
-  const before = safeFace(saved.before); const after = safeFace(saved.after);
-  return {
-    name: typeof saved.name === 'string' && saved.name.trim() ? saved.name.trim().slice(0, 22) : 'ویکتور',
-    ...(before ? { before } : {}), ...(after ? { after } : {}),
-  };
+  return parseProfile(readStored(STORAGE_KEYS.profile));
 }
 function loadProgress(): Progress {
-  const value = readStored<unknown>('sarbaz-progress-v4', null);
-  if (!value || typeof value !== 'object') return { completed: [], best: 0 };
-  const saved = value as Partial<Progress>;
-  const validIndex = (key: string) => /^(?:[0-9]|1[0-3])$/.test(key);
-  const numberMap = (input: unknown, max = Number.MAX_SAFE_INTEGER) => input && typeof input === 'object' ? Object.fromEntries(Object.entries(input).filter(([key, n]) => validIndex(key) && typeof n === 'number' && Number.isFinite(n) && n >= 0).map(([key, n]) => [key, Math.min(max, n as number)])) as Record<string, number> : undefined;
-  const grades = saved.grades && typeof saved.grades === 'object'
-    ? Object.fromEntries(Object.entries(saved.grades).filter(([key, grade]) => validIndex(key) && ['D', 'C', 'B', 'A', 'S'].includes(String(grade)))) as Record<string, string>
-    : undefined;
-  return {
-    completed: Array.isArray(saved.completed) ? [...new Set(saved.completed.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < LEVELS.length))] : [],
-    best: typeof saved.best === 'number' && Number.isFinite(saved.best) && saved.best >= 0 ? saved.best : 0,
-    stars: numberMap(saved.stars, 3), scores: numberMap(saved.scores), grades,
-  };
+  return parseProgress(readStored(STORAGE_KEYS.progress), LEVELS.length);
 }
 function loadSeen(): string[] {
-  const value = readStored<unknown>('sarbaz-seen-v4', []);
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item in SCENES) : [];
+  return parseSeen(readStored(STORAGE_KEYS.seen), Object.keys(SCENES));
 }
 
 function PixelHeart({ empty = false }: { empty?: boolean }) {
@@ -91,21 +83,21 @@ export default function App() {
 
   const completed = useCallback((levelIndex: number, score: number, stars: number, grade: string) => {
     setProgress((previous) => {
-      const key = String(levelIndex);
-      const oldGrade = previous.grades?.[key];
-      const next: Progress = {
-        completed: [...new Set([...previous.completed, levelIndex])], best: Math.max(previous.best, score),
-        stars: { ...previous.stars, [key]: Math.max(previous.stars?.[key] ?? 0, stars) },
-        scores: { ...previous.scores, [key]: Math.max(previous.scores?.[key] ?? 0, score) },
-        grades: { ...previous.grades, [key]: !oldGrade || GRADE_ORDER.indexOf(grade) > GRADE_ORDER.indexOf(oldGrade) ? grade : oldGrade },
-      };
-      store('sarbaz-progress-v4', next);
+      const next = mergeCompletion(previous, levelIndex, score, stars, grade);
+      if (!store(STORAGE_KEYS.progress, next)) {
+        setToast('فضای ذخیرهٔ مرورگر پر است؛ پیشرفت فقط در این نشست نگه داشته می‌شود.');
+      }
       return next;
     });
   }, []);
 
   const cutEnded = useCallback((id: string, replay: boolean) => {
-    setSeen((previous) => { const next = [...new Set([...previous, id])]; store('sarbaz-seen-v4', next); gameRef.current?.setSeen(next); return next; });
+    setSeen((previous) => {
+      const next = [...new Set([...previous, id])];
+      store(STORAGE_KEYS.seen, next);
+      gameRef.current?.setSeen(next);
+      return next;
+    });
     const g = gameRef.current; if (!g) return;
     if (replay) { g.menu(); return; }
     if (id === 'prologue') g.start(0);
@@ -114,14 +106,27 @@ export default function App() {
     else g.menu();
   }, []);
 
+  const handleNext = useCallback((currentLevel: number) => {
+    const g = gameRef.current; if (!g) return;
+    const route = nextRouteForLevel(currentLevel, LEVELS.length);
+    if (route.kind === 'cutscene') g.startCutscene(route.id);
+    else g.start(route.index);
+    frameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
   useEffect(() => {
     if (!canvasRef.current) return;
-    const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded);
+    const engine = new GameEngine(canvasRef.current, setGame, completed, cutEnded, handleNext);
     gameRef.current = engine; engine.setSeen(loadSeen());
     return () => { engine.destroy(); gameRef.current = null; };
-  }, [completed, cutEnded]);
-  useEffect(() => { gameRef.current?.setSound(sound); store('sarbaz-sound', sound); }, [sound]);
-  useEffect(() => { gameRef.current?.setFaces(profile.before || FACE_BEFORE, profile.after || FACE_AFTER, profile.name); store('sarbaz-profile-v3', profile); }, [profile]);
+  }, [completed, cutEnded, handleNext]);
+  useEffect(() => { gameRef.current?.setSound(sound); store(STORAGE_KEYS.sound, sound); }, [sound]);
+  useEffect(() => {
+    gameRef.current?.setFaces(profile.before || FACE_BEFORE, profile.after || FACE_AFTER, profile.name);
+    if (!store(STORAGE_KEYS.profile, profile)) {
+      setToast('ذخیرهٔ دائمی چهره ناموفق بود (محدودیت حافظهٔ مرورگر). فقط در همین نشست نمایش داده می‌شود.');
+    }
+  }, [profile]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 3500); return () => clearTimeout(timer); }, [toast]);
 
   useEffect(() => {
@@ -158,11 +163,7 @@ export default function App() {
     if (game.phase === 'menu') setToast(`مأموریت «${LEVELS[index].title}» آماده‌ست. بزن بریم!`);
   }
   function nextAction() {
-    const i = game.level;
-    if (i === 4) gameRef.current?.startCutscene('party');
-    else if (i === 5) gameRef.current?.startCutscene('chapter');
-    else if (i === LEVELS.length - 1) gameRef.current?.startCutscene('ending');
-    else start(i + 1);
+    handleNext(game.level);
   }
   async function fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await frameRef.current?.requestFullscreen(); }
@@ -324,6 +325,7 @@ export default function App() {
                       {level.mode === 'boss' && <div><Zap size={14} /><b>{persian(game.parries)}</b><span>پری</span></div>}
                     </div>
                     <div className="result-score">{persian(game.score)}<span>امتیاز رفاقت</span></div>
+                    <p className="result-criteria">{starCriteriaLabel(level)}</p>
                   </div>
                   <div className="complete-right">
                     <span className="state-eyebrow">{game.level === 4 ? 'مهمانی خداحافظی منتظره!' : game.level === 5 ? 'مُهر آخر خورد؛ اتوبوس منتظره' : lastLevel ? 'پایان ماجرا!' : level.mode === 'boss' ? 'ناک‌اوت!' : 'مأموریت با موفقیت تموم شد'}</span>

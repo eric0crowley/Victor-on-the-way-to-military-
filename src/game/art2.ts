@@ -10,7 +10,42 @@ type C = CanvasRenderingContext2D;
    ===================================================================== */
 export interface HeroPose {
   facing: number; walk: number; moving: number; crouch: boolean; air: boolean; vy: number; stretch: number; hurt: boolean; t: number;
-  outfit: 'army' | 'civil'; dashing: boolean; attacking?: number; up?: boolean; bounce?: number;
+  outfit: 'army' | 'civil'; dashing: boolean; attacking?: number; up?: boolean; bounce?: number; ghost?: boolean;
+}
+
+const OUTLINED_HEAD_CACHE = new WeakMap<HTMLImageElement, { key: string; canvas: HTMLCanvasElement }>();
+const HEAD_DRAW_W = 60;
+const HEAD_DRAW_H = 78.3;
+const HEAD_PAD = 6;
+
+/**
+ * Pre-bakes the dark ink outline + contrast treatment for the hero portrait into a
+ * tiny cached offscreen canvas so Canvas2D never executes four stacked CSS filters
+ * on every gameplay frame (or on every dash afterimage ghost).
+ */
+function getOutlinedHead(head: HTMLImageElement): HTMLCanvasElement | HTMLImageElement {
+  if (typeof document === 'undefined') return head;
+  const key = head.currentSrc || head.src;
+  const cached = OUTLINED_HEAD_CACHE.get(head);
+  if (cached && cached.key === key) return cached.canvas;
+  try {
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil((HEAD_DRAW_W + HEAD_PAD * 2) * scale);
+    canvas.height = Math.ceil((HEAD_DRAW_H + HEAD_PAD * 2) * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return head;
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'drop-shadow(0 2px 0 #2d2a24) drop-shadow(1px 0 0 #2d2a24) drop-shadow(-1px 0 0 #2d2a24) contrast(1.08) saturate(.92)';
+    ctx.drawImage(head, HEAD_PAD, HEAD_PAD, HEAD_DRAW_W, HEAD_DRAW_H);
+    ctx.filter = 'none';
+    OUTLINED_HEAD_CACHE.set(head, { key, canvas });
+    return canvas;
+  } catch {
+    return head;
+  }
 }
 
 function sneaker(c: C, x: number, y: number) {
@@ -109,10 +144,16 @@ export function drawHero(c: C, head: HTMLImageElement | null, x: number, feet: n
   c.save(); c.translate(f * 2.5, neckY + (p.crouch ? 3 : 0)); c.rotate(tilt);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   if (head && head.complete && head.naturalWidth) {
-    c.save();
-    c.filter = 'drop-shadow(0 2px 0 #2d2a24) drop-shadow(1px 0 0 #2d2a24) drop-shadow(-1px 0 0 #2d2a24) contrast(1.08) saturate(.92)';
-    c.drawImage(head, -30, -74, 60, 78.3);
-    c.restore();
+    if (p.ghost) {
+      c.drawImage(head, -30, -74, HEAD_DRAW_W, HEAD_DRAW_H);
+    } else {
+      const prepared = getOutlinedHead(head);
+      if (prepared !== head) {
+        c.drawImage(prepared, -30 - HEAD_PAD, -74 - HEAD_PAD, HEAD_DRAW_W + HEAD_PAD * 2, HEAD_DRAW_H + HEAD_PAD * 2);
+      } else {
+        c.drawImage(head, -30, -74, HEAD_DRAW_W, HEAD_DRAW_H);
+      }
+    }
   } else { ell(c, 0, -30, 20, 26); paint(c, '#d3a17d', 2.4); }
   if (!civil) {
     // A compact field cap gives the army silhouette a clear chapter-two identity
