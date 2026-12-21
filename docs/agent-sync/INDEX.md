@@ -1,8 +1,8 @@
 # Sarbaz Sefr — Agent-Sync Index
 
 Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agent-sync/`).
-**Last Updated (UTC):** `2026-12-20T21:20:45Z`
-**Latest Sync Run:** `SYNC-RUN-20261220-04` (`overall_sync_status: BLOCKED` — `SARBAZ-ENG-002` v01, `SARBAZ-ENG-001` v01 & `SARBAZ-QA-001` v01 `SYNCED`; 5 other expected records still `NOT_IN_DRIVE`)
+**Last Updated (UTC):** `2026-12-21T16:10:00Z`
+**Latest Sync Run:** `SYNC-RUN-20261221-01` (`overall_sync_status: BLOCKED` — `DOC-ENG-002`, `DOC-ENG-001` & `DOC-QA-001` `SYNCED` & `PUSHED`; `0` new Drive reports since `SYNC-RUN-20261220-04`; 5 expected records still `NOT_IN_DRIVE`)
 
 ## Core Mirror Records
 
@@ -23,7 +23,7 @@ Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agen
 
 ## Canonical Code & Release References
 
-- **Game source (Single Source of Truth):** GitHub branch `arena/215414f8-victor-on-the-way-to-military` (latest code commit `02c0acc4b1bdab596c90a3736b41fe648df710da`, prior baseline `4156fd8c6093688867ba2dc715b13e5ebfba0445`, PR #1 `OPEN`, unmerged).
+- **Game source (Single Source of Truth):** GitHub branch `arena/215414f8-victor-on-the-way-to-military` (latest code commit `02c0acc4b1bdab596c90a3736b41fe648df710da`, prior mirror commit `7bce57e00c792bb01cbb2e8255c037364732d1ae`, prior baseline `4156fd8c6093688867ba2dc715b13e5ebfba0445`, PR #1 `OPEN`, unmerged).
 - **Approved release artifact (Drive):** `My games/Sarbaz Sefr/04_CURRENT_RELEASE/sarbaz-sefr.html` *(intentionally still on baseline `19f1309f...` until Independent QA approves `02c0acc` and CEO authorizes promotion)*.
 - **Existing product docs (outside mirror, untouched):**
   - [`docs/game-review.md`](../game-review.md)

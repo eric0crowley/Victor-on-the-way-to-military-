@@ -7,7 +7,7 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
-| `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `NOT_COMMITTED` (pending sync commit) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
+| `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `PUSHED` (`7bce57e00c792bb01cbb2e8255c037364732d1ae`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
 | `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `PUSHED` (`7afb49bc303c245e74e0123d5628f45d491b6f55`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
 | `DOC-QA-001` | `qa` | `SARBAZ-QA-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; report verdict: WITHHOLD release) | `PUSHED` (`9552cbb0f2dda301b0c846c228abe54f09fd0882`) | `docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md` |
 | `DOC-QA-SYNC-002` | `qa` | `SARBAZ-QA-SYNC-002` | `NOT_IN_DRIVE` | `BLOCKED` | `NOT_TESTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
@@ -20,19 +20,19 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-ENG-002"
-run_id: "SYNC-RUN-20261220-04"
-generated_at: "2026-12-20T21:20:45Z"
+task_id: "SARBAZ-SYNC-006"
+run_id: "SYNC-RUN-20261221-01"
+generated_at: "2026-12-21T16:10:00Z"
 documents:
   - document_id: "DOC-ENG-002"
     category: "engineering"
     version_id: "v01"
     original_filename: "SARBAZ-ENG-002-ui-blockers-and-offline-verification.md"
     logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-ENG-002-ui-blockers-and-offline-verification.md"
-    source_revision: "1"
+    source_revision: "2"
     source_modified_at: "2026-12-20T21:20:30.185Z"
     source_access_status: "PROVIDED"
-    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (uploaded 2026-12-20T21:20:30.185Z)"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (re-checked 2026-12-21T16:08:14Z; bytes unchanged)"
     mirrored_at: "2026-12-20T21:20:45Z"
     mirror_path: "docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md"
     source_sha256: "80d8640f9686581cda09f839c832e7a8db7a2be0e9d8d1e83cedbf0f425dcd16"
@@ -42,23 +42,23 @@ documents:
     sync_status: "SYNCED"
     verification_status: "PASS"
     evidence_level: "E2"
-    verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan (0 real matches)"
-    mirror_commit_sha: "NOT_COMMITTED"
-    git_status: "NOT_COMMITTED"
-    push_status: "PENDING"
+    verification_method: "Drive sha256Checksum matched baseline on 2026-12-21T16:08:14Z + pushed mirror verified at 7bce57e00c792bb01cbb2e8255c037364732d1ae"
+    mirror_commit_sha: "7bce57e00c792bb01cbb2e8255c037364732d1ae"
+    git_status: "PUSHED"
+    push_status: "PUSHED"
     approval_ref: "CEO-CHAT-2026-12-20-ENG-002-AUTHORIZED"
     error_or_exclusion_reason: "NONE"
-    notes: "Implementation report anchored on code commit 02c0acc4b1bdab596c90a3736b41fe648df710da (UI-01 112/112 PASS, UI-02 Menu 24/24 PASS, Cutscenes 32/32 PASS, offline 51 images / 3 fonts reproducible SHA-256 9f8eb81b...). Ready for Independent QA; PR #1 NOT merged and Drive 04_CURRENT_RELEASE/ NOT updated yet."
+    notes: "Implementation report anchored on code commit 02c0acc4b1bdab596c90a3736b41fe648df710da (UI-01 112/112 PASS, UI-02 Menu 24/24 PASS, Cutscenes 32/32 PASS, offline 51 images / 3 fonts reproducible SHA-256 9f8eb81b...). Pushed at 7bce57e00c792bb01cbb2e8255c037364732d1ae; READY_FOR_INDEPENDENT_QA; PR #1 NOT merged and Drive 04_CURRENT_RELEASE/ NOT promoted yet."
 
   - document_id: "DOC-ENG-001"
     category: "engineering"
     version_id: "v01"
     original_filename: "SARBAZ-ENG-001-baseline-engineering-report.md"
     logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-ENG-001-baseline-engineering-report.md"
-    source_revision: "1"
+    source_revision: "2"
     source_modified_at: "2026-12-20T20:26:42.363Z"
     source_access_status: "PROVIDED"
-    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (uploaded 2026-12-20T20:26:42.363Z under CEO decision 2026-12-20)"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (re-checked 2026-12-21T16:08:14Z; bytes unchanged)"
     mirrored_at: "2026-12-20T20:26:51Z"
     mirror_path: "docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md"
     source_sha256: "24d76767e348629f0462ff676203f3d549b419117f7ffbedd27f6e5c1382fe13"
@@ -81,10 +81,10 @@ documents:
     version_id: "v01"
     original_filename: "SARBAZ-QA-001-audit-report.md"
     logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/SARBAZ-QA-001-audit-report.md"
-    source_revision: "2"
-    source_modified_at: "2026-12-20T20:09:28.363Z"
+    source_revision: "5"
+    source_modified_at: "2026-12-21T16:07:42.958Z"
     source_access_status: "PROVIDED"
-    search_scope: "My games/Sarbaz Sefr/02_QA_REPORTS/ (relocated from Agent-Sync/ on 2026-12-20 without deletion or byte change; empty Agent-Sync/ archived under 05_ARCHIVE/old-reports/Agent-Sync__legacy-empty-2026-12-20)"
+    search_scope: "My games/Sarbaz Sefr/02_QA_REPORTS/ (re-checked 2026-12-21T16:08:14Z; Drive version bumped 2 -> 5 with identical bytes/SHA-256 and 0 comments)"
     mirrored_at: "2026-12-20T20:11:54Z"
     mirror_path: "docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md"
     source_sha256: "f7bf290e1cb5a94ff757213d85b7415f5af6fd63c7718fdb7f92e478b958d4bf"
@@ -241,12 +241,12 @@ These items exist inside `My games/Sarbaz Sefr/` but are **intentionally exclude
 excluded_artifacts_and_references:
   - ref_id: "REF-CTRL-001"
     logical_source_ref: "My games/Sarbaz Sefr/00_PROJECT_CONTROL/CANONICAL-SOURCE.md"
-    source_modified_at: "2026-12-20T19:56:43.768Z"
-    source_sha256: "7d9a374dd30109621caf5989a239962fdc7c45b0a34bd29abfd7d1c8e75f7473"
-    size_bytes: 2834
+    source_modified_at: "2026-12-21T16:09:17.187Z"
+    source_sha256: "de89a70e3e3af1a0df9c1176c439ef8f65602522255b8342e44fac1343eb4d4c"
+    size_bytes: 4133
     availability_status: "PROVIDED"
     sync_status: "EXCLUDED"
-    reason: "Drive workspace pointer file created by SARBAZ-OPS-001; not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
+    reason: "Drive workspace pointer file (rev 9, refreshed for 02c0acc / 7bce57e / SYNC-RUN-20261221-01); not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
 
   - ref_id: "REF-ART-001"
     logical_source_ref: "My games/Sarbaz Sefr/04_CURRENT_RELEASE/sarbaz-sefr.html"
@@ -255,7 +255,7 @@ excluded_artifacts_and_references:
     size_bytes: 7005617
     availability_status: "PROVIDED"
     sync_status: "EXCLUDED"
-    reason: "Binary/build release artifact excluded from docs/agent-sync/. Matches repo public/sarbaz-sefr.html byte-for-byte via SHA-256 (commit 4156fd8c6093688867ba2dc715b13e5ebfba0445)."
+    reason: "Binary/build release artifact excluded from docs/agent-sync/. Intentionally held on baseline commit 4156fd8c6093688867ba2dc715b13e5ebfba0445 pending Independent QA approval and CEO promotion of 02c0acc (public/sarbaz-sefr.html, 7011965 B, SHA-256 9f8eb81b99563189364bc5a7abfce3e3f0460273b410e9cf3b867837d283a7a7)."
 
   - ref_id: "REF-ART-002"
     logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/review-round5-after.jpg"
