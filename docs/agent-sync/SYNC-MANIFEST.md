@@ -7,6 +7,7 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
+| `DOC-DEV-001` | `engineering` | `SARBAZ-DEV-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; gameplay code commit `90e38251c5cc8539a78c01f191f8753c38be5406`, `routes 14/14` PASS, `audit:physics 23` PASS) | `PENDING` *(see `SYNC-LOG.md`)* | `docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md` |
 | `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `PUSHED` (`7bce57e00c792bb01cbb2e8255c037364732d1ae`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
 | `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `PUSHED` (`7afb49bc303c245e74e0123d5628f45d491b6f55`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
 | `DOC-QA-001` | `qa` | `SARBAZ-QA-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; report verdict: WITHHOLD release) | `PUSHED` (`9552cbb0f2dda301b0c846c228abe54f09fd0882`) | `docs/agent-sync/qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md` |
@@ -20,10 +21,36 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-SYNC-006"
-run_id: "SYNC-RUN-20261221-01"
-generated_at: "2026-12-21T16:10:00Z"
+task_id: "SARBAZ-DEV-001"
+run_id: "SYNC-RUN-20261221-02"
+generated_at: "2026-12-21T16:21:30Z"
 documents:
+  - document_id: "DOC-DEV-001"
+    category: "engineering"
+    version_id: "v01"
+    original_filename: "SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
+    logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
+    source_revision: "1"
+    source_modified_at: "2026-12-21T16:21:07.315Z"
+    source_access_status: "PROVIDED"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (newly uploaded 2026-12-21T16:21:07.315Z)"
+    mirrored_at: "2026-12-21T16:21:30Z"
+    mirror_path: "docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md"
+    source_sha256: "8723cbc36850dcc5af2d7bfeca8eebb25c18be87bdd429f712c33b4db7473068"
+    mirror_sha256: "53e4d2c7d817908f592a82d6a3811cd9bc9f097c61fa013a6718716c32e06b9e"
+    hash_scope: "source=raw unmodified Drive bytes (13689 B); mirror=complete committed UTF-8 file including YAML provenance header (15095 B); body bytes verified identical to source"
+    supersedes: "NONE"
+    sync_status: "SYNCED"
+    verification_status: "PASS"
+    evidence_level: "E2"
+    verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan"
+    mirror_commit_sha: "PENDING"
+    git_status: "PENDING"
+    push_status: "PENDING"
+    approval_ref: "CEO-CHAT-2026-12-21-DEV-001-AUTHORIZED"
+    error_or_exclusion_reason: "NONE"
+    notes: "Active gameplay development report anchored on code commit 90e38251c5cc8539a78c01f191f8753c38be5406. Fixed pillow-enemy hitbox (rat/cat) and elevated one-way platform side-walls (Stage 2 routes.mjs fixed; 14/14 PASS). Preserved ENG-002 QA artifacts (public/sarbaz-sefr.html 9f8eb81b...) and Drive 04_CURRENT_RELEASE/ unchanged."
+
   - document_id: "DOC-ENG-002"
     category: "engineering"
     version_id: "v01"

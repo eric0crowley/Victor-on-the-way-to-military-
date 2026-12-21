@@ -754,3 +754,44 @@ items:
     error_or_exclusion_reason: "Archived ZIP snapshot excluded by artifact policy; Drive-reported SHA-256 only (local bytes NOT_TESTED)."
     retry_of_run_id: "NONE"
 ```
+
+---
+
+## SYNC-RUN-20261221-02 (SARBAZ-DEV-001 Gameplay Fix & Report Mirror)
+
+```yaml
+run_id: "SYNC-RUN-20261221-02"
+started_at: "2026-12-21T16:21:07Z"
+completed_at: "2026-12-21T16:21:30Z"
+task_id: "SARBAZ-DEV-001"
+source_revision: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (SARBAZ-DEV-001 v1 uploaded)"
+mirror_branch: "arena/215414f8-victor-on-the-way-to-military"
+base_head: "90e38251c5cc8539a78c01f191f8753c38be5406"
+prior_mirror_commit_sha: "3ca538d505eb724674945c2890d1d74145ae44ce"
+mirror_commit_sha: "PENDING"
+git_status: "PENDING"
+push_status: "PENDING"
+overall_sync_status: "BLOCKED"
+approval_ref: "CEO-CHAT-2026-12-21-DEV-001-AUTHORIZED"
+notes: "Prior run SYNC-RUN-20261221-01 committed and pushed at 3ca538d505eb724674945c2890d1d74145ae44ce. Code commit 90e38251c5cc8539a78c01f191f8753c38be5406 fixed pillow-enemy hitboxes and elevated one-way platform sides (routes 14/14 PASS, mechanics PASS, audit:physics 23 PASS, tsc+vite build PASS). Uploaded and mirrored DOC-DEV-001 v01. ENG-002 QA scope (public/sarbaz-sefr.html 9f8eb81b..., CSS, offline scripts) and Drive 04_CURRENT_RELEASE/ intentionally untouched. 5 expected Drive records remain NOT_IN_DRIVE."
+inventory_counts:
+  search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (SARBAZ-DEV-001 upload verified)"
+  added: 1
+  updated: 0
+  unchanged: 3
+  inaccessible: 0
+  missing_in_drive: 5
+  excluded: 0
+items:
+  - logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
+    original_filename: "SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
+    availability_status: "PROVIDED"
+    sync_status: "SYNCED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md"
+    source_sha256: "8723cbc36850dcc5af2d7bfeca8eebb25c18be87bdd429f712c33b4db7473068"
+    mirror_sha256: "53e4d2c7d817908f592a82d6a3811cd9bc9f097c61fa013a6718716c32e06b9e"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "NONE"
+    retry_of_run_id: "NONE"
+```
