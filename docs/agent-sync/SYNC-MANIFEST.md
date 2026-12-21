@@ -7,7 +7,7 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
-| `DOC-CONTENT-AUDIT-001` | `engineering` | `SARBAZ-CONTENT-AUDIT-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; read-only narrative/character/campaign audit on `90e3825` / `fe71b0c`) | `PENDING` *(see `SYNC-LOG.md`)* | `docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md` |
+| `DOC-CONTENT-AUDIT-001` | `engineering` | `SARBAZ-CONTENT-AUDIT-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; read-only narrative/character/campaign audit on `90e3825` / `fe71b0c`) | `PUSHED` (`7e3874b8dcc3ecc41356438fae2a9a6f6f6d5278`) | `docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md` |
 | `DOC-DEV-001` | `engineering` | `SARBAZ-DEV-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; gameplay code commit `90e38251c5cc8539a78c01f191f8753c38be5406`, `routes 14/14` PASS, `audit:physics 23` PASS) | `PUSHED` (`fe71b0ca79221cac555181a82627e64777865fdd`) | `docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md` |
 | `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `PUSHED` (`7bce57e00c792bb01cbb2e8255c037364732d1ae`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
 | `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `PUSHED` (`7afb49bc303c245e74e0123d5628f45d491b6f55`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
@@ -22,19 +22,19 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-CONTENT-AUDIT-001"
-run_id: "SYNC-RUN-20261221-03"
-generated_at: "2026-12-21T19:30:10Z"
+task_id: "SARBAZ-SYNC-007"
+run_id: "SYNC-RUN-20261221-04"
+generated_at: "2026-12-21T19:37:46Z"
 documents:
   - document_id: "DOC-CONTENT-AUDIT-001"
     category: "engineering"
     version_id: "v01"
     original_filename: "SARBAZ-CONTENT-AUDIT-001-complete-character-narrative-campaign-audit.md"
     logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-CONTENT-AUDIT-001-complete-character-narrative-campaign-audit.md"
-    source_revision: "1"
+    source_revision: "2"
     source_modified_at: "2026-12-21T19:29:36.721Z"
     source_access_status: "PROVIDED"
-    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (newly uploaded 2026-12-21T19:29:36.721Z)"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (re-checked 2026-12-21T19:37Z; bytes/SHA-256 unchanged, version indexed 1 -> 2, 0 comments)"
     mirrored_at: "2026-12-21T19:30:10Z"
     mirror_path: "docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md"
     source_sha256: "81da819a70d38f26214016be3d3e707cb0f54e0cca3aaac428be7f5404f9ddbb"
@@ -44,23 +44,23 @@ documents:
     sync_status: "SYNCED"
     verification_status: "PASS"
     evidence_level: "E2"
-    verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan"
-    mirror_commit_sha: "PENDING"
-    git_status: "PENDING"
-    push_status: "PENDING"
+    verification_method: "Drive sha256Checksum re-verified unchanged + pushed mirror verified at 7e3874b8dcc3ecc41356438fae2a9a6f6f6d5278"
+    mirror_commit_sha: "7e3874b8dcc3ecc41356438fae2a9a6f6f6d5278"
+    git_status: "PUSHED"
+    push_status: "PUSHED"
     approval_ref: "CEO-CHAT-2026-12-21-CONTENT-AUDIT-001-AUTHORIZED"
     error_or_exclusion_reason: "NONE"
-    notes: "Read-only Lead Narrative Designer & Character Director audit anchored on game code commit 90e38251c5cc8539a78c01f191f8753c38be5406 (docs HEAD fe71b0ca79221cac555181a82627e64777865fdd). Zero source code, dialogue, asset, level, PR #1, or release changes."
+    notes: "Read-only Lead Narrative Designer & Character Director audit anchored on game code commit 90e38251c5cc8539a78c01f191f8753c38be5406. Zero source code, dialogue, asset, level, PR #1, or release changes."
 
   - document_id: "DOC-DEV-001"
     category: "engineering"
     version_id: "v01"
     original_filename: "SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
     logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-DEV-001-gameplay-kickoff-and-hitbox-fixes.md"
-    source_revision: "1"
+    source_revision: "2"
     source_modified_at: "2026-12-21T16:21:07.315Z"
     source_access_status: "PROVIDED"
-    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (uploaded 2026-12-21T16:21:07.315Z)"
+    search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (re-checked 2026-12-21T19:37Z; bytes/SHA-256 unchanged, version indexed 1 -> 2, 0 comments)"
     mirrored_at: "2026-12-21T16:21:30Z"
     mirror_path: "docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md"
     source_sha256: "8723cbc36850dcc5af2d7bfeca8eebb25c18be87bdd429f712c33b4db7473068"
@@ -295,12 +295,12 @@ These items exist inside `My games/Sarbaz Sefr/` but are **intentionally exclude
 excluded_artifacts_and_references:
   - ref_id: "REF-CTRL-001"
     logical_source_ref: "My games/Sarbaz Sefr/00_PROJECT_CONTROL/CANONICAL-SOURCE.md"
-    source_modified_at: "2026-12-21T16:09:17.187Z"
-    source_sha256: "de89a70e3e3af1a0df9c1176c439ef8f65602522255b8342e44fac1343eb4d4c"
-    size_bytes: 4133
+    source_modified_at: "2026-12-21T19:37:46.518Z"
+    source_sha256: "2b8f826d703d3269da7351cf3db6338f59e6fac26fa8423b88efb2c535e06324"
+    size_bytes: 4958
     availability_status: "PROVIDED"
     sync_status: "EXCLUDED"
-    reason: "Drive workspace pointer file (rev 9, refreshed for 02c0acc / 7bce57e / SYNC-RUN-20261221-01); not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
+    reason: "Drive workspace pointer file (rev 11, refreshed for SARBAZ-DEV-001 90e3825, SARBAZ-CONTENT-AUDIT-001 7e3874b, and SYNC-RUN-20261221-04); not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
 
   - ref_id: "REF-ART-001"
     logical_source_ref: "My games/Sarbaz Sefr/04_CURRENT_RELEASE/sarbaz-sefr.html"

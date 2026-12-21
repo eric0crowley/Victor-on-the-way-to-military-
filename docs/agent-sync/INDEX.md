@@ -1,8 +1,8 @@
 # Sarbaz Sefr — Agent-Sync Index
 
 Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agent-sync/`).
-**Last Updated (UTC):** `2026-12-21T19:30:10Z`
-**Latest Sync Run:** `SYNC-RUN-20261221-03` (`overall_sync_status: BLOCKED` — `DOC-CONTENT-AUDIT-001`, `DOC-DEV-001`, `DOC-ENG-002`, `DOC-ENG-001` & `DOC-QA-001` `SYNCED`; 5 expected records still `NOT_IN_DRIVE`)
+**Last Updated (UTC):** `2026-12-21T19:37:46Z`
+**Latest Sync Run:** `SYNC-RUN-20261221-04` (`overall_sync_status: BLOCKED` — `DOC-CONTENT-AUDIT-001`, `DOC-DEV-001`, `DOC-ENG-002`, `DOC-ENG-001` & `DOC-QA-001` `SYNCED` & `PUSHED`; `0` new Drive reports / `0` comments; 5 expected records still `NOT_IN_DRIVE`)
 
 ## Core Mirror Records
 
