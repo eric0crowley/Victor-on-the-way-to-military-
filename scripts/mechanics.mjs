@@ -49,11 +49,30 @@ const results = await page.evaluate(async () => {
   // 7. knockout ends the level and awards a grade
   boss(5); e.boss.hp = 1; e.damageBoss(1); step(400); r.ko = { phase: e.state.phase, grade: e.state.grade, stars: e.state.stars };
 
-  // 8. run-and-gun: a pillow defeats a rat (1 hp) and a sergeant needs three
+  // 8. run-and-gun: REAL player throws (standing hits cat & sergeant, clears rat; crouching defeats rat)
   e.start(6); e.state.elapsed = 5; e.invulnerable = 999; const L = LEVELS[6];
-  const rat = L.patrols.findIndex((x) => x.kind === 'rat'); const sgt = L.patrols.findIndex((x) => x.kind === 'sergeant');
-  const hit = (i) => { const ex = patrolX(L.patrols[i], i, e.time); e.shots.push({ x: ex - 8, y: GROUND - 20, vx: 0, x0: ex }); step(2); };
-  hit(rat); const ratDead = e.dead.has(rat); hit(sgt); hit(sgt); const sgt2 = e.dead.has(sgt); hit(sgt); r.gun = { ratDead, sgtAfter2: sgt2, sgtAfter3: e.dead.has(sgt) };
+  const rat = L.patrols.findIndex((x) => x.kind === 'rat'); const cat = L.patrols.findIndex((x) => x.kind === 'cat'); const sgt = L.patrols.findIndex((x) => x.kind === 'sergeant');
+  const fireAt = (i, crouch, count = 1) => {
+    for (let k = 0; k < count; k++) {
+      const ex = patrolX(L.patrols[i], i, e.time);
+      e.player = { x: ex - 120, y: GROUND, vx: 0, vy: 0, facing: 1, crouch, grounded: true };
+      e.pressed.clear(); if (crouch) e.pressed.add('s');
+      e.shotCd = 0; e.setKey('f', true); step(1); e.setKey('f', false);
+      step(35);
+    }
+  };
+  fireAt(rat, false, 1); const ratSurvivedStanding = !e.dead.has(rat);
+  fireAt(rat, true, 1); const ratDeadCrouching = e.dead.has(rat);
+  fireAt(cat, false, 1); const catDeadStanding = e.dead.has(cat);
+  fireAt(sgt, false, 2); const sgt2 = e.dead.has(sgt);
+  fireAt(sgt, false, 1);
+  r.gun = { ratSurvivedStanding, ratDeadCrouching, catDeadStanding, sgtAfter2: sgt2, sgtAfter3: e.dead.has(sgt) };
+
+  // 8b. elevated one-way table beside crate (Stage 2) must not pin player horizontally at x=1716
+  e.start(1); e.state.elapsed = 5; e.invulnerable = 999;
+  e.player = { x: 1695, y: 350, vx: 0, vy: 0, facing: 1, crouch: false, grounded: true };
+  e.pressed.clear(); e.setKey('arrowright', true); step(90); e.setKey('arrowright', false);
+  r.oneWayTableClear = e.player.x > 1760;
 
   // 9. NPC friends: the last line of every friend is the sincere one
   const l1 = LEVELS[0]; r.friends = l1.npcs.filter((n) => n.kind.startsWith('friend')).map((n) => ({ name: n.name, heartLast: n.lines[n.lines.length - 1].startsWith('♥'), teases: n.lines.slice(0, -1).some((t) => t.includes('سرویس')) }));
@@ -72,7 +91,8 @@ assert.equal(results.hurt.lives, 2, 'normal projectile hurts'); assert.equal(res
 assert.equal(results.ex.dmg, 8, 'EX deals 8'); assert.equal(results.ex.cardsAfter, 1, 'EX costs one card'); assert.equal(results.exLocked.shotsAdded, 0, 'EX needs a full card');
 assert.ok(results.range.dmg >= 12, 'pillows reach the boss from across the arena'); assert.equal(results.phase.phase, 2); assert.ok(results.phase.shifting); assert.equal(results.phase.banner, 'p2');
 assert.equal(results.ko.phase, 'complete'); assert.match(results.ko.grade, /[SABCD]/);
-assert.deepEqual(results.gun, { ratDead: true, sgtAfter2: false, sgtAfter3: true });
+assert.deepEqual(results.gun, { ratSurvivedStanding: true, ratDeadCrouching: true, catDeadStanding: true, sgtAfter2: false, sgtAfter3: true });
+assert.equal(results.oneWayTableClear, true, 'elevated one-way table must not block player walking right off adjacent crate');
 assert.equal(results.friends.length, 3); assert.ok(results.friends.every((f) => f.heartLast && f.teases), 'friends tease first, mean it last');
 assert.deepEqual(Object.keys(results.scenes).sort(), ['chapter', 'ending', 'party', 'prologue']);
 assert.deepEqual(errors, [], 'no runtime errors');

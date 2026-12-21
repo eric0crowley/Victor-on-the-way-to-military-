@@ -9,7 +9,7 @@ import { GROUND_SURFACE, SPRITE_FACING, WORLD_ASSET_ENTRIES, type PropSprites } 
 import { buildMinimapBase, drawNightLighting, drawOverlayBoss, drawOverlayMinimap, drawOverlayPopups, type Light, type Popup } from './engineOverlays';
 import { GP, drawSceneAmbient, drawSceneBackground, drawSceneExitBeacon, drawSceneFog, drawSceneForeground, drawSceneGate, drawSceneGround, drawSceneRays, drawSceneSpeech, type SceneEnv } from './engineSceneDraw';
 import { addCameraShake, addCameraZoom, createCameraState, snapCamera, stepCamera, stepCameraJuice } from './camera';
-import { overlapsGroundHazard } from './collision';
+import { hasSolidPlatformSide, overlapsGroundHazard, overlapsShotEnemy } from './collision';
 import { defaultComfort, triggerHaptic, type ComfortPrefs } from './comfort';
 import { CutscenePlayer, type CutSnap } from './cutscene';
 import { GhostRecorder, isGhostMode, sampleGhostAt, type GhostStore } from './ghost';
@@ -537,7 +537,7 @@ export class GameEngine {
           if (canLandOnSurface(oldY, p.y, py, p.vy, this.dashTime > 0)) {
             p.y = py; p.vy = 0; groundedNow = true; nextStandingPlatform = pi; nextStandingPlatformY = py;
             if (platform.kind === 'crumble' && !cr) this.crumble.set(pi, { touch: 0.001, fall: 0 });
-          } else if (platform.kind !== 'moving' && platform.kind !== 'crumble' && p.y > py + 15 && p.y - 65 < py + platform.h && p.y <= GROUND + 8) {
+          } else if (hasSolidPlatformSide(platform, GROUND, p.y)) {
             if (p.vx > 0 && p.x < platform.x + platform.w / 2) p.x = platform.x - PHYSICS.playerHalfWidth;
             else if (p.vx < 0 && p.x > platform.x + platform.w / 2) p.x = platform.x + platform.w + PHYSICS.playerHalfWidth;
             p.vx = 0;
@@ -719,7 +719,7 @@ export class GameEngine {
         for (let i = 0; i < level.patrols.length; i++) {
           if (this.dead.has(i)) continue;
           const en = level.patrols[i]; const box = ENEMY_BOX[en.kind]; const ex = patrolX(en, i, this.time);
-          if (Math.abs(s.x - ex) < box.w + 6 && s.y > GROUND - box.h && s.y < GROUND + 10) {
+          if (overlapsShotEnemy(s.x, s.y, ex, box, GROUND)) {
             const hp = (this.ehp.get(i) ?? ENEMY_HP[en.kind]) - 1; this.ehp.set(i, hp); this.eflash.set(i, this.time + 0.12); this.audio.sfx('hit'); this.burst(s.x, s.y, 4, '#fff');
             if (hp <= 0) { this.dead.add(i); this.state.score += 100; this.burst(ex, GROUND - box.h / 2, 14, '#ffe9a8'); this.audio.sfx('stomp'); this.kick(3.2, 0.042); this.pop(ex, GROUND - box.h - 10, `+${persian(100)}`, '#ffd06a', 18); }
             return false;
