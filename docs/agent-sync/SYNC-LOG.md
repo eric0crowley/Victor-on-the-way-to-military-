@@ -795,3 +795,44 @@ items:
     error_or_exclusion_reason: "NONE"
     retry_of_run_id: "NONE"
 ```
+
+---
+
+## SYNC-RUN-20261221-03 (SARBAZ-CONTENT-AUDIT-001 Narrative & Character Audit Mirror)
+
+```yaml
+run_id: "SYNC-RUN-20261221-03"
+started_at: "2026-12-21T19:29:36Z"
+completed_at: "2026-12-21T19:30:10Z"
+task_id: "SARBAZ-CONTENT-AUDIT-001"
+source_revision: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (SARBAZ-CONTENT-AUDIT-001 v1 uploaded)"
+mirror_branch: "arena/215414f8-victor-on-the-way-to-military"
+base_head: "fe71b0ca79221cac555181a82627e64777865fdd"
+prior_code_commit_sha: "90e38251c5cc8539a78c01f191f8753c38be5406"
+mirror_commit_sha: "PENDING"
+git_status: "PENDING"
+push_status: "PENDING"
+overall_sync_status: "BLOCKED"
+approval_ref: "CEO-CHAT-2026-12-21-CONTENT-AUDIT-001-AUTHORIZED"
+notes: "Prior run SYNC-RUN-20261221-02 committed and pushed at fe71b0ca79221cac555181a82627e64777865fdd. Read-only Lead Narrative Designer & Character Director audit (0 code, dialogue, asset, level, PR #1, or release changes). Uploaded and mirrored DOC-CONTENT-AUDIT-001 v01. 5 expected Drive records remain NOT_IN_DRIVE."
+inventory_counts:
+  search_scope: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/ (SARBAZ-CONTENT-AUDIT-001 upload verified)"
+  added: 1
+  updated: 0
+  unchanged: 4
+  inaccessible: 0
+  missing_in_drive: 5
+  excluded: 0
+items:
+  - logical_source_ref: "My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/SARBAZ-CONTENT-AUDIT-001-complete-character-narrative-campaign-audit.md"
+    original_filename: "SARBAZ-CONTENT-AUDIT-001-complete-character-narrative-campaign-audit.md"
+    availability_status: "PROVIDED"
+    sync_status: "SYNCED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md"
+    source_sha256: "81da819a70d38f26214016be3d3e707cb0f54e0cca3aaac428be7f5404f9ddbb"
+    mirror_sha256: "b7dd0f183c2d8f306f6d778ea333ac2c9f3ece8ae145952dcda502f4143f61b6"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "NONE"
+    retry_of_run_id: "NONE"
+```
