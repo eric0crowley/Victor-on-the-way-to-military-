@@ -1099,3 +1099,64 @@ items:
     error_or_exclusion_reason: "Drive version indexed 1 -> 2 with identical bytes/SHA-256; recorded pushed mirror_commit_sha 86e6ea89ccf98f3dc887ead30a3da21eb6e359c9."
     retry_of_run_id: "NONE"
 ```
+
+---
+
+## `SYNC-RUN-20261222-03`
+
+```yaml
+run_id: "SYNC-RUN-20261222-03"
+task_id: "SARBAZ-QA-RECONCILIATION-001"
+timestamp_utc: "2026-12-22T13:16:00Z"
+trigger: "USER_PASTED_PEER_QA_REPORT_AND_REQUESTED_MIRROR_UPDATE"
+actor: "Independent QA & Mirror Sync"
+source_branch: "arena/215414f8-victor-on-the-way-to-military"
+source_head_sha: "3474951ff75fb194c467ceeec5af1551b4851549"
+game_code_head_sha: "90e38251c5cc8539a78c01f191f8753c38be5406"
+prior_mirror_commit_sha: "3474951ff75fb194c467ceeec5af1551b4851549"
+drive_access: "AVAILABLE"
+drive_inventory_checked: "YES"
+search_scope: "My games/Sarbaz Sefr/** (all folders, trash, comments), shared drives (0), Gmail (0 hits), GitHub PR #1/issues/branches"
+overall_sync_status: "BLOCKED"
+blocking_reason: "Peer full report (/home/user/SARBAZ-INDEPENDENT-QA-FOLLOWUP.md, claimed SHA c3be6746...) and 5 expected records (DOC-QA-SYNC-002, DOC-TB-001, DOC-DEC-001, DOC-DISC-001, DOC-HND-001) remain NOT_IN_DRIVE."
+verdict: "WITHHOLD"
+counts:
+  newly_mirrored: 2
+  unchanged: 7
+  blocked_not_in_drive: 6
+  failed: 0
+items:
+  - logical_source_ref: "USER_CHAT_PASTE_2026-12-22 (full report NOT_IN_DRIVE)"
+    original_filename: "CHAT_SUPPLIED_PEER_QA_FOLLOWUP_EXCERPT.md"
+    availability_status: "CHAT_SUPPLIED_E1"
+    sync_status: "SYNCED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/qa/2026-12-22__NO-TASK-ID__qa__peer-independent-player-accessibility-followup-chat-excerpt__v01.md"
+    source_sha256: "d81471fe52bacd2451c7531c74f2bd1bb79de8ef4e5d7e9bf4866e1fd03a1333"
+    mirror_sha256: "3686d96a5949fdb8797325c79d176cb5817cf29b6ab991aa8ba127f698bf8a2a"
+    evidence_level: "E1"
+    error_or_exclusion_reason: "Archived verbatim chat excerpt; full peer report NOT_IN_DRIVE and claimed SHA c3be6746... NOT_VERIFIED_LOCALLY."
+    retry_of_run_id: "NONE"
+  - logical_source_ref: "GitHub docs/agent-sync/discussions/ (cross-team reconciliation)"
+    original_filename: "SARBAZ-QA-RECONCILIATION-001.md"
+    availability_status: "PROVIDED"
+    sync_status: "SYNCED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/discussions/2026-12-22__SARBAZ-QA-RECONCILIATION-001__discussions__cross-team-audit-reconciliation__v01.md"
+    source_sha256: "826a16c5aa75dfeb125b27e7a1ec2b0f180682d93709de44181d9328c4578234"
+    mirror_sha256: "7351f4171ebdf799d489732e5becd572b8f0d6a57efeaaa0e4b3bbdcace08c80"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "NONE (Git-verified db86377, engine.ts:322/331/661/759, art2.ts:598-613, public/sarbaz-sefr.html log)"
+    retry_of_run_id: "NONE"
+  - logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/SARBAZ-PLAYER-QA-AUDIT-001.md"
+    original_filename: "SARBAZ-PLAYER-QA-AUDIT-001.md"
+    availability_status: "PROVIDED"
+    sync_status: "UNCHANGED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/qa/2026-12-22__SARBAZ-PLAYER-QA-AUDIT-001__qa__extreme-independent-player-qa-audit__v01.md"
+    source_sha256: "d183a30d232396a3f3dc41ac1f856663198e8573d7f1b24298a8b763c2e1ef5b"
+    mirror_sha256: "44993c92e4c17b98b5a24abc0fd34eab91b4b1ba6e890c98746c131bb9d6de5c"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "Drive version indexed 1 -> 2 with identical bytes/SHA-256; recorded pushed mirror_commit_sha 3474951ff75fb194c467ceeec5af1551b4851549."
+    retry_of_run_id: "NONE"
+```

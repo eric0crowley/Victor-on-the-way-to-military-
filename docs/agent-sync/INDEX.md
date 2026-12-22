@@ -1,8 +1,8 @@
 # Sarbaz Sefr — Agent-Sync Index
 
 Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agent-sync/`).
-**Last Updated (UTC):** `2026-12-22T10:01:00Z`
-**Latest Sync Run:** `SYNC-RUN-20261222-02` (`overall_sync_status: BLOCKED` — `DOC-PLAYER-QA-AUDIT-001` newly `SYNCED`; `DOC-QA-002`, `DOC-CONTENT-AUDIT-001`, `DOC-DEV-001`, `DOC-ENG-002`, `DOC-ENG-001` & `DOC-QA-001` `UNCHANGED` / `PUSHED`; `0` new external agent reports found in Drive; 5 expected records still `NOT_IN_DRIVE`)
+**Last Updated (UTC):** `2026-12-22T13:16:00Z`
+**Latest Sync Run:** `SYNC-RUN-20261222-03` (`overall_sync_status: BLOCKED` — `DOC-PEER-QA-FOLLOWUP-001` `E1` chat excerpt & `DOC-DISC-QA-RECON-001` reconciliation note newly added; `DOC-PLAYER-QA-AUDIT-001` `PUSHED` at `3474951`; peer's full Drive report & 5 expected records remain `NOT_IN_DRIVE`)
 
 ## Core Mirror Records
 
@@ -15,10 +15,10 @@ Coordinator-friendly entry point for the GitHub collaboration mirror (`docs/agen
 | Category | Mirror Directory | Drive Drop Location | Latest Mirrored Version | Availability Status | Sync Status |
 |---|---|---|---|---|---|
 | Engineering | [`engineering/`](./engineering/) | `My games/Sarbaz Sefr/03_ENGINEERING_REPORTS/` | [`SARBAZ-CONTENT-AUDIT-001 v01`](./engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md) — **Read-only character, narrative & 14-stage campaign audit (`90e3825` / `fe71b0c`)** *(prior: [`SARBAZ-DEV-001 v01`](./engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md) `90e3825` routes `14/14` PASS, [`SARBAZ-ENG-002 v01`](./engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md) `02c0acc`, [`SARBAZ-ENG-001 v01`](./engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md))* | `PROVIDED` | `SYNCED` |
-| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` | [`SARBAZ-PLAYER-QA-AUDIT-001 v01`](./qa/2026-12-22__SARBAZ-PLAYER-QA-AUDIT-001__qa__extreme-independent-player-qa-audit__v01.md) — **Verdict: `WITHHOLD` (Extreme QA & Player Experience Audit + Cross-Team Audit Protocol: `QA2-D01` P0 + `AUD1-01` P0 `1.07:1` modal titles + `QA2-D02` P0 clipped Jump + `QA2-D03` 18/27 boss overlaps + `AUD1-04` non-idempotent `finish()` + `QA2-D08` daylight HUD washout)** *(prior: [`SARBAZ-QA-002 v01`](./qa/2026-12-22__SARBAZ-QA-002__qa__independent-qa-and-campaign-validation__v01.md), [`SARBAZ-QA-001 v01`](./qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md))* | `PROVIDED` | `SYNCED` |
+| Independent QA | [`qa/`](./qa/) | `My games/Sarbaz Sefr/02_QA_REPORTS/` | [`SARBAZ-PLAYER-QA-AUDIT-001 v01`](./qa/2026-12-22__SARBAZ-PLAYER-QA-AUDIT-001__qa__extreme-independent-player-qa-audit__v01.md) (`3474951`, **`E2`**, Verdict: `WITHHOLD`) + [`Peer QA Follow-Up (Chat Excerpt) v01`](./qa/2026-12-22__NO-TASK-ID__qa__peer-independent-player-accessibility-followup-chat-excerpt__v01.md) (**`E1`**, full report `NOT_IN_DRIVE`, Verdict: `WITHHOLD — NOT RELEASE-READY`) *(prior: [`SARBAZ-QA-002 v01`](./qa/2026-12-22__SARBAZ-QA-002__qa__independent-qa-and-campaign-validation__v01.md), [`SARBAZ-QA-001 v01`](./qa/2026-12-20__SARBAZ-QA-001__qa__independent-baseline-audit__v01.md))* | `PROVIDED` (`E2` + `E1` excerpt) | `SYNCED` *(peer full report `NOT_IN_DRIVE`)* |
 | Task Board | [`task-board/`](./task-board/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 | Decisions | [`decisions/`](./decisions/) | `My games/Sarbaz Sefr/00_PROJECT_CONTROL/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
-| Discussions | [`discussions/`](./discussions/) | `My games/Sarbaz Sefr/01_DOCUMENTATION/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
+| Discussions | [`discussions/`](./discussions/) | `My games/Sarbaz Sefr/01_DOCUMENTATION/` | [`SARBAZ-QA-RECONCILIATION-001 v01`](./discussions/2026-12-22__SARBAZ-QA-RECONCILIATION-001__discussions__cross-team-audit-reconciliation__v01.md) — **Cross-team reconciliation (`AUD1` vs peer vs `QA2`; Git-verified `db86377`, `engine.ts:322/331/661/759`, `public/sarbaz-sefr.html` `02c0acc`)** | `PROVIDED` | `SYNCED` |
 | Handovers | [`handovers/`](./handovers/) | `My games/Sarbaz Sefr/06_AGENT_SYNC/` | `NONE` | `NOT_IN_DRIVE` | `BLOCKED` |
 
 ## Canonical Code & Release References
