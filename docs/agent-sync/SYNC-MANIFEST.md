@@ -7,7 +7,8 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 | Document ID | Category | Task ID | Availability | Sync Status | Verification | Git Status | Mirror Path |
 |---|---|---|---|---|---|---|---|
-| `DOC-CONTENT-AUDIT-001` | `engineering` | `SARBAZ-CONTENT-AUDIT-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; read-only narrative/character/campaign audit on `90e3825` / `fe71b0c`) | `PUSHED` (`7e3874b8dcc3ecc41356438fae2a9a6f6f6d5278`) | `docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md` |
+| `DOC-QA-002` | `qa` | `SARBAZ-QA-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; QA verdict: `CONDITIONAL FAIL — NOT RELEASE-READY` on `90e3825` / `7a11b7c`; `QA2-D01` P0 + `QA2-D02`–`D05` P1) | `COMMITTED_LOCAL` *(SHA reported in handover & Drive `SYNC-INDEX.md`)* | `docs/agent-sync/qa/2026-12-22__SARBAZ-QA-002__qa__independent-qa-and-campaign-validation__v01.md` |
+| `DOC-CONTENT-AUDIT-001` | `engineering` | `SARBAZ-CONTENT-AUDIT-001` | `PROVIDED` | `UNCHANGED` | `PASS` (mirror integrity; read-only narrative/character/campaign audit on `90e3825` / `fe71b0c`) | `PUSHED` (`7e3874b8dcc3ecc41356438fae2a9a6f6f6d5278`) | `docs/agent-sync/engineering/2026-12-21__SARBAZ-CONTENT-AUDIT-001__engineering__character-narrative-campaign-audit__v01.md` |
 | `DOC-DEV-001` | `engineering` | `SARBAZ-DEV-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; gameplay code commit `90e38251c5cc8539a78c01f191f8753c38be5406`, `routes 14/14` PASS, `audit:physics 23` PASS) | `PUSHED` (`fe71b0ca79221cac555181a82627e64777865fdd`) | `docs/agent-sync/engineering/2026-12-21__SARBAZ-DEV-001__engineering__gameplay-kickoff-and-hitbox-fixes__v01.md` |
 | `DOC-ENG-002` | `engineering` | `SARBAZ-ENG-002` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; implementation verdict: `READY_FOR_INDEPENDENT_QA` on `02c0acc`) | `PUSHED` (`7bce57e00c792bb01cbb2e8255c037364732d1ae`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-002__engineering__ui-blockers-and-offline-verification__v01.md` |
 | `DOC-ENG-001` | `engineering` | `SARBAZ-ENG-001` | `PROVIDED` | `SYNCED` | `PASS` (mirror integrity; live-reverified copy of `4156fd8`) | `PUSHED` (`7afb49bc303c245e74e0123d5628f45d491b6f55`) | `docs/agent-sync/engineering/2026-12-20__SARBAZ-ENG-001__engineering__baseline-audit__v01.md` |
@@ -22,10 +23,36 @@ All timestamps are **UTC**. Raw private Drive URLs, Drive file/folder IDs, owner
 
 ```yaml
 schema_version: "1.0.0"
-task_id: "SARBAZ-SYNC-007"
-run_id: "SYNC-RUN-20261221-04"
-generated_at: "2026-12-21T19:37:46Z"
+task_id: "SARBAZ-SYNC-008"
+run_id: "SYNC-RUN-20261222-01"
+generated_at: "2026-12-22T09:26:00Z"
 documents:
+  - document_id: "DOC-QA-002"
+    category: "qa"
+    version_id: "v01"
+    original_filename: "SARBAZ-QA-002-independent-qa-and-campaign-validation.md"
+    logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/SARBAZ-QA-002-independent-qa-and-campaign-validation.md"
+    source_revision: "1"
+    source_modified_at: "2026-12-22T09:25:24.875Z"
+    source_access_status: "PROVIDED"
+    search_scope: "My games/Sarbaz Sefr/02_QA_REPORTS/ (uploaded 2026-12-22T09:25:24Z; Drive sha256Checksum matched raw bytes; 0 comments)"
+    mirrored_at: "2026-12-22T09:26:00Z"
+    mirror_path: "docs/agent-sync/qa/2026-12-22__SARBAZ-QA-002__qa__independent-qa-and-campaign-validation__v01.md"
+    source_sha256: "75afeac535d03a8a1dc504f94eb09de12970d896c930a97f3b97cd1672055cd9"
+    mirror_sha256: "7675bf449373ee7e6c3709e4e8659de09ccde8bb4befeff8a9f625e6419051ef"
+    hash_scope: "source=raw unmodified Drive bytes (30880 B); mirror=complete committed UTF-8 file including YAML provenance header (32360 B); body bytes verified identical to source"
+    supersedes: "NONE"
+    sync_status: "SYNCED"
+    verification_status: "PASS"
+    evidence_level: "E2"
+    verification_method: "Local SHA-256 matched Drive sha256Checksum on upload + exact body byte comparison + regex security scan (0 matches)"
+    mirror_commit_sha: "PENDING_SELF_COMMIT_SHA"
+    git_status: "COMMITTED_LOCAL"
+    push_status: "PENDING"
+    approval_ref: "USER-CHAT-2026-12-22-MIRROR-UPDATE"
+    error_or_exclusion_reason: "NONE"
+    notes: "Independent QA & Campaign Validation Report anchored on game code commit 90e38251c5cc8539a78c01f191f8753c38be5406 (branch HEAD 7a11b7c1a88e37c50422cee32a22a511abe1f3f7). Verdict: CONDITIONAL FAIL — NOT RELEASE-READY (QA2-D01 P0 dialogue blackout; QA2-D02 320x568 clipped Jump; QA2-D03 UX-03 15/15 boss combos + 390x844 fullscreen; QA2-D04 320x568 menu logo overlap; QA2-D05 stale offline HTML & Drive release). UI-01/UI-02 retested PASS. Actual commit SHA recorded after push in Drive 06_AGENT_SYNC/SYNC-INDEX.md and next SYNC-LOG.md run."
+
   - document_id: "DOC-CONTENT-AUDIT-001"
     category: "engineering"
     version_id: "v01"
@@ -295,12 +322,12 @@ These items exist inside `My games/Sarbaz Sefr/` but are **intentionally exclude
 excluded_artifacts_and_references:
   - ref_id: "REF-CTRL-001"
     logical_source_ref: "My games/Sarbaz Sefr/00_PROJECT_CONTROL/CANONICAL-SOURCE.md"
-    source_modified_at: "2026-12-21T19:37:46.518Z"
-    source_sha256: "2b8f826d703d3269da7351cf3db6338f59e6fac26fa8423b88efb2c535e06324"
-    size_bytes: 4958
+    source_modified_at: "2026-12-22T09:25:45.967Z"
+    source_sha256: "d2bd0df207dc04cc266c55d7b2e4f2e32aa600310821ef77a002bc428d1a0635"
+    size_bytes: 5445
     availability_status: "PROVIDED"
     sync_status: "EXCLUDED"
-    reason: "Drive workspace pointer file (rev 11, refreshed for SARBAZ-DEV-001 90e3825, SARBAZ-CONTENT-AUDIT-001 7e3874b, and SYNC-RUN-20261221-04); not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
+    reason: "Drive workspace pointer file (rev 13, refreshed for SARBAZ-QA-002 and SYNC-RUN-20261222-01); not one of the 6 category report classes. Equivalent guidance is maintained in docs/agent-sync/README.md."
 
   - ref_id: "REF-ART-001"
     logical_source_ref: "My games/Sarbaz Sefr/04_CURRENT_RELEASE/sarbaz-sefr.html"
