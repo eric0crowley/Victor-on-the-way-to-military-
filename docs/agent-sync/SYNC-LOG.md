@@ -1048,3 +1048,54 @@ items:
     error_or_exclusion_reason: "Drive control pointer refreshed (rev 13); outside the 6 collaboration report categories."
     retry_of_run_id: "NONE"
 ```
+
+---
+
+## `SYNC-RUN-20261222-02`
+
+```yaml
+run_id: "SYNC-RUN-20261222-02"
+task_id: "SARBAZ-PLAYER-QA-AUDIT-001"
+timestamp_utc: "2026-12-22T10:01:00Z"
+trigger: "INDEPENDENT_EXTREME_QA_AUDIT_UPLOAD_AND_MIRROR"
+actor: "Independent QA & Player Experience Auditor"
+source_branch: "arena/215414f8-victor-on-the-way-to-military"
+source_head_sha: "86e6ea89ccf98f3dc887ead30a3da21eb6e359c9"
+game_code_head_sha: "90e38251c5cc8539a78c01f191f8753c38be5406"
+prior_mirror_commit_sha: "86e6ea89ccf98f3dc887ead30a3da21eb6e359c9"
+drive_access: "AVAILABLE"
+drive_inventory_checked: "YES"
+search_scope: "My games/Sarbaz Sefr/{00_PROJECT_CONTROL,02_QA_REPORTS,03_ENGINEERING_REPORTS,04_CURRENT_RELEASE,06_AGENT_SYNC} (trashed=false)"
+overall_sync_status: "BLOCKED"
+blocking_reason: "5 expected records remain NOT_IN_DRIVE (DOC-QA-SYNC-002, DOC-TB-001, DOC-DEC-001, DOC-DISC-001, DOC-HND-001). 0 new external-agent reports found in 02_QA_REPORTS/ or 03_ENGINEERING_REPORTS/."
+verdict: "WITHHOLD"
+counts:
+  newly_mirrored: 1
+  unchanged: 6
+  blocked_not_in_drive: 5
+  failed: 0
+  new_external_agent_reports_found: 0
+items:
+  - logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/SARBAZ-PLAYER-QA-AUDIT-001.md"
+    original_filename: "SARBAZ-PLAYER-QA-AUDIT-001.md"
+    availability_status: "PROVIDED"
+    sync_status: "SYNCED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/qa/2026-12-22__SARBAZ-PLAYER-QA-AUDIT-001__qa__extreme-independent-player-qa-audit__v01.md"
+    source_sha256: "d183a30d232396a3f3dc41ac1f856663198e8573d7f1b24298a8b763c2e1ef5b"
+    mirror_sha256: "44993c92e4c17b98b5a24abc0fd34eab91b4b1ba6e890c98746c131bb9d6de5c"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "NONE"
+    retry_of_run_id: "NONE"
+  - logical_source_ref: "My games/Sarbaz Sefr/02_QA_REPORTS/SARBAZ-QA-002-independent-qa-and-campaign-validation.md"
+    original_filename: "SARBAZ-QA-002-independent-qa-and-campaign-validation.md"
+    availability_status: "PROVIDED"
+    sync_status: "UNCHANGED"
+    version_id: "v01"
+    mirror_path: "docs/agent-sync/qa/2026-12-22__SARBAZ-QA-002__qa__independent-qa-and-campaign-validation__v01.md"
+    source_sha256: "75afeac535d03a8a1dc504f94eb09de12970d896c930a97f3b97cd1672055cd9"
+    mirror_sha256: "7675bf449373ee7e6c3709e4e8659de09ccde8bb4befeff8a9f625e6419051ef"
+    evidence_level: "E2"
+    error_or_exclusion_reason: "Drive version indexed 1 -> 2 with identical bytes/SHA-256; recorded pushed mirror_commit_sha 86e6ea89ccf98f3dc887ead30a3da21eb6e359c9."
+    retry_of_run_id: "NONE"
+```
