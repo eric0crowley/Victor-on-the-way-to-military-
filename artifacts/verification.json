@@ -1,0 +1,10 @@
+{
+  "ui": "passed",
+  "levels": 14,
+  "chapters": 2,
+  "bosses": 3,
+  "cutscenes": 4,
+  "mobile": "passed",
+  "persistence": "passed",
+  "browserErrors": []
+}
